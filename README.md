@@ -84,6 +84,7 @@ of the public endpoints.
 
 ## Documentation
 
+- [Guide](docs/Guide.md): the final theorem, the definitions and a map of the folders.
 - [Module map](docs/ModuleMap.md) and [proof outline](docs/ProofOutline.md).
 - [Probability API](docs/Probability.md), [blueprint](docs/Blueprint.md),
   [milestones](docs/Milestones.md), [literature](docs/Literature.md).
