@@ -73,8 +73,8 @@ private theorem spinLayer_factor (ρ : ℝ) (σ : J ≃ J)
 private theorem spinWeight_factor (q : ℝ) (σ : J ≃ J)
     (phase : Bool) (x : Bool × J → Bool) :
     bipartiteSpinWeight q σ x =
-      ∏ j, spinEdgeWeight q (x (!phase, j) ^^ x (phase, j)) *
-        spinEdgeWeight q (x (phase, j) ^^ rightNeighbor σ phase x j) := by
+      ∏ j, (if x (!phase, j) ^^ x (phase, j) then q - 1 else q + 1) *
+        (if x (phase, j) ^^ rightNeighbor σ phase x j then q - 1 else q + 1) := by
   cases phase
   · simp only [Bool.not_false, rightNeighbor, Bool.false_eq_true, ↓reduceIte]
     rw [bipartiteSpinWeight, Finset.prod_mul_distrib]
@@ -83,7 +83,7 @@ private theorem spinWeight_factor (q : ℝ) (σ : J ≃ J)
       intro j _
       rw [Bool.xor_comm]
     · rw [← Equiv.prod_comp σ (fun j =>
-        spinEdgeWeight q (x (false, j) ^^ (x (true, σ.symm j))))]
+        (if x (false, j) ^^ (x (true, σ.symm j)) then q - 1 else q + 1))]
       apply Finset.prod_congr rfl
       intro j _
       simp only [Equiv.symm_apply_apply]

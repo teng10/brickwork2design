@@ -37,7 +37,7 @@ Main definitions in this repository:
 | `twoCopySectorKernel q T` | SectorReduction | `Λ`, entries `Tr(E_a T(Π_b))` |
 | `chiSquared μ ν` | ChiSquared | `∑ μ²/ν - 1` |
 | `pinnedSpins`, `pinnedBits` | OpenSpin, OpenCoordinates | cumulative parities `y` and the inverse map `y ↦ a` |
-| `spinEdgeWeight`, `copyRefresh` | SpinUpdate | edge weight `q ± 1`; the Lemma 5 update |
+| `copyRefresh` | SpinUpdate | the Lemma 5 update |
 | `openSpinWeight`, `openSpinLayer` | OpenSpin | `π̂` before normalization; `Λ̂` for one layer |
 | `partialCopyStep`, `layerAncestors`, `ancestors` | PartialCopy, Checkerboard, Ancestors | one layer of the graph `G`; the ancestor set `A_G` |
 | `bipartiteSpinWeight`, `spinLayer` | SpinWeight, SpinStationary | periodic spin ring, not linked to the circuit |

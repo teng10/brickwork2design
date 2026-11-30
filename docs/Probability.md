@@ -37,7 +37,7 @@ exponent `m = n/2` where Lemma 9 states `n`.
 put spins on `Bool × J` for a finite type `J`, with the second matching given by
 a permutation `σ`. A cyclic `σ` gives the periodic ring.
 
-- `copyRefresh` is the two-neighbor Gibbs conditional of `spinEdgeWeight`
+- `copyRefresh` is the two-neighbor Gibbs conditional for edge weights `q ± 1`
   (`copyRefresh_eq_spinConditional`). `copyChoiceWeight` samples a refresh with
   probability `1 - ρ` or either neighbor with probability `ρ/2`.
 - `bipartiteSpinWeight` is positive with flip ratio at most `((q+1)/(q-1))^2`
@@ -58,10 +58,10 @@ so this model can reach only the even sector, and no theorem connects it to
 `OpenSpin` is the open chain in the manuscript's cumulative-parity coordinates.
 The free coordinates `y_1, ..., y_{2m-1}` are indexed by `Fin (2 * m - 1)`, and
 `pinnedSpins` adds the ends `y_0 = 0` and `y_{2m} = p`. It reuses
-`spinEdgeWeight`, `copyRefresh` and `copyChoiceWeight`.
+`copyRefresh` and `copyChoiceWeight`.
 
-- `openSpinWeight` is the unnormalized law `π̂`, a product of `spinEdgeWeight`
-  over the `2m` edges. `openSpinWeight_pos` and `openSpinWeight_flip_le` give
+- `openSpinWeight` is the unnormalized law `π̂`, a product of edge weights
+  `q + 1` (equal neighbors) or `q - 1` (unequal) over the `2m` edges. `openSpinWeight_pos` and `openSpinWeight_flip_le` give
   positivity and flip ratio at most `((q+1)/(q-1))^2`.
 - `openSpinLayer` is one layer `Λ̂`: coordinates of one parity copy a neighbor
   or refresh. It has unit column sums (`sum_openSpinLayer`), satisfies detailed
@@ -80,7 +80,7 @@ resulting circuit bound.
 
 The generic modules define `chiSquared`, `ancestorStep`, `ancestors`,
 `layerAncestors` and `partialCopyStep`. The ring
-model adds `spinEdgeWeight`, `copyRefresh`, `copyChoiceWeight`,
+model adds `copyRefresh`, `copyChoiceWeight`,
 `bipartiteSpinWeight`, `spinLayer` and `sampleSpinLayer`; the pinned chain adds
 `pinnedSpins`, `openSpinWeight` and `openSpinLayer`. Normalization is division
 by the finite total weight, with no separate law or kernel structure.

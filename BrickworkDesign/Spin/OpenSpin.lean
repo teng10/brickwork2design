@@ -36,8 +36,10 @@ def pinnedSpins (m : ℕ) (p : Bool) (y : Fin (2 * m - 1) → Bool) (j : Fin (2 
 
 /-- The unnormalized law `π̂` of the pinned chain: each of the `2m` edges has
 weight `q + 1` when its two coordinates agree and `q - 1` otherwise. -/
-noncomputable def openSpinWeight (q : ℝ) (m : ℕ) (p : Bool) (y : Fin (2 * m - 1) → Bool) : ℝ :=
-  ∏ j : Fin (2 * m), spinEdgeWeight q (pinnedSpins m p y j.castSucc ^^ pinnedSpins m p y j.succ)
+noncomputable def openSpinWeight (q : ℝ) (m : ℕ) (p : Bool)
+    (y : Fin (2 * m - 1) → Bool) : ℝ :=
+  ∏ j : Fin (2 * m),
+    if pinnedSpins m p y j.castSucc ^^ pinnedSpins m p y j.succ then q - 1 else q + 1
 
 /-- One open-chain layer in pinned coordinates, in output-row/input-column order.
 The coordinates `k` with `k.bodd = phase` copy a neighbor or refresh; the other
@@ -92,13 +94,13 @@ private theorem bodd_ne_of_succ_eq {a b : ℕ} (h : a + 1 = b) : a.bodd ≠ b.bo
 /-- The two edge weights incident to the free coordinate `k` when it takes the value `b`. -/
 private noncomputable def localWeight (q : ℝ) (m : ℕ) (p : Bool) (x : Fin (2 * m - 1) → Bool)
     (k : Fin (2 * m - 1)) (b : Bool) : ℝ :=
-  spinEdgeWeight q (pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩ ^^ b) *
-    spinEdgeWeight q (b ^^ pinnedSpins m p x ⟨k.val + 2, by have := k.isLt; omega⟩)
+  (if pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩ ^^ b then q - 1 else q + 1) *
+    (if b ^^ pinnedSpins m p x ⟨k.val + 2, by have := k.isLt; omega⟩ then q - 1 else q + 1)
 
 private theorem localWeight_pos {q : ℝ} (hq : 1 < q) (m : ℕ) (p : Bool)
     (x : Fin (2 * m - 1) → Bool) (k : Fin (2 * m - 1)) (b : Bool) :
     0 < localWeight q m p x k b :=
-  mul_pos (spinEdgeWeight_pos hq _) (spinEdgeWeight_pos hq _)
+  mul_pos (edge_weight_pos hq _) (edge_weight_pos hq _)
 
 /-- Changing one free coordinate changes only its two incident edges. -/
 private theorem openSpinWeight_update (q : ℝ) {m : ℕ} {p : Bool} (x : Fin (2 * m - 1) → Bool)
@@ -111,18 +113,18 @@ private theorem openSpinWeight_update (q : ℝ) {m : ℕ} {p : Bool} (x : Fin (2
   let jR : Fin (2 * m) := ⟨k.val + 1, by omega⟩
   have hRL : jR ≠ jL := by simp [jL, jR, Fin.ext_iff]
   have hsplit (y : Fin (2 * m - 1) → Bool) : openSpinWeight q m p y =
-      spinEdgeWeight q (pinnedSpins m p y jL.castSucc ^^ pinnedSpins m p y jL.succ) *
-        spinEdgeWeight q (pinnedSpins m p y jR.castSucc ^^ pinnedSpins m p y jR.succ) *
+      (if pinnedSpins m p y jL.castSucc ^^ pinnedSpins m p y jL.succ then q - 1 else q + 1) *
+        (if pinnedSpins m p y jR.castSucc ^^ pinnedSpins m p y jR.succ then q - 1 else q + 1) *
         ∏ j ∈ (Finset.univ.erase jL).erase jR,
-          spinEdgeWeight q (pinnedSpins m p y j.castSucc ^^ pinnedSpins m p y j.succ) := by
+          (if pinnedSpins m p y j.castSucc ^^ pinnedSpins m p y j.succ then q - 1 else q + 1) := by
     unfold openSpinWeight
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ jL),
       ← Finset.mul_prod_erase _ _ (Finset.mem_erase.2 ⟨hRL, Finset.mem_univ jR⟩), mul_assoc]
-  have hrest : (∏ j ∈ (Finset.univ.erase jL).erase jR, spinEdgeWeight q
-      (pinnedSpins m p (Function.update x k b) j.castSucc ^^
-        pinnedSpins m p (Function.update x k b) j.succ)) =
+  have hrest : (∏ j ∈ (Finset.univ.erase jL).erase jR,
+      (if pinnedSpins m p (Function.update x k b) j.castSucc ^^
+        pinnedSpins m p (Function.update x k b) j.succ then q - 1 else q + 1)) =
       ∏ j ∈ (Finset.univ.erase jL).erase jR,
-        spinEdgeWeight q (pinnedSpins m p x j.castSucc ^^ pinnedSpins m p x j.succ) := by
+        (if pinnedSpins m p x j.castSucc ^^ pinnedSpins m p x j.succ then q - 1 else q + 1) := by
     apply Finset.prod_congr rfl
     intro j hj
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, ne_eq, jL, jR, Fin.ext_iff] at hj
@@ -139,10 +141,10 @@ private theorem openSpinWeight_update (q : ℝ) {m : ℕ} {p : Bool} (x : Fin (2
   ring
 
 private theorem edge_weight_ratio {q : ℝ} (hq : 1 < q) (a b : Bool) :
-    spinEdgeWeight q a ≤ ((q + 1) / (q - 1)) * spinEdgeWeight q b := by
+    (if a then q - 1 else q + 1) ≤ ((q + 1) / (q - 1)) * (if b then q - 1 else q + 1) := by
   have hqm : 0 < q - 1 := sub_pos.mpr hq
   have hrat : 1 ≤ (q + 1) / (q - 1) := (le_div_iff₀ hqm).2 (by linarith)
-  cases a <;> cases b <;> simp only [spinEdgeWeight, Bool.false_eq_true, ↓reduceIte]
+  cases a <;> cases b <;> simp only [Bool.false_eq_true, ↓reduceIte]
   · exact le_mul_of_one_le_left (by linarith) hrat
   · rw [div_mul_cancel₀ _ (ne_of_gt hqm)]
   · exact le_trans (by linarith : q - 1 ≤ q + 1) (le_mul_of_one_le_left (by linarith) hrat)
@@ -152,7 +154,7 @@ private theorem edge_weight_ratio {q : ℝ} (hq : 1 < q) (a b : Bool) :
 theorem openSpinWeight_pos {q : ℝ} (hq : 1 < q) (m : ℕ) (p : Bool)
     (y : Fin (2 * m - 1) → Bool) : 0 < openSpinWeight q m p y := by
   unfold openSpinWeight
-  exact Finset.prod_pos fun j _ => spinEdgeWeight_pos hq _
+  exact Finset.prod_pos fun j _ => edge_weight_pos hq _
 
 /-- Flipping one free coordinate changes two edges, so its odds ratio is at most
 `((q+1)/(q-1))^2`. -/
@@ -165,12 +167,14 @@ theorem openSpinWeight_flip_le {q : ℝ} (hq : 1 < q) (m : ℕ) (p : Bool)
       ((q + 1) / (q - 1)) ^ 2 * localWeight q m p y k (y k) := by
     unfold localWeight
     calc
-      _ ≤ ((q + 1) / (q - 1) * spinEdgeWeight q
-            (pinnedSpins m p y ⟨k.val, by have := k.isLt; omega⟩ ^^ y k)) *
-          ((q + 1) / (q - 1) * spinEdgeWeight q
-            (y k ^^ pinnedSpins m p y ⟨k.val + 2, by have := k.isLt; omega⟩)) :=
+      _ ≤ ((q + 1) / (q - 1) *
+            (if pinnedSpins m p y ⟨k.val, by have := k.isLt; omega⟩ ^^ y k
+              then q - 1 else q + 1)) *
+          ((q + 1) / (q - 1) *
+            (if y k ^^ pinnedSpins m p y ⟨k.val + 2, by have := k.isLt; omega⟩
+              then q - 1 else q + 1)) :=
         mul_le_mul (edge_weight_ratio hq _ _) (edge_weight_ratio hq _ _)
-          (spinEdgeWeight_pos hq _).le (mul_nonneg hK (spinEdgeWeight_pos hq _).le)
+          (edge_weight_pos hq _).le (mul_nonneg hK (edge_weight_pos hq _).le)
       _ = _ := by ring
   refine le_of_mul_le_mul_right ?_ (localWeight_pos hq m p y k (y k))
   rw [openSpinWeight_update]

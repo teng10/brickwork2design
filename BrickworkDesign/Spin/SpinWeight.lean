@@ -24,8 +24,8 @@ variable {J : Type*} [Fintype J]
 Taking a cyclic permutation gives the ordinary periodic spin model. -/
 def bipartiteSpinWeight (q : ℝ) (σ : J ≃ J)
     (x : Bool × J → Bool) : ℝ :=
-  (∏ j, spinEdgeWeight q (x (false, j) ^^ x (true, j))) *
-    ∏ j, spinEdgeWeight q (x (true, j) ^^ x (false, σ j))
+  (∏ j, (if x (false, j) ^^ x (true, j) then q - 1 else q + 1)) *
+    ∏ j, (if x (true, j) ^^ x (false, σ j) then q - 1 else q + 1)
 
 /-- Every spin configuration has positive weight when `q > 1`. -/
 theorem bipartiteSpinWeight_pos {q : ℝ} (hq : 1 < q) (σ : J ≃ J)
@@ -33,13 +33,13 @@ theorem bipartiteSpinWeight_pos {q : ℝ} (hq : 1 < q) (σ : J ≃ J)
     0 < bipartiteSpinWeight q σ x := by
   unfold bipartiteSpinWeight
   apply mul_pos <;> apply Finset.prod_pos <;> intro j _ <;>
-    exact spinEdgeWeight_pos hq _
+    exact edge_weight_pos hq _
 
 private theorem edge_weight_ratio {q : ℝ} (hq : 1 < q) (a b : Bool) :
-    spinEdgeWeight q a ≤ ((q + 1) / (q - 1)) * spinEdgeWeight q b := by
+    (if a then q - 1 else q + 1) ≤ ((q + 1) / (q - 1)) * (if b then q - 1 else q + 1) := by
   have hqm : 0 < q - 1 := sub_pos.mpr hq
   have hrat : 1 ≤ (q + 1) / (q - 1) := (le_div_iff₀ hqm).2 (by linarith)
-  cases a <;> cases b <;> simp only [spinEdgeWeight, Bool.false_eq_true, ↓reduceIte]
+  cases a <;> cases b <;> simp only [Bool.false_eq_true, ↓reduceIte]
   · exact le_mul_of_one_le_left (by linarith) hrat
   · rw [div_mul_cancel₀ _ (ne_of_gt hqm)]
   · have hpos : 0 ≤ q + 1 := by linarith
@@ -72,35 +72,35 @@ theorem bipartiteSpinWeight_flip_le [DecidableEq J] {q : ℝ} (hq : 1 < q) (σ :
   let k : ℝ := (q + 1) / (q - 1)
   have hk : 0 ≤ k := div_nonneg (by linarith) (by linarith)
   have hfirst :
-      (∏ j, spinEdgeWeight q (y (false, j) ^^ y (true, j))) ≤
-        k * ∏ j, spinEdgeWeight q (x (false, j) ^^ x (true, j)) := by
-    apply prod_le_mul_prod_of_eq_off _ _ (fun j => (spinEdgeWeight_pos hq _).le) k i.2
+      (∏ j, (if y (false, j) ^^ y (true, j) then q - 1 else q + 1)) ≤
+        k * ∏ j, (if x (false, j) ^^ x (true, j) then q - 1 else q + 1) := by
+    apply prod_le_mul_prod_of_eq_off _ _ (fun j => (edge_weight_pos hq _).le) k i.2
     · exact edge_weight_ratio hq _ _
     · intro j hji
       have hf : (false, j) ≠ i := fun h => hji (congrArg Prod.snd h)
       have ht : (true, j) ≠ i := fun h => hji (congrArg Prod.snd h)
       simp [y, hf, ht]
   have hsecond :
-      (∏ j, spinEdgeWeight q (y (true, j) ^^ y (false, σ j))) ≤
-        k * ∏ j, spinEdgeWeight q (x (true, j) ^^ x (false, σ j)) := by
+      (∏ j, (if y (true, j) ^^ y (false, σ j) then q - 1 else q + 1)) ≤
+        k * ∏ j, (if x (true, j) ^^ x (false, σ j) then q - 1 else q + 1) := by
     rcases i with ⟨b, i⟩
     cases b
-    · apply prod_le_mul_prod_of_eq_off _ _ (fun j => (spinEdgeWeight_pos hq _).le) k (σ.symm i)
+    · apply prod_le_mul_prod_of_eq_off _ _ (fun j => (edge_weight_pos hq _).le) k (σ.symm i)
       · exact edge_weight_ratio hq _ _
       · intro j hji
         have hjσ : σ j ≠ i := fun h => hji (by simpa using congrArg σ.symm h)
         simp [y, hjσ]
-    · apply prod_le_mul_prod_of_eq_off _ _ (fun j => (spinEdgeWeight_pos hq _).le) k i
+    · apply prod_le_mul_prod_of_eq_off _ _ (fun j => (edge_weight_pos hq _).le) k i
       · exact edge_weight_ratio hq _ _
       · intro j hji
         simp [y, hji]
   calc
     bipartiteSpinWeight q σ y ≤
-        (k * ∏ j, spinEdgeWeight q (x (false, j) ^^ x (true, j))) *
-          (k * ∏ j, spinEdgeWeight q (x (true, j) ^^ x (false, σ j))) := by
+        (k * ∏ j, (if x (false, j) ^^ x (true, j) then q - 1 else q + 1)) *
+          (k * ∏ j, (if x (true, j) ^^ x (false, σ j) then q - 1 else q + 1)) := by
       exact mul_le_mul hfirst hsecond
-        (Finset.prod_nonneg (fun j _ => (spinEdgeWeight_pos hq _).le))
-        (mul_nonneg hk (Finset.prod_nonneg (fun j _ => (spinEdgeWeight_pos hq _).le)))
+        (Finset.prod_nonneg (fun j _ => (edge_weight_pos hq _).le))
+        (mul_nonneg hk (Finset.prod_nonneg (fun j _ => (edge_weight_pos hq _).le)))
     _ = k ^ 2 * bipartiteSpinWeight q σ x := by unfold bipartiteSpinWeight; ring
 
 /-- The normalized spin weight is strictly positive on every configuration. -/

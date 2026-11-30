@@ -475,8 +475,8 @@ theorem twoCopySectorKernel_haarMoment_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0
         (∏ _i : Fin (2 * m), (q : ℝ) / 2) * openSpinWeight (q : ℝ) m p z := by
     rw [openSpinWeight, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ => ?_
-    change _ = _ * spinEdgeWeight _ (pinnedBits m p z i)
-    cases pinnedBits m p z i <;> simp [spinEdgeWeight] <;> ring
+    change _ = _ * (if pinnedBits m p z i then _ - 1 else _ + 1)
+    cases pinnedBits m p z i <;> simp <;> ring
   rw [twoCopySectorKernel_haarMoment_eq_parityWeight hq (by omega), ite_eq_left (by
     rw [parity_pinnedBits hm, parity_pinnedBits hm])]
   simp only [trace_twoCopySector_eq_ofReal]

@@ -216,7 +216,7 @@ is the only module that imports both. No module imports `OpenDesignBound`,
 
 | Module | What it proves | Main declarations |
 |---|---|---|
-| [SpinUpdate](../BrickworkDesign/Spin/SpinUpdate.lean) | The copy/refresh rule is the two-edge Gibbs conditional. | `spinEdgeWeight`, `copyRefresh`, `copyRefresh_eq_spinConditional`, `copyRefresh_detailedBalance` |
+| [SpinUpdate](../BrickworkDesign/Spin/SpinUpdate.lean) | The copy/refresh rule is the two-edge Gibbs conditional. | `copyRefresh`, `edge_weight_pos`, `copyRefresh_eq_spinConditional`, `copyRefresh_detailedBalance` |
 | [SpinWeight](../BrickworkDesign/Spin/SpinWeight.lean) | Gibbs weights for two perfect matchings on `Bool × J`, with flip odds at most `((q+1)/(q-1))^2`. | `bipartiteSpinWeight`, `bipartiteSpinWeight_flip_le`, `bipartiteSpinWeight_normalized_flip_le` |
 | [SpinStationary](../BrickworkDesign/Spin/SpinStationary.lean) | Checkerboard spin layers: detailed balance, stationarity and column stochasticity. | `spinLayer`, `spinLayer_detailedBalance`, `spinLayer_stationary`, `spinLayer_mem_colStochastic` |
 | [SpinSampling](../BrickworkDesign/Spin/SpinSampling.lean) | Sampling copy choices and fair bits gives exactly the spin layer. | `copyChoiceWeight`, `sampleSpinLayer`, `sampleSpinLayer_law`, `sampleSpinLayer_eq_partialCopyStep` |

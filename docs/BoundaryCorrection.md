@@ -59,7 +59,7 @@ law is
 π̃_p(y) = π_p(d_p y) / 2  ∝  ∏_i w_q((d_p y)_i),   w_q(0) = q + 1,  w_q(1) = q - 1,
 ```
 
-so `w_q` is `spinEdgeWeight q`. A gate on `(i, i+1)` updates `y_i` by
+with `w_q(0) = q + 1` and `w_q(1) = q - 1`. A gate on `(i, i+1)` updates `y_i` by
 `copyRefresh` from its two neighbors, and the wrap gate `(n, 1)` updates `y_0`.
 Across the cut between `y_{n-1}` and `y_0`, a copied value is complemented
 exactly when `p = 1`. The choice probabilities stay `1 - r`, `r/2`, `r/2`
