@@ -45,7 +45,7 @@ flowchart TD
 
 Arrows point from prerequisites to consumers. Solid arrows connect implemented components; dashed arrows are planned connections. This diagram groups mathematical responsibilities, not individual imports. The future boxes are proof obligations, not commitments to one new file per box.
 
-**The application now depends on Mathlib and LeanHaar.** The probability and spin modules still import only each other and Mathlib. The application owns the periodic protocol and sector results consumed by `SectorHalfWord`. Lake requires LeanHaar from a sibling checkout at `../lean-haar`. `SectorCP` uses the inherited Physlib dependency for its Choi-matrix proof. Shared circuit machinery stays upstream, avoiding duplicate Haar measures, moments, or circuit definitions.
+**The application now depends on Mathlib and LeanHaar.** The probability and spin modules still import only each other and Mathlib. The application owns the periodic protocol and sector results consumed by `SectorHalfWord`. Lake requires LeanHaar at a pinned commit of its GitHub repository. `SectorCP` uses the inherited Physlib dependency for its Choi-matrix proof. Shared circuit machinery stays upstream, avoiding duplicate Haar measures, moments, or circuit definitions.
 
 ## What the completed theorem says
 

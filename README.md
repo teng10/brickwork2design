@@ -54,16 +54,9 @@ parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
 
 ## Build
 
-The project needs a LeanHaar checkout beside it, because `lakefile.toml` requires
-LeanHaar through `path = "../lean-haar"`:
-
-```text
-parent/
-├── lean-haar/
-└── brickwork2design/
-```
-
-Then, in this directory:
+`lakefile.toml` pins LeanHaar to a pushed commit of
+[teng10/Lean-Haar](https://github.com/teng10/Lean-Haar), and Lake fetches it
+with the other dependencies. In this directory:
 
 ```bash
 lake exe cache get
@@ -72,6 +65,8 @@ lake test
 ```
 
 The toolchain is Lean and Mathlib `v4.35.0`. Physlib comes through LeanHaar.
+To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
+`lake update LeanHaar`.
 
 ## Layout
 
