@@ -84,11 +84,7 @@ of the public endpoints.
 
 ## Documentation
 
-- [Guide](docs/Guide.md): the final theorem, the definitions and a map of the folders.
-- [Module map](docs/ModuleMap.md) and [proof outline](docs/ProofOutline.md).
-- [Probability API](docs/Probability.md), [blueprint](docs/Blueprint.md),
-  [milestones](docs/Milestones.md), [literature](docs/Literature.md).
-- [Minimal TeX blueprint](docs/MinimalBlueprint.tex) ([PDF](docs/MinimalBlueprint.pdf)).
-- [Boundary correction for the periodic chain](docs/BoundaryCorrection.md).
-- Reviews are in [docs/reviews](docs/reviews); earlier plans and the dated
-  progress log are in [docs/history](docs/history).
+- [Guide](docs/Guide.md): the final theorem, the definitions, the differences
+  from `main.tex` and a map of the folders.
+- [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for
+  finishing the periodic chain.

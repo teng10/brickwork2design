@@ -67,6 +67,25 @@ LeanHaar supplies `circuitMoment`, `vecActOn`, `haarProb`, `endVec` and `toEndMa
 4. The pinned chain mixes (Lemmas 6 to 9): `openSpinLayers_chiSquared_le`.
 5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`.
 
+## Differences from main.tex
+
+- Order. The Lean moment multiplies layers with the first physical layer on the
+  left. The odd-depth circuit is a palindrome, so the theorem is the same in
+  either order. The manuscript's half-word is `(openBrickworkMoment q 2 m (h+1)).adjoint`.
+- Depth. Lean counts single layers: depth `2L+1` with rate `r^L`, as in the main
+  text. The appendix's `Φ^(2L)` (with `4L+1` layers) is not stated in Lean.
+- Exponent. The mixing bound is proved with exponent `m = n/2` and weakened to
+  `n` only in the final theorem.
+- Zero division. `chiSquared` uses `x / 0 = 0`; terms off the input parity are
+  `0/0 = 0`. Eq. (5) maximizes only over pairs with a positive Haar entry, where
+  the manuscript's ratio is defined.
+- Wrap gate. The pinned coordinates are exact for the open chain only. On the
+  closed chain the gate `(n, 1)` breaks them (`0000 → 1001` with probability
+  `9/100` for `q = 2`, `n = 4`), which is why the periodic proof is conditional.
+  [BoundaryCorrection.md](BoundaryCorrection.md) proposes a fix.
+- Eq. (3), the test over pairs of PSD operators, is not formalized; the proof
+  does not need it.
+
 ## Module map
 
 Start at `Error/OpenDesignBound.lean` and follow its imports. The folders depend
@@ -137,6 +156,3 @@ flowchart LR
 | [CheckerboardPGF](../BrickworkDesign/Probability/CheckerboardPGF.lean) | Lemma 9: `E[(1+c)^{\|A_G\|}] ≤ (1 + c r^h)^m` |
 | [PartialCopy](../BrickworkDesign/Probability/PartialCopy.lean) | `partialCopyStep`; output depends only on surviving ancestors |
 | [PartialMixing](../BrickworkDesign/Probability/PartialMixing.lean) | χ² bound for an alternating copy/refresh process |
-
-More detail: [ModuleMap.md](ModuleMap.md) (all theorems and imports) and
-[ProofOutline.md](ProofOutline.md) (step by step against `main.tex`).
