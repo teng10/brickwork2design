@@ -60,7 +60,7 @@ theorem ancestorStep_pgf_le {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hactive (i : ι) :
       (∑ x, w i x * (if active i x then 1 else 0)) = if i ∈ S then r else 0 := by
     by_cases hi : i ∈ S
-    · simpa only [active, if_pos hi] using hretain i
+    · simpa only [active, ite_eq_left hi] using hretain i
     · simp [active, hi]
   have hfilter (x : ∀ i, Ω i) :
       (Finset.univ.filter fun i => active i (x i)) = S.filter fun i => retain i (x i) := by

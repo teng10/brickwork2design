@@ -20,7 +20,7 @@ theorem brickworkMatrixEntries (X : Module.End ℂ (TensV (2 ^ (2 * 2)) 2))
     (i j : Fin 2 → Fin (2 ^ (2 * 2))) :
     toEndMatrix (2 ^ (2 * 2)) 2 ((endVec.symm.conj ((brickworkMoment 2 2 2 3)).toLinearMap) X) i j =
       ∫ samples : Fin (3 * 2) → Matrix.unitaryGroup (Fin (2 ^ 2)) ℂ,
-        toEndMatrix (2 ^ (2 * 2)) 2 (actOn X ((List.ofFn (fun i => placeUnitary 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)) i j
+        toEndMatrix (2 ^ (2 * 2)) 2 (actOn X ((List.ofFn (fun i => localGate 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)) i j
         ∂Measure.pi (fun _ : Fin (3 * 2) => haarProb (2 ^ 2)) := by
   rw [LinearEquiv.conj_apply_apply]
   rw [LinearEquiv.symm_symm, ContinuousLinearMap.coe_coe,
@@ -31,7 +31,7 @@ theorem brickworkMatrixEntries (X : Module.End ℂ (TensV (2 ^ (2 * 2)) 2))
 -- Zero copies are permitted; the public sample type needs no length casts.
 theorem zeroCopyEnsemble :
     (∫ samples : Fin 6 → Matrix.unitaryGroup (Fin 4) ℂ,
-      vecActOn (k := 0) ((List.ofFn (fun i => placeUnitary 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)
+      vecActOn (k := 0) ((List.ofFn (fun i => localGate 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)
       ∂Measure.pi (fun _ : Fin 6 => haarProb 4)) = brickworkMoment 2 0 2 3 :=
   integral_vecActOn_brickwork 2 0 2 3
 

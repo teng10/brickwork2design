@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.SplitIfs
@@ -49,7 +49,7 @@ private theorem replace_weight_le
     · have hnot : x i = !(y i) := by
         rw [hyi]
         cases hxi : x i <;> cases hzi : z i <;> simp_all
-      rw [if_neg hx, hnot]
+      rw [ite_eq_right hx, hnot]
       calc
         w (Function.update y i (!(y i))) ≤ c * w y := hflip y i
         _ ≤ c * (w z * ∏ j ∈ s, if x j = z j then 1 else c) :=

@@ -101,7 +101,7 @@ theorem brickworkMoment_optimal_error_isLeast {q m : ℕ}
   have herr : {r | ∃ p : (Fin (2 * m) → Bool) × (Fin (2 * m) → Bool),
       0 < J p.1 p.2 ∧ r = |K p.1 p.2 - J p.1 p.2| / J p.1 p.2} = errors := by
     ext r
-    simp only [errors, Set.mem_setOf_eq, Prod.exists]
+    simp only [errors, Set.mem_ofPred_eq, Prod.exists]
   rw [herr] at hmax hbound
   refine ⟨hmax, ?_, ?_⟩
   · apply (brickworkMoment_cp_iff_entrywise hq hm depth (sSup errors)).mpr

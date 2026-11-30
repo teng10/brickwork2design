@@ -53,7 +53,7 @@ private theorem prod_le_mul_prod_of_eq_off [DecidableEq J]
     (∏ j, f j) ≤ k * ∏ j, g j := by
   calc
     (∏ j, f j) ≤ ∏ j, (if j = i then k else 1) * g j := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro j _; exact hf j
       · intro j _
         by_cases hji : j = i

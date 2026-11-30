@@ -32,7 +32,7 @@ theorem qubitSectorDimensions :
 -- This map is deliberately complex and is not a quantum channel.
 theorem imaginarySectorCoefficient :
     twoCopySectorKernel 2 (Complex.I • rankOne ℂ v₁ v₀) a₁ a₀ = Complex.I := by
-  simp only [twoCopySectorKernel, Matrix.of_apply, ContinuousLinearMap.smul_apply,
+  simp only [twoCopySectorKernel, Matrix.of_apply, _root_.smul_apply,
     rankOne_apply, inner_smul_right, inner_endVec_twoCopySector]
   norm_num [trace_twoCopySector]
 

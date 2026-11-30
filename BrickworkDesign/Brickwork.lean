@@ -58,14 +58,14 @@ theorem brickworkChannel_entry (q k m depth : ℕ)
     (X : Module.End ℂ (TensV (q ^ (2 * m)) k)) (i j : Fin k → Fin (q ^ (2 * m))) :
     brickworkMoment q k m depth (endVec X) (i, j) =
       ∫ samples, toEndMatrix (q ^ (2 * m)) k (actOn X
-        (List.ofFn (fun a => placeUnitary q (brickworkSchedule m depth a) (samples a))).reverse.prod) i j
+        (List.ofFn (fun a => localGate q (brickworkSchedule m depth a) (samples a))).reverse.prod) i j
         ∂Measure.pi (fun _ : Fin (depth * m) => haarProb (q ^ 2)) :=
-  circuitChannel_entry q k _ X i j
+  circuitMoment_endVec_apply q k _ X i j
 
 /-- Independent sampled gates give the compositional brickwork moment. -/
 theorem integral_vecActOn_brickwork (q k m depth : ℕ) :
     (∫ samples, vecActOn (k := k)
-      (List.ofFn (fun i => placeUnitary q (brickworkSchedule m depth i) (samples i))).reverse.prod
+      (List.ofFn (fun i => localGate q (brickworkSchedule m depth i) (samples i))).reverse.prod
       ∂Measure.pi (fun _ : Fin (depth * m) => haarProb (q ^ 2))) =
       brickworkMoment q k m depth :=
   integral_vecActOn_circuit q k _
@@ -148,7 +148,7 @@ private theorem matching_reverse_prod_adjoint (q k m : ℕ) {length : ℕ}
     ((List.ofFn (fun i => circuitMoment q k matching(m, layers i))).reverse.prod).adjoint =
       (List.ofFn (fun i => circuitMoment q k matching(m, layers i.rev))).reverse.prod := by
   induction length with
-  | zero => simp
+  | zero => exact ContinuousLinearMap.adjoint_one
   | succ length ih =>
     rw [List.ofFn_succ, List.reverse_cons, List.prod_append, List.prod_singleton,
       ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,

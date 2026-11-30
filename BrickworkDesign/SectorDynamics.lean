@@ -48,7 +48,6 @@ theorem twoCopySectorKernel_vecActOn_eq_zero_of_parity_ne {n : ℕ} (q : ℕ)
       (twoCopySector q a * actOn (twoCopySector q b) U) = 0 := by
     have hs := congrArg (fun X => LinearMap.trace ℂ (TensV (q ^ n) 2)
       (twoCopySector q a * X)) (swap_actOn (twoCopySector q b) U)
-    dsimp only at hs
     rw [← mul_assoc, twoCopySector_mul_swap, swap_mul_twoCopySector,
       actOn_smul, smul_mul_assoc, mul_smul_comm] at hs
     simp only [map_smul, smul_eq_mul] at hs
@@ -60,7 +59,7 @@ private theorem circuitMoment_one {s n length : ℕ} (q : ℕ)
     (sites : Fin length → (Fin s ↪ Fin n)) :
     circuitMoment q 2 sites (endVec (1 : Module.End ℂ (TensV (q ^ n) 2))) = endVec 1 := by
   rw [← integral_vecActOn_circuit, ContinuousLinearMap.integral_apply
-    (integrable_circuitAction q 2 sites)]
+    (integrable_vecActOn_circuit q 2 sites)]
   have hu (U : Matrix.unitaryGroup (Fin (q ^ n)) ℂ) :
       vecActOn (k := 2) U (endVec (1 : Module.End ℂ (TensV (q ^ n) 2))) = endVec 1 := by
     rw [vecActOn_endVec]
@@ -99,7 +98,7 @@ theorem twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne {s n length : ℕ
       (∏ i, if b i then (-1 : ℂ) else 1)) :
     twoCopySectorKernel q (circuitMoment q 2 sites) a b = 0 := by
   rw [← integral_vecActOn_circuit, twoCopySectorKernel_integral q _
-    (integrable_circuitAction q 2 sites)]
+    (integrable_vecActOn_circuit q 2 sites)]
   simp only [twoCopySectorKernel_vecActOn_eq_zero_of_parity_ne q _ a b hab,
     integral_zero]
 
@@ -124,7 +123,7 @@ private theorem same_parity_weighted_sum {s n length q : ℕ}
   rw [Finset.sum_filter]
   by_cases hac : (∏ i, if a i then (-1 : ℂ) else 1) =
       (∏ i, if c i then (-1 : ℂ) else 1)
-  · rw [if_pos hac]
+  · rw [ite_eq_left hac]
     rw [← sum_twoCopySectorKernel_circuitMoment_mul_trace hq sites a]
     apply Finset.sum_congr rfl
     intro b _
@@ -133,7 +132,7 @@ private theorem same_parity_weighted_sum {s n length q : ℕ}
     · have hab : (∏ i, if a i then (-1 : ℂ) else 1) ≠
           (∏ i, if b i then (-1 : ℂ) else 1) := fun h => hbc (h.symm.trans hac)
       rw [twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q sites a b hab, zero_mul]
-  · rw [if_neg hac]
+  · rw [ite_eq_right hac]
     apply Finset.sum_eq_zero
     intro b _
     split_ifs with hbc
@@ -184,7 +183,7 @@ theorem twoCopySectorKernel_circuitMoment_mul_integral_vecActOn {s n length q : 
         twoCopySectorKernel q (circuitMoment q 2 sites) b c = 1 := by
       have hs := sum_twoCopySectorKernel_circuitMoment hq sites c
       rw [Fintype.sum_unique] at hs
-      convert hs using 1
+      rwa [Subsingleton.elim b default]
     simp only [Matrix.mul_apply, Fintype.sum_unique, h, one_mul]
     congr 1
     exact Subsingleton.elim _ _

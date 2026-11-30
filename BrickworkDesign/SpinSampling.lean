@@ -74,7 +74,7 @@ private theorem function_indicator {I : Type*} [Fintype I] [DecidableEq I]
   classical
   by_cases h : x = y
   · subst y; simp
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     obtain ⟨i, hi⟩ : ∃ i, x i ≠ y i := not_forall.mp (fun h' => h (funext h'))
     symm
     apply Finset.prod_eq_zero (Finset.mem_univ i)
@@ -122,7 +122,7 @@ theorem sampleSpinLayer_law {J : Type*} [Fintype J] [DecidableEq J]
           else x (true, σ.symm i.2)) c f else x i) = y i
         then 1 else 0)) = _
   by_cases hi : i.1 = phase
-  · simp only [hi, if_true]
+  · simp only [hi, ite_true]
     exact sampleCopyBit_law ρ _ _ _
   · by_cases hxy : x i = y i
     · simp [hi, hxy, eq_comm, copyChoiceWeight]
@@ -144,7 +144,7 @@ theorem sampleSpinLayer_eq_partialCopyStep {J : Type*} [Fintype J] [DecidableEq 
   unfold sampleSpinLayer partialCopyStep copyStep
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   by_cases hi : i.1 = phase
-  · simp only [hi, if_true]
+  · simp only [hi, ite_true]
     cases hg : g i with
     | none => simp [sampleCopyBit]
     | some b => cases b <;> cases phase <;> simp [sampleCopyBit]

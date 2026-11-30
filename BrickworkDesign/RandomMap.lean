@@ -48,7 +48,6 @@ theorem chiSquared_random_map_le
   have hK (g : G) (y : I → Bool) (a : S g → Bool) : 0 ≤ K g y a := by
     apply Finset.sum_nonneg
     intro n _
-    dsimp
     split_ifs
     · exact hv g n
     · exact le_rfl

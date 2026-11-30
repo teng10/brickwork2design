@@ -82,8 +82,8 @@ private theorem haar_re_ratio {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
       (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re /
         (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)).re := by
   rw [haar_re_eq_weight hq hn, haar_re_eq_weight hq hn,
-    if_pos ((twoCopySectorKernel_haarMoment_re_ne_zero_iff hq hn a c).mp ha),
-    if_pos ((twoCopySectorKernel_haarMoment_re_ne_zero_iff hq hn b c).mp hb)]
+    ite_eq_left ((twoCopySectorKernel_haarMoment_re_ne_zero_iff hq hn a c).mp ha),
+    ite_eq_left ((twoCopySectorKernel_haarMoment_re_ne_zero_iff hq hn b c).mp hb)]
   field_simp [(parity_weight_sum_pos hq c).ne']
 
 private theorem brickwork_adjoint_re {q : ℕ} (hq : 2 ≤ q) (m d : ℕ)
@@ -212,7 +212,7 @@ theorem brickworkMoment_entrywise_le_of_chiSquared {q m : ℕ}
     exact mul_le_mul_of_nonneg_right hbnd (hπ a)
   · rw [brickworkMoment,
       twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q _ a b hab,
-      haar_re_eq_weight hq hn a b, if_neg hab]
+      haar_re_eq_weight hq hn a b, ite_eq_right hab]
     simp
 
 end SchurWeyl.BrickworkDesign

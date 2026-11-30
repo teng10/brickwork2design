@@ -12,7 +12,7 @@ weak.linter.style.nativeDecide = true
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "deb47159e3857969498932c93c085cc6550e4e48"
+rev = "v4.35.0"
 
 # The quantum bridge uses the sibling LeanHaar checkout (../lean-haar).
 # Replace this path with a pinned LeanHaar release once one is published.

@@ -35,7 +35,7 @@ theorem weighted_rankOne_sum_apply [DecidableEq I] (v : I → E) (w : I → ℝ)
     (i : I) :
     (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)) (v i) = v i := by
   classical
-  simp only [ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+  simp only [_root_.sum_apply, _root_.smul_apply,
     rankOne_apply, hinner, smul_smul]
   simp [hw]
 
@@ -101,7 +101,7 @@ theorem sector_expansion_of_compressed (v : I → E) (w : I → ℝ) (T : E →L
   calc
     T x = Q (T (Q x)) := by rw [hleft', hright']
     _ = _ := by
-      simp only [Q, ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+      simp only [Q, _root_.sum_apply, _root_.smul_apply,
         rankOne_apply, map_sum, map_smul, inner_smul_right,
         smul_smul, Finset.smul_sum]
       rw [Finset.sum_comm]
@@ -125,7 +125,7 @@ theorem weighted_sector_inner_mul (v : I → E) (w : I → ℝ) (S T : E →L[�
     congrArg (fun A : E →L[ℂ] E => A z) hleft
   change inner ℂ (v a) (S (T ((w b : ℂ)⁻¹ • v b))) = _
   conv_lhs => rw [← hleft' ((w b : ℂ)⁻¹ • v b)]
-  simp only [ContinuousLinearMap.sum_apply, ContinuousLinearMap.smul_apply,
+  simp only [_root_.sum_apply, _root_.smul_apply,
     rankOne_apply, map_sum, map_smul, inner_sum, inner_smul_right, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro c _

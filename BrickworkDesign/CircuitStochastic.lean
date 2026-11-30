@@ -52,7 +52,7 @@ private theorem trace_sector_mul_nonneg {n : ℕ} (q : ℕ) (a : Fin n → Bool)
   have hp := (hX.mul_mul_conjTranspose_same
     (toEndMatrix (q ^ n) 2 (twoCopySector q a))).trace_nonneg
   rwa [(twoCopySector_isHermitian q a).eq, Matrix.trace_mul_cycle,
-    ← toEndMatrix_mul, twoCopySector_mul, if_pos rfl] at hp
+    ← toEndMatrix_mul, twoCopySector_mul, ite_eq_left rfl] at hp
 
 private theorem sector_trace_nonneg {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
     0 ≤ (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ := by
@@ -103,7 +103,7 @@ without any covering or disjointness assumption on their schedule. -/
 theorem twoCopySectorKernel_circuitMoment_nonneg {s n length q : ℕ} (hq : 2 ≤ q)
     (sites : Fin length → (Fin s ↪ Fin n)) (a b : Fin n → Bool) :
     0 ≤ twoCopySectorKernel q (circuitMoment q 2 sites) a b := by
-  rw [← integral_vecActOn_circuit, twoCopySectorKernel_integral q _ (integrable_circuitAction q 2 sites)]
+  rw [← integral_vecActOn_circuit, twoCopySectorKernel_integral q _ (integrable_vecActOn_circuit q 2 sites)]
   exact integral_nonneg fun samples => twoCopySectorKernel_vecActOn_nonneg hq _ a b
 
 /-- The actual circuit coefficients equal their real parts; no imaginary component is discarded. -/
@@ -148,7 +148,7 @@ theorem sum_twoCopySectorKernel_circuitMoment {s n length q : ℕ} (hq : 2 ≤ q
     (sites : Fin length → (Fin s ↪ Fin n)) (b : Fin n → Bool) :
     ∑ a, twoCopySectorKernel q (circuitMoment q 2 sites) a b = 1 := by
   rw [← integral_vecActOn_circuit]
-  exact sum_twoCopySectorKernel_integral hq _ (integrable_circuitAction q 2 sites) b
+  exact sum_twoCopySectorKernel_integral hq _ (integrable_vecActOn_circuit q 2 sites) b
 
 /-- Taking the real entries of the actual circuit kernel gives a Mathlib column-stochastic
 matrix; `twoCopySectorKernel_circuitMoment_eq_re` ensures this loses no information. -/

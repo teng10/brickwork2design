@@ -28,7 +28,7 @@ private theorem observation_mass_pos {X A : Type*} [Fintype X] [DecidableEq A]
   have h : π x ≤ ∑ z, if obs z = obs x then π z else 0 := by
     simpa using Finset.single_le_sum
       (f := fun z => if obs z = obs x then π z else 0)
-      (fun z _ => by dsimp; split_ifs; exact hπ z; exact le_rfl) (Finset.mem_univ x)
+      (fun z _ => by split_ifs; exact hπ z; exact le_rfl) (Finset.mem_univ x)
   exact hx.trans_le h
 
 private theorem observation_reconstruct {X A Y : Type*} [Fintype X] [Fintype A]

@@ -51,8 +51,8 @@ private theorem local_kernel_weingarten {s q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q
             (∏ i, if a i && decide (σ = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
   rw [integral_vecActOn_eq_weingarten_sum hs]
-  simp only [twoCopySectorKernel, Matrix.of_apply, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
+  simp only [twoCopySectorKernel, Matrix.of_apply, _root_.sum_apply,
+    _root_.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
   simp_rw [← sitePerm_const (n := s) (q := q), inner_endVec_sitePerm_twoCopySector, inner_endVec_twoCopySector_sitePerm]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
@@ -72,8 +72,8 @@ private theorem layer_kernel_weingarten {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 �
             (∏ i, if a i && decide (σ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
   rw [circuitMoment_eq_weingarten_sum q hs e]
-  simp only [twoCopySectorKernel, Matrix.of_apply, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
+  simp only [twoCopySectorKernel, Matrix.of_apply, _root_.sum_apply,
+    _root_.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
   simp_rw [inner_endVec_sitePerm_twoCopySector, inner_endVec_twoCopySector_sitePerm]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl

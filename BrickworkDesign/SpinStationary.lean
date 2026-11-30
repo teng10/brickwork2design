@@ -47,7 +47,7 @@ theorem sum_spinLayer [DecidableEq J] (ρ : ℝ) (σ : J ≃ J)
   apply Finset.prod_eq_one
   intro i _
   by_cases hi : i.1 = phase
-  · simp only [hi, if_true]
+  · simp only [hi, ite_true]
     exact sum_copyRefresh _ _ _
   · simp [hi]
 

@@ -149,6 +149,7 @@ theorem spinLayers_chiSquared_le {J : Type*} [Fintype J] [DecidableEq J]
     (fun _ : Bool × J → Bool => ∏ _i : Bool × J, (1 / 2 : ℝ))
     (fun t => sampleSpinLayer σ (lastPhase ^^ t.bodd)) (h + 1) y x
   simp_rw [sampleSpinLayer_law] at hlaw
-  simpa only [hlaw] using hbound
+  simp only [hlaw] at hbound
+  exact hbound
 
 end SchurWeyl.BrickworkDesign

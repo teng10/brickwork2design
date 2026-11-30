@@ -43,9 +43,9 @@ private theorem character_orthogonal {n : ℕ} (a b : Fin n → Bool) :
   simp_rw [bitSign_sum]
   by_cases hab : a = b
   · simp [hab]
-  · rw [if_neg hab]
+  · rw [ite_eq_right hab]
     obtain ⟨i, hi⟩ := Function.ne_iff.mp hab
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)
 
 private theorem gram_bitPerm (q : ℕ) (a b : Bool) :
     weingartenGram q 2 (bitPerm a) (bitPerm b) = if a = b then (q : ℂ)^2 else q := by
@@ -92,7 +92,7 @@ private theorem trace_twoCopySector_aux {n : ℕ} (q : ℕ) (a : Fin n → Bool)
   have htrace := inner_endVec_perm_eq_trace (d := q^n) (k := 2) 1 (twoCopySector q a)
   simp only [inv_one, permOp_one, LinearMap.id_comp] at htrace
   change inner ℂ (endVec (1 : Module.End ℂ (TensV (q^n) 2))) (endVec (twoCopySector q a)) = _ at htrace
-  simpa only [bitPerm, Bool.false_eq_true, if_false, sitePerm_one, character,
+  simpa only [bitPerm, Bool.false_eq_true, ite_false, sitePerm_one, character,
     Bool.and_false, bitSign, Finset.prod_const_one, mul_one, htrace] using h
 
 /-- The exact dimension of the symmetric/antisymmetric tensor sector. -/
@@ -118,7 +118,7 @@ theorem inner_endVec_twoCopySector {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
   rw [← Finset.mul_sum, character_orthogonal]
   by_cases hab : a = b
   · subst b
-    rw [if_pos rfl, if_pos rfl, trace_twoCopySector_aux]
+    rw [ite_eq_left rfl, ite_eq_left rfl, trace_twoCopySector_aux]
     field_simp
     simp
   · simp [hab]
@@ -321,7 +321,7 @@ theorem twoCopySector_mul_swap {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
     twoCopySector q a * 𝔽 (q ^ n) =
       (∏ i, if a i then (-1 : ℂ) else 1) • twoCopySector q a := by
   have h := sector_mul_sitePerm q a (fun _ => true)
-  simpa only [bitPerm, if_true, sitePerm_const, permOp_k2_swap, character,
+  simpa only [bitPerm, ite_true, sitePerm_const, permOp_k2_swap, character,
     bitSign, Bool.and_true] using h
 
 /-- The same parity action holds when the global swap is applied on the left. -/
@@ -340,7 +340,7 @@ theorem twoCopySector_posSemidef {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
   have hp := Matrix.posSemidef_self_mul_conjTranspose
     (toEndMatrix (q ^ n) 2 (twoCopySector q a))
   simpa only [(twoCopySector_isHermitian q a).eq, ← toEndMatrix_mul,
-    twoCopySector_mul, if_pos rfl] using hp
+    twoCopySector_mul, ite_true] using hp
 
 
 /-- A site permutation pairs with a two-copy sector through its character and trace. -/

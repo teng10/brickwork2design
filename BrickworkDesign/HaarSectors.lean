@@ -37,8 +37,8 @@ private theorem haar_sector_formula {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
     calc 2 ≤ q := hq
          _ ≤ q ^ n := Nat.le_self_pow (by omega) q
   have hD0 : q ^ n ≠ 0 := by omega
-  letI : NeZero (q ^ n) := ⟨hD0⟩
-  letI : Fact (2 ≤ q ^ n) := ⟨hD⟩
+  let : NeZero (q ^ n) := ⟨hD0⟩
+  let : Fact (2 ≤ q ^ n) := ⟨hD⟩
   have hw : LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b) ≠ 0 := by
     intro h
     have hp := trace_twoCopySector_re_pos hq b
