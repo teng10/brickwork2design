@@ -1,0 +1,185 @@
+% Notation follows Brickwork2design/main.tex; compile with pdflatex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Brickwork: from the 2-design goal to spin mixing}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\lean}[1]{{\small\texttt{#1}}}
+\newcommand{\Lodd}{\widehat\Lambda_{\mathrm{odd}}}
+\newcommand{\Leven}{\widehat\Lambda_{\mathrm{even}}}
+
+\begin{document}
+\begin{center}
+  {\Large Brickwork: a minimal blueprint}\\[3pt]
+  {\small From the 2-design goal to spin mixing.\quad 25 November 2026}
+\end{center}
+Notation follows \texttt{Brickwork2design/main.tex}.
+\textbf{Proved} means proved in Lean; \textbf{missing} identifies an outstanding
+application proof. The full 2-design theorem is not yet formalized.
+
+\textbf{1. The quantum goal. [Missing]}
+For even $n\ge2$, integer $q\ge2$, and independent local Haar gates on the
+periodic brickwork circuit, compare its second-moment channel with global Haar:
+\[
+ \Phi_{\mathcal E}(X)=\EE_U[U^{\dagger\otimes2}XU^{\otimes2}],\qquad
+ \Phi^{(L)}=(\Phi_{\mathrm{odd}}\Phi_{\mathrm{even}})^L\Phi_{\mathrm{odd}}.
+\]
+The paper's target at $2L+1$ matching layers is
+\[
+ (1-\varepsilon_L)\Phi_H\preceq_{\mathrm{CP}}\Phi^{(L)}
+ \preceq_{\mathrm{CP}}(1+\varepsilon_L)\Phi_H,\qquad
+ \varepsilon_L=(1+c r^L)^n-1,
+ \quad r=\frac{2q}{q^2+1},\quad c=\frac{(q+1)^2}{(q-1)^2}.
+\]
+Here $\preceq_{\mathrm{CP}}$ means the difference is completely positive.
+The physical ensemble, Haar averaging and covering-layer formulas are available
+in LeanHaar; their assembly into this theorem remains missing.
+
+\textbf{2. Why a classical distribution appears. [Reduction and stochasticity proved]}
+Let $F$ swap the two copies at one site. The paper uses
+\[
+ P_a=\bigotimes_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr),\qquad
+ \Pi_a=\frac{P_a}{\Tr(P_a)},\qquad a\in\bits^n.
+\]
+The bit $a_i$ selects the symmetric ($I+F$) or antisymmetric ($I-F$) sector.
+These span the same local space as $I,F$. With the paper's normalization,
+$2^{-n}P_a$ is the actual orthogonal projector; $\Pi_a$ has trace one.
+
+A Haar gate on $(i,j)$ projects operators on that pair onto the span of $I_iI_j,F_iF_j$.
+A full matching therefore maps every input into the span of the $P_a$.
+The proved reduction includes both input and output dependence:
+\[
+ \Phi^{(L)}(\Pi_b)=\sum_a\Lambda^{(L)}_{ab}\Pi_a,
+ \qquad
+ \boxed{\displaystyle
+ \Phi^{(L)}(X)=\sum_{a,b}\Lambda^{(L)}_{ab}
+       \frac{\Tr(P_bX)}{2^n}\,\Pi_a.}
+\]
+\textbf{Proved in LeanHaar:} the tensor formula, orthogonal projections, traces,
+and the boxed identity for arbitrary $X$ at every positive matching depth.
+The physical coefficients are real, nonnegative and column-normalized; the
+local four-state $\Gamma$ is also identified. Both matching matrices are proved
+products of their local $\Gamma$, and circuit depth evolves by matrix multiplication.
+For a density operator $X$, the input coefficients $\Tr(P_bX)/2^n$ are
+probabilities and depend on $X$; the output coefficients are their image under
+$\Lambda^{(L)}$. An arbitrary $X$ need not itself be a mixture of $\Pi_b$;
+the boxed identity describes its averaged output.
+For general operators the same identity is linear, but the coefficients need
+not be probabilities. This is why one starting distribution is insufficient:
+we need bounds uniform over sector labels.
+
+\textbf{3. Haar supplies the equilibrium law. [Haar identification proved]}
+Global Haar averaging has zero coefficients across parity. Within each fixed
+parity it gives the paper's law
+\[
+ \pi(a)=\frac{\Tr(P_a)}{\sum_{b:\,|b|\equiv|a|\ (2)}\Tr(P_b)},
+ \qquad
+ \Tr(P_a)=q^n\prod_i(q+1)^{1-a_i}(q-1)^{a_i}.
+\]
+The parity trace sum and this exact Haar column are proved in LeanHaar.
+Every circuit preserves parity and fixes each such law;
+disjoint layers satisfy detailed balance.
+These are the equilibrium weights forced by the quantum problem.
+Relative entrywise bounds on $\Lambda^{(L)}$, together with the boxed
+full-input identity and its Haar counterpart, now imply the CP bounds in step 1
+by the proved Choi-matrix comparison.
+
+\newpage
+\begin{center}
+  {\large From sector weights to the proved spin bound}
+\end{center}
+
+\textbf{4. The paper's change of coordinates. [Periodic connection missing]}
+The manuscript sets
+\[
+ y_0=0,\qquad y_i=\bigoplus_{j=1}^i a_j,\qquad
+ a_i=y_{i-1}\oplus y_i,\qquad \widehat\pi(y_a)=\pi(a).
+\]
+Thus the factors $q+1$ and $q-1$ become weights for neighboring spins agreeing
+or disagreeing. This explains the spin distribution's origin.
+\textbf{The periodic identification is not yet proved:} the manuscript pins
+$y_0$, whereas the current Lean spin theorem uses all $n$ spins free with
+$y_{i+n}=y_i$. Ordinary periodic differences have even parity, so that theorem
+does not yet supply the odd sector. The stationary pushforward and the update
+identity at the wrap also remain missing.
+
+\textbf{5. The current spin model and its equilibrium. [Proved]}
+For this ordinary periodic model, write
+\[
+ w_q(a)=\begin{cases}q+1,&a=0,\\q-1,&a=1,\end{cases}
+ \qquad W(y)=\prod_{i=1}^{n}w_q(y_{i-1}\oplus y_i),\qquad
+ \widehat\pi(y)=\frac{W(y)}{\sum_{z\in\bits^n}W(z)}.
+\]
+Here $\widehat\pi$ denotes the proved model's law; relating its pushforward to
+the paper's law is part of step 4, not an established identification. The spin law is
+positive and normalized. The update is
+\[
+ y'_i=\begin{cases}
+   \xi,&\text{with probability }1-r,\\
+   y_{i+1},&\text{with probability }r/2,\\
+   y_{i-1},&\text{with probability }r/2,
+ \end{cases}
+ \qquad \xi\sim\mathrm{Bernoulli}(1/2).
+\]
+The matrices $\Lodd,\Leven$ update one checkerboard independently and fix the
+other. Rows are outputs. It is proved that this rule is the conditional law
+under $\widehat\pi$ and that each layer preserves $\widehat\pi$.
+A single spin flip changes two edge factors, giving a probability ratio at
+most $c$. Main definitions: \lean{spinEdgeWeight}, \lean{bipartiteSpinWeight},
+\lean{copyRefresh}, \lean{spinLayer}.
+
+\textbf{6. The quantitative spin theorem. [Proved]}
+For any product $\widehat\Lambda$ of $h+1$ alternating spin layers and any
+initial configuration $y$,
+\[
+ \boxed{\displaystyle
+ \chi^2(\widehat\Lambda e_y\Vert\widehat\pi)
+ \le (1+c r^h)^{n/2}-1,}
+ \qquad
+ \chi^2(\mu\Vert\widehat\pi)
+ =\sum_z\frac{(\mu(z)-\widehat\pi(z))^2}{\widehat\pi(z)}.
+\]
+Lean: \lean{spinLayers\_chiSquared\_le} in \lean{BrickworkDesign.SpinMixing}.
+It holds for real $q>1$; the cyclic instance has $n=2|J|$ with two checkerboards
+indexed by $\mathrm{Bool}\times J$.
+For the sampled graph $G$, distinct surviving ancestors $A_G$ retain all
+dependence on the initial spins. The proved argument is
+\[
+ \chi^2(\widehat\Lambda e_y\Vert\widehat\pi)
+ \le \EE_G[(1+c)^{|A_G|}]-1
+ \le (1+c r^h)^{n/2}-1.
+\]
+The first reverse layer leaves $n/2$ possible ancestors. Each of the next
+$h$ layers independently thins active ancestors before they can coalesce.
+
+\textbf{7. From Eq. (5) to the rate. [Algebra proved; transfer missing]}
+Let $M$ be the $L+1$-layer physical half-word, with sector matrix $\Lambda_M$;
+let $\pi_a$ denote Haar's law in the parity of $a$.
+\textbf{Proved in \lean{OptimalError}:} Eq. (5) and
+\[
+ \boxed{\displaystyle
+ \varepsilon_{\mathrm{opt}}
+ =\max_a\left|\frac{\Tr(\Pi_a\Phi^{(L)}(\Pi_a))}
+                        {\Tr(\Pi_a\Phi_H(\Pi_a))}-1\right|
+ =\max_a\chi^2(\Lambda_M e_a\Vert\pi_a).}
+\]
+Both maxima are attained. The proof uses the actual factorization
+$\Phi^{(L)}=M^\dagger M$ and weighted Cauchy--Schwarz; self-adjointness alone
+is insufficient. The paper's projector and trace-one normalizations are identified.
+No mixing estimate is assumed in these equalities.
+
+\textbf{Proved conditionally in \lean{DesignBound}:} a uniform physical estimate
+$\chi^2(\Lambda_M e_a\Vert\pi_a)\le(1+c r^L)^{n/2}-1$ implies the main CP
+bound with $(1+c r^L)^n-1$.
+\textbf{Missing:} step 4 in both sectors, to establish that physical estimate.
+The boundary lift would correct the TeX's pinned-coordinate wrap rule;
+its implementation remains pending user approval. The circuit and main theorem
+would be unchanged. The intended use of step 6 has $h=L$; the full spin word
+$(\Lodd\Leven)^L\Lodd$ instead has $h=2L$.
+\end{document}

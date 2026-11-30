@@ -1,0 +1,131 @@
+{
+  "review": {
+    "reviewed_at_utc": "2026-11-19T18:25:54.553793+00:00",
+    "requested_model": "fable[1m]",
+    "confirmed_models": [
+      "claude-fable-5-1"
+    ],
+    "effort": "xhigh",
+    "duration_api_ms": 1280682,
+    "stop_reason": "end_turn",
+    "source_files": 19,
+    "source_changes_during_review": [],
+    "tools_enabled": false
+  },
+  "files": [
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/Thinning.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/Thinning.lean",
+      "sha256": "a46b7654deb26d2726f4e7c08b0896fb34f519feb0ecf2cd5884b4b900144619",
+      "lines": 131
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/Ancestors.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/Ancestors.lean",
+      "sha256": "badd31f15bb7b992886dc3386e349e24fede64447e89df42ace334be13332256",
+      "lines": 133
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/Checkerboard.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/Checkerboard.lean",
+      "sha256": "1dcbcb0bc06e4cf053e9dedc8c1a545a944ad526119b73eeb2bbf4dc048f8f35",
+      "lines": 127
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/CheckerboardPGF.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/CheckerboardPGF.lean",
+      "sha256": "88a80e2d22b901fdb26285f038cae2cc3164de6a44eb7766ef5b640fa28c0fd8",
+      "lines": 63
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/ChiSquared.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/ChiSquared.lean",
+      "sha256": "1aa3a8836abfd51111c0227e1007f75f02ad53a2432847bcbeabb24b292c0d55",
+      "lines": 123
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/BooleanMarginal.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/BooleanMarginal.lean",
+      "sha256": "f769112b2ab3f5ea56fd26bf4de8c859354023b386e32efb3224504cf0cfcb0c",
+      "lines": 175
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/InformationRetention.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/InformationRetention.lean",
+      "sha256": "764ce098a2a11c7fbd5b45066acf880e5a48556e1b27a54d20788624c2979fba",
+      "lines": 138
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/CopyProcess.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/CopyProcess.lean",
+      "sha256": "79791833112a0ffd34fb847a7daa601552e1a75d0ea5097c0b993af8380a0b98",
+      "lines": 72
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/RandomMap.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/RandomMap.lean",
+      "sha256": "38c64f4d7277de202eaa0baa816b8829562d87e93ababd9f62cad0d38ca8b790",
+      "lines": 103
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/PartialCopy.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/PartialCopy.lean",
+      "sha256": "b65a2f016001e5e8e91d75c4a6eb5bb711fcc88215893a36616fb085d7c86cf2",
+      "lines": 64
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/PartialMixing.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/PartialMixing.lean",
+      "sha256": "be795bcc0184a86b0188c5014f6e724b91a4f30a0bf25b1eb71cd76984ef49c3",
+      "lines": 92
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/SpinUpdate.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/SpinUpdate.lean",
+      "sha256": "0288a73bc3ebcda3d60a5985595c35db0a5d3bc035b7cf52282a30cb6554dfba",
+      "lines": 85
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/SpinWeight.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/SpinWeight.lean",
+      "sha256": "2cced3bd62486fb2a1bbcfc257d2ae01fd7719e5b0292edd43f8809e7618edff",
+      "lines": 134
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/SpinStationary.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/SpinStationary.lean",
+      "sha256": "f5bea5581ed681464cb39d0da8830c0abc1b182942a556efd58b3a8c4db486d9",
+      "lines": 159
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/SpinSampling.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/SpinSampling.lean",
+      "sha256": "49e67122d1e82672493369494a5b50e7bbf4ba239aa2265d90373eede107db75",
+      "lines": 156
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/FiniteProcess.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/FiniteProcess.lean",
+      "sha256": "9ac457877506b8e7faeca96e066c093282fd8891056abac7a7416ac8bd3a4a5e",
+      "lines": 199
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/LeanHaar/Applications/BrickworkDesign/SpinMixing.lean",
+      "label": "LeanHaar/Applications/BrickworkDesign/SpinMixing.lean",
+      "sha256": "addd4dfb390dd3defb5b9930fcc845b1c62408902166bd7d50e44f909e9d3f58",
+      "lines": 156
+    },
+    {
+      "path": "/Users/yanting/Repositories/lean-haar/test/LeanHaarTest/BrickworkProbability.lean",
+      "label": "test/LeanHaarTest/BrickworkProbability.lean",
+      "sha256": "d05d70aafcd573ca1f3439d19b099946062363b584cfaf10cc7f6b51bf95c21b",
+      "lines": 91
+    },
+    {
+      "path": "/Users/yanting/TexFiles/Brickwork2design/main.tex",
+      "label": "Brickwork2design/main.tex",
+      "sha256": "8ab6f9d61e2dcb8c753ed32898c6f5d926e4481b4780ac9cab0840f5f7b9b954",
+      "lines": 1111
+    }
+  ]
+}

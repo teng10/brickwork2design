@@ -1,0 +1,75 @@
+Claude Fable review of the proposed Brickwork formalization outline
+Date: 2026-11-19
+Model confirmed by CLI result metadata: claude-fable-5-1 (requested fable[1m], effort xhigh)
+Scope: outline only. No manuscript text, Lean source, tools or build results were available to Fable; existing-library assertions were reported premises.
+Exact supplied draft: BrickworkFableReviewInput.txt
+Final integrated outline: BrickworkFormalizationOutline.md
+
+Disposition after independent verification:
+- Fable supports the repaired mathematical route, including exponent m=n/2 and literal depth 2h+1. The quantitative theorem remains unformalized.
+- Accepted its simpler adjoint route, explicit graph-kernel obligations, natural stronger bound, and kernel-level even-depth argument.
+- Corrected two formula slips in its prose: generic complex adjoint kernels require conjugation; the lower CP difference is C-(1-epsilon)H, not (1-epsilon)H-C.
+- Its “wrong lemma” criticism overstates the issue: detailed balance plus reversal was already a valid route; the direct adjoint identity is an alternative.
+- Independently corrected the draft's Choi factor order to output-first Pi_a tensor E_b.transpose, and made physical matching-kernel factorization explicit.
+- Later compiled the existing matrix conversion, avoiding a new adapter definition, and identified Mathlib's existing column-stochastic matrix API.
+These corrections are incorporated in the final outline. The text below is the unmodified model response, including its noted slips.
+
+--- BEGIN VERBATIM CLAUDE FABLE RESPONSE ---
+
+Reviewing the outline's mathematics step by step, with no tools, source, or build checks.
+
+**Verdict: the argument is sound.** I found no false step and no missing hypothesis that would break the target. The route actually proves the bound with exponent m, and the stated ε_h with exponent n follows by monotonicity. Every remaining gap is unwritten Lean, plus a few places where the outline credits a step to the wrong lemma or leaves an obligation implicit. Those are listed as corrections, not errors.
+
+## What I checked
+
+- **Odd-depth factorization, both half-word parities.** Layers alternate in their index j. Applied in order, M*M reads L_1 … L_{h+1}, L_{h+1} … L_1, and idempotence removes the doubled centre. The k-th layer after the centre is L_{h+1-k}, whose index has the same parity as h+1+k. So the word is the alternating word of length 2h+1, regardless of whether h+1 is even. The centred identity needs only L_j H = H L_j = H and H² = H, with H self-adjoint. Correct.
+
+- **Off-diagonal reduction.** Writing N_p for the dimension of the global parity-p sector, the sector matrix elements are
+  ```
+  <Π_a, C Π_b>     = K(a,b) / w_a
+  <Π_a, H Π_b>     = π_p(a) / w_a = 1 / N_p        since  π_p(a) = w_a / N_p
+  <Π_a, (C-H) Π_b> = R(a,b) / N_p,   R(a,b) = K(a,b)/π_p(a) - 1
+  R(a,b)^2 ≤ R(a,a) R(b,b),  R(a,a) ≥ 0
+  ```
+  Positivity of C − H on Hilbert–Schmidt space gives the last line via Cauchy–Schwarz. So every same-parity entry is bounded in absolute value by the largest diagonal entry. The fact that makes this work is that the Haar matrix element is one constant per sector. Record w_a / N_p = π_p(a) as the defining identity.
+
+- **Full-input completely positive comparison.** A full matching is the Hilbert–Schmidt orthogonal projection onto a product of local two-dimensional spans, each inside the sector span. So A = QAQ, likewise B, C and H. Both difference maps therefore have the measure-and-prepare form with coefficients (1 ± ε)K_H − K_C. The Choi matrix is a nonnegative combination of Kronecker products of positive semidefinite matrices. Correct and sufficient. Opposite-parity coefficients are zero on both sides.
+
+- **Twisted spin lift, including n = 2.** Spin y_i lives on bond i. The gate on bond i flips walls a_i and a_{i+1} together, and the two neighbours of y_i agree exactly when a_i XOR a_{i+1} = 0. The mixture refresh 1−r, copy-left r/2, copy-right r/2 gives (1+r)/2 = α when neighbours agree and 1/2 otherwise, matching Γ. Spin detailed balance is the same two-wall ratio computation. For n = 2 the neighbours of y_0 are y_1 and y_1 XOR p. Then p = 0 reproduces the α/β column and p = 1 the uniform column. Correct. Useful regression: for n = 2 the single-gate kernel already equals π_p, so ε is exactly zero.
+
+- **h fully active reverse rounds.** Let S_t be the sublattice updated by layer t and A_t the ancestor set at time t. Reversing layer h+1, untouched outputs lie in the complement of S_{h+1}, and every copy parent of an updated output lies there too. So A_h is exactly that complement, which equals S_h by alternation. Then A_{t-1} = parents(A_t) lies in the complement of S_t, which is S_{t-1}. The invariant A_t ⊂ S_t with |A_h| = m holds, and layers h down to 1 each thin every lineage with independent survival probability r. This uses only alternation and checkerboard adjacency, including at the cut. It fails for non-alternating schedules, so state the lemma for alternating words only.
+
+- **Unchanged constant c.** Flipping one spin flips exactly two walls, also at the cut and for n = 2. The single-flip weight ratio is at most c. For patterns z, z' on S at Hamming distance one, summing over completions gives π̂_S(z') ≤ c π̂_S(z). Then 1 = Σ_{z'} π̂_S(z') ≤ π̂_S(z)(1+c)^{|S|}. Correct, and genuinely a lemma about any positive measure on a hypercube with bounded single-flip ratios.
+
+- **Binomial recursion.** With S survivors among N lineages, E binom(S,k) = binom(N,k) r^k exactly, from binom(S,k) = Σ_{|T|=k} Π_{i∈T} 1[i survives]. Coalescence only lowers the count and binom(·,k) is monotone in its first argument. Expanding b^N with b − 1 = c ≥ 0 gives (1 + c r^h)^m − 1. Correct.
+
+- **Support-aware χ².** Confirmed necessary. The fixed-graph reference law has zeros whenever two outputs share an ancestor, since their XOR is then deterministic. With Lean's convention x/0 = 0, the formula Σ μ²/ν − 1 can be negative when μ is not dominated by ν. Data processing and joint convexity are false as unconditional statements about that formula. Every lemma needs the domination hypothesis, which holds here because both laws are pushforwards of a dominated pair under the same map.
+
+- **Even-depth extension.** C_{2h+2} = B ∘ C_{2h+1}, B is completely positive and absorbs H, so both differences are B composed with completely positive maps. Correct. See correction 2 for a cheaper route.
+
+## Corrections and tightenings
+
+1. **Stage 4 credits the wrong lemma.** For any T with T = QTQ, orthogonality of the E_a gives K_{T*}(a,b) = (w_a / w_b) K_T(b,a), and w_a / w_b = π_p(a) / π_p(b) within a parity. That alone yields the χ² identity. Detailed balance of the layers is not needed there. Stationarity of π_p under each layer, which stage 6 needs, is Haar absorption read at kernel level: K_A K_H = K_H.
+
+2. **Prove layer complete positivity and even depth at kernel level.** A full matching has a nonnegative sector kernel, so the stage 3 bridge already proves it completely positive. Do not integrate conjugation maps. For even depth, K_{B∘C}(a,b) = Σ_x K_B(a,x) K_C(x,b) with stationarity gives the same relative bounds, and the bridge gives the order. This needs the brickwork recursion C_{d+1} = L_{d+1} ∘ C_d and a lemma that Q-maps compose with kernel products.
+
+3. **Make the stage 6 obligations explicit.** Equality of the graphical construction with the spin layer kernel, including twist bits on copy edges crossing the cut. Stationarity of π̂_p, either by direct detailed balance or by noting the spin kernel commutes with the global flip, so its image of π̂_p is flip-invariant with projection π_p. The invariant A_t ⊂ S_t. The exact survivor identity above.
+
+4. **Log-depth arithmetic.** For 0 < ε ≤ 1 and nx ≤ ε/2, use (1+x)^n − 1 ≤ e^{nx} − 1 ≤ 2nx ≤ ε, from e^t ≤ 1 + 2t on [0,1]. So c r^h ≤ ε/(2n) suffices, giving h ≥ log(2cn/ε)/log(1/r). With exponent m the requirement becomes c r^h ≤ ε/n.
+
+5. **Expose the exponent m.** The proof produces (1 + c r^h)^m − 1. The n form is a one-line weakening. Keeping m costs nothing and improves the depth constant. This is the user's call.
+
+6. **Choi convention.** E_a is real symmetric because each F_i is a permutation matrix, so transpose versus conjugate is harmless here. Still prove positive semidefiniteness of the transpose generically rather than relying on that.
+
+7. **Record Hermiticity and positivity of E_a and Π_a in stage 2.** Both the Choi argument and the inner-product computations use them.
+
+## Implementation order
+
+1. **Sector algebra.** F_i, E_a, Π_a, w_a, orthogonality, completeness, positivity, Q, the adjoint-kernel identity, composition of Q-maps.
+2. **Kernels.** Local Γ from the existing two-site Weingarten formula, layer kernel as a product over edges, parity preservation, Haar kernel equals π_p, stationarity via absorption. Regressions: n = 2 exactness and an asymmetric test kernel for the transpose.
+3. **Bridge.** Full-input formula and the kernel-to-completely-positive bridge, stated as a reusable relative-order proposition.
+4. **In parallel, the finite probabilistic theorem.** For the explicit kernel on parity-p bitstrings, prove χ²(K_M δ_a ‖ π_p) ≤ (1 + c r^h)^m − 1. Inside: χ² lemmas with domination hypotheses, spin lift and intertwining, graphical representation, marginal lemma, checkerboard invariant and binomial recursion. This half never touches matrices or Haar measure.
+5. **Operator half.** Idempotence, self-adjointness, palindrome, centred positivity, Cauchy–Schwarz reduction, diagonal equals χ².
+6. **Assembly.** Connect to the sampled circuit, then even depth at kernel level, then the log-depth arithmetic.
+
+Recap: every challenged point in the outline holds, and the quantitative target at literal depth 2h+1 is provable by this route with a free improvement from exponent n to m. The corrections are attribution and simplification issues, not mathematical errors. Next is building the sector algebra and the finite probabilistic theorem in parallel, joined only by the explicit Γ kernel.
