@@ -114,3 +114,39 @@ complex form is natural for the inner-product definition and for
 `twoCopySectorKernel_adjoint` on arbitrary superoperators. A real-valued kernel
 for circuits would remove the `.re` conversions but needs both forms or a
 conversion theorem. Not proposed now.
+
+## Outcome
+
+On 2026-11-30 the user chose all three candidates and set the rule: keep the
+definitions the manuscript needs, remove the intermediate ones that only simplify
+the Lean. Applying that rule added three more: the two gate-list schedules
+(the manuscript defines `Φ^(L)` as the composition of its layer moments) and
+`spinEdgeWeight` (the manuscript writes `π` with powers of `q + 1` and `q - 1`).
+`ancestorStep` was folded into `layerAncestors`, the step of the manuscript's
+`A_G`.
+
+| Commit | Change |
+|---|---|
+| `169a64d` | Removed `copyProcess` and its theorems; folded `copyStep` into `partialCopyStep`; deleted `CopyProcess.lean`. |
+| `e154ecc` | Inlined `spinEdgeWeight`; its positivity lemma is now `edge_weight_pos`. |
+| `8f60264` | Proved `checkerboard_ancestors_pgf_le` on the fold of `layerAncestors`; removed `ancestors`, `ancestorStep` and five supporting theorems; deleted `Ancestors.lean`. |
+| `a7e0b5d` | Defined `brickworkMoment` and `openBrickworkMoment` as products of layer moments; removed both schedules; added `brickworkMoment_eq_circuitMoment`, `openBrickworkMoment_eq_circuitMoment` and `brickworkMoment_adjoint`. |
+
+Result: 34 modules and 18 public definitions (from 36 and 25). The remaining
+definitions and their manuscript objects: `ringPairs`, `openLayer` (the layers),
+`brickworkMoment`, `openBrickworkMoment` (`Φ^(L)`), `twoCopySector` (`E_a`),
+`twoCopySectorKernel` (`Λ`), `chiSquared`, `pinnedSpins`, `pinnedBits` (the
+change of variables), `openSpinWeight` (`π̂`), `openSpinLayer` (one layer of
+`Λ̂`), `copyRefresh` (Lemma 5), `copyChoiceWeight` (the law of the copy graph
+`G`), `partialCopyStep` (`Λ̂_G` given the graph and fresh bits),
+`layerAncestors` (one step of `A_G`), and the periodic chain's
+`bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer`, kept with its files.
+
+Statements that changed: `copyRefresh_eq_spinConditional`,
+`copyRefresh_detailedBalance` and `sum_spinWeight_mul_copyRefresh` write the edge
+weight inline; `integral_vecActOn_brickwork`, `brickworkChannel_entry`,
+`integral_vecActOn_openBrickwork` and `openBrickworkMoment_adjoint` write the gate
+list inline. Every other surviving public statement, including both main
+theorems, is textually unchanged (script comparison against `a64b00b`).
+Checked with lake build, lake test, mk_all --check and the axiom guards; the
+docs were checked by script for removed names, cited names and links.
