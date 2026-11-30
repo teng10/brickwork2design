@@ -1,0 +1,182 @@
+% Notation follows main.tex of the Brickwork2design TeX project.
+% Compile in docs/ with latexmk -pdf.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=18mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Brickwork 2-design: a minimal blueprint}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+% Lean names may break after an underscore.
+\newcommand{\lean}[1]{{\small\def\_{\textunderscore\allowbreak}\texttt{#1}}}
+\newcommand{\step}[1]{\par\smallskip\textbf{#1.}\ }
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\cp}{\preceq_{\mathrm{CP}}}
+\newcommand{\chisq}[2]{\chi^2(#1\,\Vert\,#2)}
+
+\begin{document}
+\begin{center}
+  {\Large Brickwork 2-design: a minimal blueprint}\\[3pt]
+  {\small From the 2-design goal to the proved open-chain theorem. Status of 30 November 2026.}
+\end{center}
+
+Notation follows the manuscript \texttt{main.tex}. Each step names the Lean
+declarations that prove it. They live in \texttt{BrickworkDesign/}, except
+\lean{endVec}, \lean{toEndMatrix}, \lean{vecActOn}, \lean{haarProb} and
+\lean{circuitMoment}, which come from LeanHaar, and two regression theorems in
+\texttt{test/BrickworkDesignTest/PeriodicBoundary.lean}. Throughout $n=2m$ and $q\ge2$.
+Lean numbers sites from $0$, so the manuscript's pair $(i,i+1)$ is the Lean pair $(i-1,i)$.
+
+\step{1. The goal}
+The circuit $U^{(L)}=(U_{\mathrm{odd}}U_{\mathrm{even}})^LU_{\mathrm{odd}}$ has $2L+1$
+matching layers. The odd layer acts on $(1,2),(3,4),\dots,(n-1,n)$. In the open chain
+the even layer acts on $(2,3),\dots,(n-2,n-1)$; the periodic chain adds the wrap pair $(n,1)$.
+With $\Phi_{\mathcal E}(X)=\EE[U^{\dagger\otimes2}XU^{\otimes2}]$ and $\Phi_H$ the global
+Haar moment, the manuscript's theorem reads
+\[
+ (1-\varepsilon)\Phi_H\cp\Phi^{(L)}\cp(1+\varepsilon)\Phi_H,\qquad
+ \varepsilon=(1+cr^L)^n-1,\quad r=\frac{2q}{q^2+1},\quad c=\frac{(q+1)^2}{(q-1)^2},
+\]
+where $A\cp B$ means that $B-A$ is completely positive. For the open chain this is
+\lean{openBrickworkMoment\_cp\_bound} (\texttt{OpenDesignBound}), proved from
+$2\le q$ and $0<m$ with only the standard axioms. Its maps $C$ and $H$ are
+$\Phi^{(L)}$ and $\Phi_H$ acting on matrices, obtained from the Lean moments through
+\lean{endVec.symm.conj} and \lean{toEndMatrix}. For the periodic chain the bound is
+proved only under a half-word mixing hypothesis (step~9).
+
+\step{2. Circuit and half-word}
+Moments follow LeanHaar's Heisenberg convention: \lean{vecActOn U} is $O\mapsto U^\dagger OU$.
+$B_d=$ \lean{openBrickworkMoment q 2 m d} is the product of the $d$ layer moments
+\lean{circuitMoment q 2 (openLayer m t)}, first physical layer leftmost
+(\lean{openBrickworkMoment\_layers}). Even $t$ gives the full matching and odd $t$ the
+open even layer. \lean{openBrickworkMoment\_eq\_circuitMoment} writes $B_d$ as the moment
+of one circuit that lists every gate occurrence, and
+\lean{integral\_vecActOn\_openBrickwork} identifies $B_d$ with the average over
+independent Haar gates. Each layer moment is a self-adjoint idempotent, so
+the odd-depth word is a palindrome, $B_{2h+1}=B_{h+1}B_{h+1}^\dagger$
+(\lean{openBrickworkMoment\_mul\_adjoint\_self}). The chronological half-word
+$W_h=B_{h+1}^\dagger$ is the moment of the last $h+1$ layers; its sector columns evolve an
+input sector forward in physical time.
+
+\step{3. Sectors and Lemma 1}
+For $a\in\{0,1\}^n$ let $P_a=\bigotimes_i(I+(-1)^{a_i}F)$, $E_a=P_a/2^n$ (the orthogonal
+projector \lean{twoCopySector q a}) and $\Pi_a=P_a/\Tr P_a$. The sector matrix of a
+two-copy map $T$ is $\Lambda_{ab}=\Tr(E_a\,T(\Pi_b))$, \lean{twoCopySectorKernel q T a b},
+with rows for outputs and columns for inputs. One two-site Haar gate has the manuscript's
+$\Gamma$ (\lean{twoCopySectorKernel\_haar\_two\_sites}). The sector matrix of any family of
+disjoint two-site gates, covering or not, is the product of the $\Gamma$'s on its pairs
+times the identity on idle sites (\lean{twoCopySectorKernel\_circuitMoment\_disjoint}), and the sector matrix
+of any gate schedule is the product of its gate matrices
+(\lean{twoCopySectorKernel\_circuitMoment\_eq\_prod}). The odd-depth open word starts and
+ends with the full matching, so every input reduces exactly
+(\lean{openBrickworkMoment\_sector\_reduction}):
+\[
+ \Phi^{(L)}(X)=\sum_{a,b}\Lambda^{(L)}_{ab}\,\Tr(E_bX)\,\Pi_a\qquad\text{for all }X.
+\]
+
+\step{4. Haar law, Lemmas 2 and 3}
+The Haar sector matrix vanishes across parity, and within the parity of the input it is
+the manuscript's law (\lean{twoCopySectorKernel\_haarMoment\_eq\_parityWeight},
+\lean{trace\_twoCopySector})
+\[
+ \pi(a)=\frac{\Tr P_a}{\sum_{|c|\equiv|a|\ (2)}\Tr P_c},\qquad
+ \Tr P_a=q^n\prod_i\bigl(q+(-1)^{a_i}\bigr).
+\]
+Write $\pi_b$ for the Haar column of $b$. The sector matrix of any circuit of Haar gates
+is column stochastic (\lean{twoCopySectorKernel\_circuitMoment\_mem\_colStochastic}),
+preserves parity (\lean{twoCopySectorKernel\_circuitMoment\_eq\_zero\_of\_parity\_ne}) and
+fixes every $\pi_b$ (\lean{twoCopySectorKernel\_circuitMoment\_mul\_integral\_vecActOn}).
+Disjoint gates satisfy detailed balance
+(\lean{twoCopySectorKernel\_detailedBalance\_of\_disjoint}):
+$\Tr(P_b)\Lambda_{ab}=\Tr(P_a)\Lambda_{ba}$.
+
+\step{5. Optimal error, Eqs.~(5), (6) and Lemma 4}
+Let $K$, $J$ and $\Lambda_W$ be the sector matrices of $\Phi^{(L)}=B_{2L+1}$, $\Phi_H$
+and $W_L$, and $\chisq{\mu}{\nu}=\sum_x\mu(x)^2/\nu(x)-1$ (\lean{chiSquared}). The least
+CP error is the attained maximum of $|K_{ab}-J_{ab}|/J_{ab}$ over $J_{ab}>0$, which is
+Eq.~(5) (\lean{openBrickworkMoment\_optimal\_error\_isLeast},
+\lean{openBrickworkMoment\_optimal\_error\_eq}; with the manuscript's $P_a$,
+\lean{openBrickworkMoment\_relative\_error\_eq\_trace}). It also equals
+$\max_a|K_{aa}/\pi(a)-1|$ and $\max_a\chisq{\Lambda_We_a}{\pi_a}$, with
+$K_{aa}/\pi(a)-1=\chisq{\Lambda_We_a}{\pi_a}$ for each $a$, which is Eq.~(6) and Lemma~4
+(\lean{openBrickworkMoment\_optimal\_error\_eq\_diagonal},
+\lean{openBrickworkMoment\_diagonal\_eq\_chiSquared}). The proof uses the palindrome of
+step~2 and weighted Cauchy-Schwarz. Finally, both CP inequalities with error $\varepsilon$
+hold if and only if $\chisq{\Lambda_We_a}{\pi_a}\le\varepsilon$ for every $a$
+(\lean{openBrickworkMoment\_cp\_iff\_chiSquared\_le}). In the forward direction the
+reduction of step~3 writes each CP difference as a measure-and-prepare expansion with
+nonnegative coefficients, whose Choi matrix is positive
+(\lean{isCompletelyPositive\_of\_posSemidef\_expansion}). Both chains share these proofs:
+\texttt{SectorHalfWord}, \texttt{SectorCP} and \texttt{OptimalError} state them for any
+circuit with a sector expansion and a half-word factorization (for example
+\lean{circuitMoment\_optimal\_error\_eq\_diagonal\_of\_halfWord}), and \texttt{OpenSectors}
+specializes them through \lean{openBrickworkMoment\_eq\_circuitMoment}.
+
+\step{6. Cumulative parities and Lemma 5}
+Fix the input parity $p$. The coordinates $y_i=a_1\oplus\dots\oplus a_i$ have pinned ends
+$y_0=0$, $y_n=p$ and free values $y_1,\dots,y_{n-1}$ (\lean{pinnedSpins m p y}). Lean uses
+the inverse map $a_i=y_{i-1}\oplus y_i$ (\lean{pinnedBits m p y}), a bijection onto the
+bitstrings of parity $p$ (\lean{pinnedBits\_injective}, \lean{parity\_pinnedBits},
+\lean{exists\_pinnedBits}). Lemma~5: a Haar gate on $(i,i+1)$ changes only $y_i$, which
+becomes a fresh fair bit with probability $1-r$ and a copy of $y_{i-1}$ or $y_{i+1}$ with
+probability $r/2$ each (\lean{twoCopySectorKernel\_gate\_pinned}, rule \lean{copyRefresh}).
+Hence layer $t$ is the spin layer $\widehat\Lambda_t=$ \lean{openSpinLayer r m p}
+$(t\bmod 2)$ (\lean{twoCopySectorKernel\_openLayer\_pinned}), the half-word is
+$\widehat\Lambda_h\cdots\widehat\Lambda_0$
+(\lean{twoCopySectorKernel\_openHalfWord\_pinned}), and the Haar column is the pinned law
+$\widehat\pi$ (\lean{twoCopySectorKernel\_haarMoment\_pinned}). The half-word $\chi^2$
+therefore equals the spin chain's $\chi^2$ (\lean{chiSquared\_openHalfWord\_eq}).
+
+\step{7. Mixing of the pinned chain, Lemmas 6 to 9}
+The pinned law is $\widehat\pi(y)\propto\prod_{j=1}^nw_q(y_{j-1}\oplus y_j)$ with
+$w_q(0)=q+1$, $w_q(1)=q-1$ (\lean{openSpinWeight}). Each layer has
+unit column sums, satisfies detailed balance for $\widehat\pi$ and fixes it
+(\lean{sum\_openSpinLayer}, \lean{openSpinLayer\_detailedBalance},
+\lean{openSpinLayer\_stationary}); one spin flip changes $\widehat\pi$ by a factor at most
+$c$ (\lean{openSpinWeight\_flip\_le}). For real $q>1$ and every $x$,
+\lean{openSpinLayers\_chiSquared\_le} proves
+\[
+ \chisq{\widehat\Lambda_h\cdots\widehat\Lambda_0\,e_x}{\widehat\pi}\le(1+cr^h)^{n/2}-1.
+\]
+The proof samples each layer as a random copy graph $G$ plus fresh bits and follows the
+manuscript: joint convexity and data processing (\lean{chiSquared\_mixture},
+\lean{chiSquared\_dataProcessing}; Lemma~6), reduction to the ancestors $A_G$
+(\lean{chiSquared\_boolean\_reconstruction\_le}; Lemma~7),
+$1/\widehat\pi_{A_G}(z)\le(1+c)^{|A_G|}$ (\lean{inv\_boolean\_marginal\_le}; Lemma~8) and
+$\EE_G[(1+c)^{|A_G|}]\le(1+cr^h)^{n/2}$ (\lean{checkerboard\_ancestors\_pgf\_le}; Lemma~9),
+assembled in \lean{chiSquared\_partialCopyProcess\_le}. The first reverse layer leaves at
+most $n/2$ possible ancestors, hence the exponent $n/2$. A coordinate next to a pinned
+end retains its ancestry with probability only $r/2$, so the generic modules assume a
+retention probability of at most $r$.
+
+\step{8. Assembly}
+Every $a$ of parity $p$ is \lean{pinnedBits m p x} for some $x$, so steps 6 and 7 with
+$h=L$ give $\chisq{\Lambda_We_a}{\pi_a}\le(1+cr^L)^{n/2}-1$ in both parity sectors
+(\lean{openHalfWord\_chiSquared\_le}). Step~5 turns this into the CP bounds
+(\lean{openBrickworkMoment\_cp\_of\_chiSquared}), and weakening the exponent $n/2$ to $n$
+gives \lean{openBrickworkMoment\_cp\_bound}.
+
+\step{9. The periodic chain: the remaining gap}
+The periodic moment \lean{brickworkMoment}, with layers \lean{ringPairs}, satisfies
+steps 2 to 5 (\lean{brickworkMoment\_mul\_adjoint\_self},
+\lean{brickworkMoment\_sector\_reduction},
+\lean{brickworkMoment\_optimal\_error\_eq\_diagonal},
+\lean{brickworkMoment\_cp\_iff\_chiSquared\_le}). The main bound
+\lean{brickworkMoment\_cp\_bound\_of\_halfWord\_mixing} (\texttt{DesignBound}) still
+assumes the half-word estimate $\chisq{\Lambda_We_a}{\pi_a}\le(1+cr^L)^{n/2}-1$ for every
+$a$, now with $W_L=$ \lean{(brickworkMoment q 2 m (L+1)).adjoint}. Steps 6 and 7 do not
+carry over. The pinned coordinates fail at the wrap gate: for $n=4$ and $q=2$ the periodic
+even layer sends $0000$ to $1001$ with probability $9/100$, and the pinned coordinates go
+from $00000$ to $01110$, so three interior coordinates change
+(\lean{periodic\_pinned\_cumulative\_counterexample} in
+\texttt{test/BrickworkDesignTest/PeriodicBoundary.lean}). The ring theorem
+\lean{spinLayers\_chiSquared\_le} (\texttt{SpinMixing}), for the periodic spin law
+\lean{bipartiteSpinWeight} with all spins free, is not connected to the circuit, and the
+cyclic differences of free spins always have even parity
+(\lean{ordinary\_periodic\_walls\_even}), so it reaches only the even sector.
+\texttt{docs/BoundaryCorrection.md} proposes a parity-dependent two-to-one spin lift;
+it is not implemented.
+\end{document}

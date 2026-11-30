@@ -86,5 +86,7 @@ of the public endpoints.
 
 - [Guide](docs/Guide.md): the final theorem, the definitions, the differences
   from `main.tex` and a map of the folders.
+- [Minimal blueprint](docs/MinimalBlueprint.tex) ([PDF](docs/MinimalBlueprint.pdf)):
+  the proof in two pages, each step with its Lean names.
 - [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for
   finishing the periodic chain.

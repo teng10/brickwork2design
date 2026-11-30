@@ -4,6 +4,7 @@ A short map of the formalization: the final theorem, the definitions it rests on
 and where each file sits. Sites are numbered `0, …, 2m-1` (the manuscript uses
 `1, …, n`, with `n = 2m`). Moments use LeanHaar's Heisenberg convention
 `O ↦ U† O U`, with the first physical layer as the leftmost factor.
+[MinimalBlueprint.pdf](MinimalBlueprint.pdf) gives the whole proof in two pages.
 
 ## Final theorem
 
@@ -21,38 +22,43 @@ theorem openBrickworkMoment_cp_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L 
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)
 ```
 
-In words: `2L+1` layers of independent two-qudit Haar gates on `n = 2m` qudits
-satisfy `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^n - 1`,
-`r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of
-the circuit and of global Haar, turned into maps on matrices.
+This is the Theorem of `main.tex` (l.126-135), with the relative error of
+l.100-105. In words: `2L+1` layers of independent two-qudit Haar gates on `n = 2m`
+qudits satisfy `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^n - 1`,
+`r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the
+circuit and of global Haar, turned into maps on matrices.
 
 Related results:
 
 - `openHalfWord_chiSquared_le`: the half-word χ² bound with the sharper exponent `m`.
-- `openBrickworkMoment_optimal_error_eq` and `openBrickworkMoment_optimal_error_eq_diagonal`: Eqs. (5) and (6).
+- `openBrickworkMoment_optimal_error_eq` and
+  `openBrickworkMoment_optimal_error_eq_diagonal`: Eqs. (5) and (6).
 - `brickworkMoment_cp_bound_of_halfWord_mixing`: the periodic chain, with the
   half-word χ² bound as a hypothesis.
 
 ## Definitions
 
-| Lean | Manuscript | Meaning |
+Line numbers refer to `main.tex` at commit `553b90c` of the Brickwork2design TeX
+repository.
+
+| Lean | `main.tex` | Meaning |
 |---|---|---|
-| `ringPairs m t` | layer pairs | gate `g` acts on sites `(2g + t%2, 2g + 1 + t%2)` mod `2m` |
-| `openLayer m t` | `U_odd`, `U_even` (open chain) | the gates of layer `t`: all `m` pairs for even `t`, the first `m - 1` for odd `t` (no wrap pair) |
-| `openBrickworkMoment q k m d` | `Φ^(L)`, `d = 2L+1` | product of the `d` layer moments `circuitMoment q k (openLayer m t)` |
-| `brickworkMoment q k m d` | `Φ^(L)` (closed chain) | the same with the full periodic layers |
-| `twoCopySector q a` | `E_a = P_a / 2^n` | `⊗_i (I + (-1)^{a_i} F) / 2` |
-| `twoCopySectorKernel q T a b` | `Λ_ab` | `Tr(E_a T(Π_b))` with `Π_b = E_b / Tr E_b`; rows are outputs |
-| `chiSquared μ ν` | `χ²(μ‖ν)` | `Σ_x μ(x)² / ν(x) - 1` |
-| `pinnedSpins m p y` | `y_0, …, y_n` | `(0, y_1, …, y_{n-1}, p)` |
-| `pinnedBits m p y` | `a` from `y` | `a_i = y_i ⊕ y_{i+1}`, the inverse change of variables |
-| `openSpinWeight q m p y` | `π̂` (unnormalized) | `∏_j (q + 1 if y_j = y_{j+1}, else q - 1)` |
-| `copyRefresh ρ l r b` | Lemma 5 law | `(1-ρ)/2 + ρ/2·[b = l] + ρ/2·[b = r]` |
-| `openSpinLayer ρ m p phase` | one layer of `Λ̂` | coordinates `k` with `k` odd iff `phase` update by `copyRefresh ρ y_k y_{k+2}`; the rest stay |
-| `copyChoiceWeight ρ` | law of the graph `G` | refresh `1 - ρ`, copy left `ρ/2`, copy right `ρ/2` |
-| `partialCopyStep A retain parent g fresh x` | `Λ̂_G` given fresh bits | active `i`: copy `x (parent i)` if retained, else `fresh i`; others keep `x i` |
-| `layerAncestors A retain parent g S` | one step of `A_G` | `(S \ A) ∪ parent(retained part of S ∩ A)` |
-| `bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer` | periodic chain | the ring versions of `π̂`, `Λ̂` and the sampler |
+| `ringPairs m t` | `U_odd`, `U_even`: l.116-120; pairs `(2j-1, 2j)`, `(2j, 2j+1)`, `(n, 1)`: l.602-610 | gate `g` of layer `t` acts on sites `(2g + t%2, 2g + 1 + t%2)` mod `2m` |
+| `openLayer m t` | open chain, last even gate `(n-2, n-1)`: l.119 | the gates of layer `t`: all `m` pairs for even `t`, the first `m - 1` for odd `t` |
+| `openBrickworkMoment q k m d` | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.122; moment channel: l.95 | product of the `d` layer moments `circuitMoment q k (openLayer m t)`, `d = 2L+1` |
+| `brickworkMoment q k m d` | the same, periodic layers: l.122, l.607-610 | the same with the full periodic layers |
+| `twoCopySector q a` | `P_a`: l.368, notation table l.281 | `E_a = P_a / 2^n = ⊗_i (I + (-1)^{a_i} F) / 2` |
+| `twoCopySectorKernel q T a b` | `Λ`: l.162; `Φ(Π_a) = Σ_b Λ_ba Π_b`: l.531 (Lemma 1, l.419) | `Tr(E_a T(Π_b))` with `Π_b = E_b / Tr E_b`; rows are outputs |
+| `chiSquared μ ν` | `χ²(Λ e_a ‖ π)`: l.189 | `Σ_x μ(x)² / ν(x) - 1` |
+| `pinnedSpins m p y` | `y_0 = 0`, `y_i = a_1 + … + a_i mod 2`: l.196-198, l.712-716 | `(0, y_1, …, y_{n-1}, p)` |
+| `pinnedBits m p y` | the bijection `a ↔ y_a`: l.201 | `a_i = y_i ⊕ y_{i+1}`, the inverse change of variables |
+| `openSpinWeight q m p y` | `π̂(y) = π(a)`: l.203, l.724; `π`: l.166-171, l.449 | `∏_j (q + 1 if y_j = y_{j+1}, else q - 1)`, unnormalized |
+| `copyRefresh ρ l r b` | Lemma 5: l.727-740 (sketch l.206-215) | `(1-ρ)/2 + ρ/2·[b = l] + ρ/2·[b = r]` |
+| `openSpinLayer ρ m p phase` | `Λ̂_{y_a, y_b} = Λ_ab`: l.202, l.723, for one layer | coordinates `k` with `k` odd iff `phase` update by `copyRefresh ρ y_k y_{k+2}`; the rest stay |
+| `copyChoiceWeight ρ` | `p(G)`: l.218-221, l.804-806 | refresh `1 - ρ`, copy left `ρ/2`, copy right `ρ/2` |
+| `partialCopyStep A retain parent g fresh x` | `Λ̂_G` given the fresh bits: l.222, l.807 | active `i`: copy `x (parent i)` if retained, else `fresh i`; others keep `x i` |
+| `layerAncestors A retain parent g S` | ancestors `A_G`: l.239, l.863 | one layer of `A_G`: `(S \ A) ∪ parent(retained part of S ∩ A)` |
+| `bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer` | the same objects for the periodic chain | ring versions of `π̂`, `Λ̂` and the sampler |
 
 LeanHaar supplies `circuitMoment`, `vecActOn`, `haarProb`, `endVec` and `toEndMatrix`.
 
