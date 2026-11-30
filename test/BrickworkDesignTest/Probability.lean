@@ -1,7 +1,7 @@
-import BrickworkDesign.Checkerboard
-import BrickworkDesign.RandomMap
-import BrickworkDesign.SpinStationary
-import BrickworkDesign.SpinMixing
+import BrickworkDesign.Probability.Checkerboard
+import BrickworkDesign.Probability.RandomMap
+import BrickworkDesign.Spin.SpinStationary
+import BrickworkDesign.Spin.SpinMixing
 
 /-! Regression checks for graph order, coalescence, singular references and the ordinary
 single-cell model. All checks use the Lean kernel; no native evaluation is used. -/

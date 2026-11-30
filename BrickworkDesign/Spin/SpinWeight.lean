@@ -2,7 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SpinUpdate
+import BrickworkDesign.Spin.SpinUpdate
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fintype.Pi

@@ -1,225 +1,240 @@
-# Brickwork project module map
+# Module map
 
-2026-11-29. This map treats brickwork as its own project. The package currently proves the finite-probability and ordinary-spin mixing part of the 2-design argument. The physical half-word χ²-to-CP implication and the exact optimal-error equalities in Eqs. (5)–(6) are also proved; the quantitative mixing premise remains open.
+The library has 36 modules in five folders of `BrickworkDesign/`, one folder
+per group below. Folders depend on each other in one direction: `Circuit/` and
+`Probability/` are the foundations, `Spin/` uses `Probability/`, `Parity/` uses
+`Circuit/` and `Spin/`, and `Error/` uses the other four. The open-chain theorem is
+`openBrickworkMoment_cp_bound` in
+[OpenDesignBound](../BrickworkDesign/Error/OpenDesignBound.lean), proved with no extra
+hypotheses. The periodic chain has only the conditional
+`brickworkMoment_cp_bound_of_halfWord_mixing` in
+[DesignBound](../BrickworkDesign/Error/DesignBound.lean). Lemma and equation numbers
+refer to the manuscript `main.tex`.
 
-## Project boundary
+## Where to start reading
 
-```mermaid
-flowchart TD
-  subgraph External[External libraries]
-    ML["Mathlib: finite sums, inequalities, matrices"]
-    LH["LeanHaar: generic gates, moments and layer evaluation"]
-    PL["Physlib: complete positivity and Choi matrices"]
-  end
-  subgraph BW[Brickwork project]
-    P["PROVED: ancestry and information bounds"]
-    S["PROVED: exact spin dynamics and mixing"]
-    W["PLANNED: wall/parity projection and mixing transfer"]
-    Q["PROVED: full-input sectors and complex adjoint"]
-    K["PROVED: stochastic coefficients, local Γ and Haar parity law"]
-    G["PROVED: matching products, parity and stationary laws"]
-    H["PROVED: finite half-word chi-square to relative entries"]
-    B["PROVED: physical half-word chi-square identity and entrywise bound"]
-    CP["PROVED: optimal error = diagonal maximum = half-word chi-square maximum"]
-    R["PROVED: conditional assembly of the manuscript rate"]
-    T["TARGET: brickwork approximate 2-design"]
-    P --> S
-    S -.-> W
-    Q --> K
-    K --> G
-    G -.-> W
-    H --> B
-    G --> B
-    Q --> B
-    B --> CP
-    W -.-> T
-    CP --> R
-    R -.-> T
-  end
-  ML --> P
-  ML --> S
-  ML --> H
-  LH --> Q
-  PL --> CP
-```
+1. [OpenDesignBound](../BrickworkDesign/Error/OpenDesignBound.lean) is 57 lines and shows the whole proof at the top level.
+   `openHalfWord_chiSquared_le` rewrites the half-word χ² with
+   `chiSquared_openHalfWord_eq` and bounds it by `openSpinLayers_chiSquared_le`.
+   `openBrickworkMoment_cp_bound` passes that bound to
+   `openBrickworkMoment_cp_of_chiSquared` and weakens the exponent `m` to `n = 2m`.
+2. For the quantum side, read [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean), [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean),
+   [GateSectors](../BrickworkDesign/Circuit/GateSectors.lean) and [SectorDynamics](../BrickworkDesign/Circuit/SectorDynamics.lean), then [OpenSectors](../BrickworkDesign/Error/OpenSectors.lean). Apart from the
+   sector expansion, every theorem in `OpenSectors` specializes a generic circuit
+   theorem of `SectorHalfWord`, `SectorCP` or `OptimalError`, which the periodic
+   chain also uses.
+3. For the classical side, read [OpenCoordinates](../BrickworkDesign/Parity/OpenCoordinates.lean), then [OpenSpin](../BrickworkDesign/Spin/OpenSpin.lean). The mixing
+   proof in `OpenSpin` applies `chiSquared_partialCopyProcess_le` from
+   [PartialMixing](../BrickworkDesign/Probability/PartialMixing.lean), which assembles the probability modules;
+   the case `m = 1` is proved directly.
+4. [OpenChain.lean](../test/BrickworkDesignTest/OpenChain.lean) checks that the
+   open-chain endpoints use only `propext`, `Classical.choice` and `Quot.sound`.
 
-Arrows point from prerequisites to consumers. Solid arrows connect implemented components; dashed arrows are planned connections. This diagram groups mathematical responsibilities, not individual imports. The future boxes are proof obligations, not commitments to one new file per box.
+## Conventions
 
-**The application now depends on Mathlib and LeanHaar.** The probability and spin modules still import only each other and Mathlib. The application owns the periodic protocol and sector results consumed by `SectorHalfWord`. Lake requires LeanHaar at a pinned commit of its GitHub repository. `SectorCP` uses the inherited Physlib dependency for its Choi-matrix proof. Shared circuit machinery stays upstream, avoiding duplicate Haar measures, moments, or circuit definitions.
+- Moments use LeanHaar's Heisenberg convention: `vecActOn U` is `O ↦ U† O U`.
+  `circuitMoment`, `brickworkMoment` and `openBrickworkMoment` are products of
+  layer moments with the first physical layer leftmost.
+- Depth counts single matching layers, so the manuscript's `U^(L)` has depth
+  `2L+1`. The odd-depth palindrome is `B(2h+1) = B(h+1) * B(h+1)†`
+  (`brickworkMoment_mul_adjoint_self`, `openBrickworkMoment_mul_adjoint_self`).
+  The chronological half-word is `(brickworkMoment q 2 m (h+1)).adjoint`, or the
+  same with `openBrickworkMoment`. Its sector columns evolve an input sector
+  forward in physical time.
+- Sites and layers count from `0`. The manuscript's pair `(i, i+1)` is the Lean
+  pair `(i-1, i)`, and Lean layer `0` is the manuscript's odd (unshifted) layer.
+  The periodic shifted layer contains the wrap pair `(2m-1, 0)`; the open one
+  leaves sites `0` and `2m-1` idle.
+- Bitstrings are `Fin n → Bool`, with `true` for the factor `I - F`.
+  `twoCopySectorKernel q T a b = Tr(E_a T(Π_b))`, so rows are outputs and columns
+  inputs. The spin matrices use the same order.
+- In the open chain's pinned coordinates, `k : Fin (2 * m - 1)` stands for
+  `y_{k+1}`, and the ends `y_0 = 0` and `y_{2m} = p` are fixed.
+- The circuit and sector modules use the namespace `SchurWeyl.Circuits`; all
+  other modules use `SchurWeyl.BrickworkDesign`.
 
-## What the completed theorem says
+## Import graph
 
-[`SpinMixing`](../BrickworkDesign/SpinMixing.lean) proves `SchurWeyl.BrickworkDesign.spinLayers_chiSquared_le`. On spins indexed by `Bool × J`, let `m = card J`, let `q > 1`, and set
-
-\[
-r=\frac{2q}{q^2+1},\qquad c=\left(\frac{q+1}{q-1}\right)^2.
-\]
-
-For the actual matrix product `K` of **`h+1` alternating spin layers**, every initial configuration `x` satisfies
-
-\[
-\chi^2(K\delta_x\Vert\pi)\le (1+c r^h)^m-1.
-\]
-
-Here `π` is the normalized positive Gibbs weight. A permutation of `J` specifies the second matching; its cyclic instance has ordinary periodicity. The theorem allows arbitrary such permutations, including a single cell. It internally proves sampling, stationarity, support, and ancestry conditions; callers provide only the model parameters and `q > 1`.
-
-`lastPhase` names the checkerboard updated **last**. Matrices use output rows and input columns. The spin result counts `h+1` layers; the proved quantum half-word identity uses physical depth `2h+1`. Transferring the spin rate to its physical χ² hypothesis is still unproved.
-
-## How the proof works
-
-1. **Expose the randomness.** Each updated spin refreshes a fair bit with probability `1-r`, or copies either effective neighbor with probability `r/2` each. The sampler is proved equal to the concrete transition matrix.
-2. **Trace the surviving inputs backward.** Refresh kills a lineage; copying follows a parent; lineages can merge. For a fixed sampled graph, the output depends on the initial configuration only through its distinct surviving ancestors `S`.
-3. **Bound the information they retain.** Data processing and mixtures reduce χ² to inverse probabilities of the retained marginal. Coordinate-flip odds bounded by `c` give `π_S(x|S)⁻¹ ≤ (1+c)^|S|`. The reference spins need not be independent.
-4. **Bound the surviving count.** One reverse checkerboard layer leaves exactly the untouched half, of size `m`. Each of the next `h` layers thins every current lineage independently before coalescence. A generating-function estimate gives `E[(1+c)^|S|] ≤ (1+c*r^h)^m`.
-5. **Assemble the actual process.** Gibbs stationarity and the exact finite-sample/matrix-product identity discharge the general probability theorem's assumptions. Subtracting one yields the displayed χ² bound.
-
-The finite sums explicitly represent all random choices. There is no new probability-space, kernel, or process structure to learn.
-
-## Current module imports
-
-This is the exact internal import graph: **30 modules and 34 internal arrows**. `A → B` means `B` directly imports `A`; external Mathlib, LeanHaar and Physlib imports are omitted. Every box below is implemented.
+An arrow `A --> B` means that `B` imports `A`. The graph lists all 48 imports
+between the 36 modules; update it from the `import` lines when they change.
 
 ```mermaid
 flowchart TD
-  Ancestors["Ancestors"]
-  BooleanMarginal["BooleanMarginal"]
-  Brickwork["Brickwork"]
-  Checkerboard["Checkerboard"]
-  CheckerboardPGF["CheckerboardPGF"]
-  ChiSquared["ChiSquared"]
-  CircuitStochastic["CircuitStochastic"]
-  CopyProcess["CopyProcess"]
-  DesignBound["DesignBound"]
-  FiniteProcess["FiniteProcess"]
-  HaarSectors["HaarSectors"]
-  HalfWord["HalfWord"]
-  InformationRetention["InformationRetention"]
-  MatchingSectors["MatchingSectors"]
-  OptimalError["OptimalError"]
-  PartialCopy["PartialCopy"]
-  PartialMixing["PartialMixing"]
-  RandomMap["RandomMap"]
-  SectorCP["SectorCP"]
-  SectorDynamics["SectorDynamics"]
-  SectorHalfWord["SectorHalfWord"]
-  SectorKernel["SectorKernel"]
-  SectorReduction["SectorReduction"]
-  SpinMixing["SpinMixing"]
-  SpinSampling["SpinSampling"]
-  SpinStationary["SpinStationary"]
-  SpinUpdate["SpinUpdate"]
-  SpinWeight["SpinWeight"]
-  Thinning["Thinning"]
-  TwoCopySectors["TwoCopySectors"]
+  subgraph circuitGroup["Circuit/ (circuit and sectors)"]
+    Brickwork
+    OpenBrickwork
+    TwoCopySectors
+    SectorKernel
+    SectorReduction
+    HaarSectors
+    MatchingSectors
+    GateSectors
+    SectorDynamics
+    CircuitStochastic
+  end
+  subgraph errorGroup["Error/ (error and CP order)"]
+    HalfWord
+    SectorHalfWord
+    SectorCP
+    OptimalError
+    OpenSectors
+    DesignBound
+    OpenDesignBound
+  end
+  subgraph parityGroup["Parity/ (cumulative parities)"]
+    OpenCoordinates
+  end
+  subgraph probabilityGroup["Probability/"]
+    ChiSquared
+    RandomMap
+    FiniteProcess
+    InformationRetention
+    BooleanMarginal
+    Thinning
+    CopyProcess
+    PartialCopy
+    Ancestors
+    Checkerboard
+    CheckerboardPGF
+    PartialMixing
+  end
+  subgraph spinGroup["Spin/ (spin model)"]
+    SpinWeight
+    SpinUpdate
+    SpinStationary
+    SpinSampling
+    SpinMixing
+    OpenSpin
+  end
+  Brickwork --> OpenBrickwork
+  Brickwork --> SectorReduction
+  TwoCopySectors --> SectorReduction
+  SectorKernel --> SectorReduction
+  SectorReduction --> HaarSectors
+  HaarSectors --> MatchingSectors
+  HaarSectors --> GateSectors
+  HaarSectors --> SectorDynamics
+  CircuitStochastic --> SectorDynamics
+  SectorReduction --> CircuitStochastic
+  ChiSquared --> HalfWord
+  SectorDynamics --> SectorHalfWord
+  HalfWord --> SectorHalfWord
+  SectorHalfWord --> SectorCP
+  SectorCP --> OptimalError
+  OpenBrickwork --> OpenSectors
+  GateSectors --> OpenSectors
+  OptimalError --> OpenSectors
+  SectorCP --> DesignBound
+  OpenSectors --> OpenDesignBound
+  OpenCoordinates --> OpenDesignBound
+  OpenBrickwork --> OpenCoordinates
+  GateSectors --> OpenCoordinates
+  SectorDynamics --> OpenCoordinates
+  OpenSpin --> OpenCoordinates
+  InformationRetention --> RandomMap
+  CopyProcess --> RandomMap
+  ChiSquared --> InformationRetention
+  BooleanMarginal --> InformationRetention
+  SpinUpdate --> SpinWeight
+  SpinWeight --> SpinStationary
+  SpinStationary --> SpinSampling
+  PartialCopy --> SpinSampling
+  Ancestors --> CopyProcess
+  CopyProcess --> PartialCopy
+  Checkerboard --> PartialCopy
+  RandomMap --> PartialMixing
+  PartialCopy --> PartialMixing
+  CheckerboardPGF --> PartialMixing
   Thinning --> Ancestors
   Ancestors --> Checkerboard
   Checkerboard --> CheckerboardPGF
-  SectorReduction --> CircuitStochastic
-  Ancestors --> CopyProcess
-  SectorCP --> DesignBound
-  SectorReduction --> HaarSectors
-  ChiSquared --> HalfWord
-  ChiSquared --> InformationRetention
-  BooleanMarginal --> InformationRetention
-  HaarSectors --> MatchingSectors
-  SectorCP --> OptimalError
-  CopyProcess --> PartialCopy
-  Checkerboard --> PartialCopy
-  CheckerboardPGF --> PartialMixing
-  PartialCopy --> PartialMixing
-  RandomMap --> PartialMixing
-  InformationRetention --> RandomMap
-  CopyProcess --> RandomMap
-  SectorHalfWord --> SectorCP
-  CircuitStochastic --> SectorDynamics
-  HaarSectors --> SectorDynamics
-  HalfWord --> SectorHalfWord
-  SectorDynamics --> SectorHalfWord
-  TwoCopySectors --> SectorReduction
-  SectorKernel --> SectorReduction
-  Brickwork --> SectorReduction
+  FiniteProcess --> SpinMixing
   SpinSampling --> SpinMixing
   PartialMixing --> SpinMixing
-  FiniteProcess --> SpinMixing
-  SpinStationary --> SpinSampling
-  PartialCopy --> SpinSampling
-  SpinWeight --> SpinStationary
-  SpinUpdate --> SpinWeight
+  FiniteProcess --> OpenSpin
+  SpinSampling --> OpenSpin
+  PartialMixing --> OpenSpin
 ```
 
-An import is a file dependency, not a claim that every theorem in that file is used by the endpoint. In particular, `RandomMap` also exposes a fully active update theorem, a reusable sibling of the checkerboard result.
+LeanHaar enters through `Brickwork` (`LeanHaar.Circuits.Layer`), `TwoCopySectors`
+(`LeanHaar.Circuits.SitePermutation`, `LeanHaar.TensorPower.Swap`) and
+`HaarSectors` (`LeanHaar.Moments.k2Moment`). Physlib enters only through
+`SectorCP` (`QuantumInfo.Channels.Dual`). All other external imports are Mathlib.
+The probability and spin modules import no circuit module, and `OpenCoordinates`
+is the only module that imports both. No module imports `OpenDesignBound`,
+`DesignBound`, `SpinMixing` or `MatchingSectors`; the root file
+`BrickworkDesign.lean` imports all 36.
 
-## What each module provides
+## What each module proves
 
-| Module | Role | Main usable result |
+### Circuit and sectors (`Circuit/`)
+
+| Module | What it proves | Main declarations |
 |---|---|---|
-| [Brickwork](../BrickworkDesign/Brickwork.lean) | Periodic matching equivalence, literal-depth schedule and moment. | `ringPairs`, `brickworkSchedule`, `brickworkMoment` |
-| [TwoCopySectors](../BrickworkDesign/TwoCopySectors.lean) | Orthogonal two-copy sectors and their traces. | `twoCopySector` |
-| [SectorKernel](../BrickworkDesign/SectorKernel.lean) | Weighted orthogonal-family compression. | Coefficient composition and adjoint laws |
-| [SectorReduction](../BrickworkDesign/SectorReduction.lean) | Arbitrary-input circuit and Haar reduction. | `twoCopySectorKernel`, `brickworkMoment_sector_reduction` |
-| [CircuitStochastic](../BrickworkDesign/CircuitStochastic.lean) | Physical coefficient reality, positivity and normalization. | Circuit stochasticity |
-| [HaarSectors](../BrickworkDesign/HaarSectors.lean) | Global Haar parity weights and local two-site kernel. | `k2_moment` specializations |
-| [MatchingSectors](../BrickworkDesign/MatchingSectors.lean) | Factorization over each complete matching. | Chronological sector evolution |
-| [SectorDynamics](../BrickworkDesign/SectorDynamics.lean) | Parity preservation and Haar equilibrium. | Stationarity and disjoint-layer detailed balance |
-| [Thinning](../BrickworkDesign/Thinning.lean) | Finite independent retention; parent collisions only reduce counts. | `independent_retention_pgf_prod` |
-| [Ancestors](../BrickworkDesign/Ancestors.lean) | Iterate actual sampled parent graphs and bound surviving ancestors. | `ancestors_pgf_le` |
-| [Checkerboard](../BrickworkDesign/Checkerboard.lean) | Convert alternating partial ancestry into fully active ancestry after the first layer. | `checkerboard_ancestors_eq` |
-| [CheckerboardPGF](../BrickworkDesign/CheckerboardPGF.lean) | Bound the generating function for the alternating graph process. | `checkerboard_ancestors_pgf_le` |
-| [HalfWord](../BrickworkDesign/HalfWord.lean) | Weighted Cauchy–Schwarz, diagonal χ² identity, and relative entries of `R*K`. | `weighted_reverse_mul_diagonal`, `abs_weighted_reverse_mul_div_sub_one_le` |
-| [SectorCP](../BrickworkDesign/SectorCP.lean) | Relative sector entries are equivalent to the actual CP bounds; combines the physical half-word bridge. | `brickworkMoment_cp_iff_entrywise`, `brickworkMoment_cp_of_chiSquared` |
-| [OptimalError](../BrickworkDesign/OptimalError.lean) | Exact optimal error, attained diagonal and half-word χ² maxima, and the paper's trace normalizations. | `brickworkMoment_optimal_error_eq_diagonal`, `brickworkMoment_cp_iff_chiSquared_le` |
-| [DesignBound](../BrickworkDesign/DesignBound.lean) | Physical half-word mixing with exponent `m` implies the manuscript's CP bound with exponent `2*m`. | `brickworkMoment_cp_bound_of_halfWord_mixing` |
-| [SectorHalfWord](../BrickworkDesign/SectorHalfWord.lean) | Physical diagonal χ² identity and conditional all-entry error bound; parity handling is internal. | `brickworkMoment_diagonal_eq_chiSquared`, `brickworkMoment_entrywise_le_of_chiSquared` |
-| [ChiSquared](../BrickworkDesign/ChiSquared.lean) | Finite χ², support-aware data processing, and mixtures. | `chiSquared_dataProcessing`, `chiSquared_mixture` |
-| [BooleanMarginal](../BrickworkDesign/BooleanMarginal.lean) | Bound correlated Boolean marginals using coordinate-flip odds. | `inv_boolean_marginal_le` |
-| [InformationRetention](../BrickworkDesign/InformationRetention.lean) | Turn retained-coordinate marginal bounds into an averaged reconstruction bound. | `chiSquared_boolean_reconstruction_le` |
-| [CopyProcess](../BrickworkDesign/CopyProcess.lean) | Evaluate copying/refreshing on a fixed graph; prove ancestor dependence. | `copyProcess_eqOn_ancestors` |
-| [RandomMap](../BrickworkDesign/RandomMap.lean) | Construct reconstruction kernels from graph dependence; also prove general fully active mixing. | `chiSquared_random_map_le`, `chiSquared_copyProcess_le` |
-| [PartialCopy](../BrickworkDesign/PartialCopy.lean) | Evaluate partial updates and prove their dependence on partial ancestors. | `partialCopy_fold_eqOn` |
-| [PartialMixing](../BrickworkDesign/PartialMixing.lean) | General checkerboard mixing, assuming averaged stationarity and flip-odds bounds. | `chiSquared_partialCopyProcess_le` |
-| [SpinUpdate](../BrickworkDesign/SpinUpdate.lean) | Identify copying/refreshing with the two-edge Gibbs conditional. | `copyRefresh_eq_spinConditional` |
-| [SpinWeight](../BrickworkDesign/SpinWeight.lean) | Positive two-matching Gibbs weights and the explicit flip-odds constant. | `bipartiteSpinWeight_normalized_flip_le` |
-| [SpinStationary](../BrickworkDesign/SpinStationary.lean) | Concrete matrix layers, detailed balance, stationarity, and Mathlib stochastic-matrix membership. | `spinLayer_stationary`, `spinLayer_mem_colStochastic` |
-| [SpinSampling](../BrickworkDesign/SpinSampling.lean) | Exact equality between graph/fair-bit sampling and the spin kernel. | `sampleSpinLayer_law` |
-| [FiniteProcess](../BrickworkDesign/FiniteProcess.lean) | Independent finite time composition equals matrix multiplication and preserves stationarity. | `finite_graph_noise_kernel`, `finite_graph_noise_stationary` |
-| [SpinMixing](../BrickworkDesign/SpinMixing.lean) | Instantiate the general theory and discharge all intermediate conditions. | `spinLayers_chiSquared_le` |
+| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | The periodic chain on `2m` sites: its matchings, schedule and moment, the layer product, the odd-depth word `(odd * even)^h * odd` and the palindrome. | `ringPairs`, `brickworkMoment`, `brickworkMoment_layers`, `brickworkMoment_odd`, `brickworkMoment_mul_adjoint_self` |
+| [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | The open chain, with layers that are prefixes of the periodic matchings: its moment, adjoint and palindrome. | `openLayer`, `openBrickworkMoment`, `openLayer_pairwise_disjoint`, `openBrickworkMoment_adjoint`, `openBrickworkMoment_mul_adjoint_self` |
+| [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | The sector projectors `E_a = P_a / 2^n`: traces, orthogonal idempotence, completeness, positivity, and the expansion of site permutations in sectors. | `twoCopySector`, `trace_twoCopySector`, `twoCopySector_mul`, `sum_twoCopySector`, `sitePerm_eq_sum_twoCopySector` |
+| [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | Rank-one algebra for a weighted orthogonal family: compression, composition and adjoint of coefficients. | `sector_expansion_of_compressed`, `weighted_sector_inner_mul`, `weighted_sector_inner_adjoint` |
+| [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | The sector coefficient matrix, the full-input sector expansion of the periodic circuit and of global Haar, the adjoint formula, and the half-word factorization of sector matrices. | `twoCopySectorKernel`, `brickworkMoment_sector_reduction`, `haarMoment_sector_reduction`, `twoCopySectorKernel_adjoint`, `brickworkMoment_sectorKernel_halfWord` |
+| [CircuitStochastic](../BrickworkDesign/Circuit/CircuitStochastic.lean) | The sector coefficients of any local-Haar circuit are real, nonnegative and column stochastic. | `twoCopySectorKernel_circuitMoment_eq_re`, `twoCopySectorKernel_circuitMoment_mem_colStochastic`, `twoCopySectorKernel_circuitMoment_adjoint` |
+| [HaarSectors](../BrickworkDesign/Circuit/HaarSectors.lean) | The Haar column is the parity law `π`, normalized within the input parity. The two-site Haar matrix is the `Γ` of Lemma 1. | `twoCopySectorKernel_haarMoment_eq_parityWeight`, `twoCopySectorKernel_haar_two_sites` |
+| [MatchingSectors](../BrickworkDesign/Circuit/MatchingSectors.lean) | A full matching acts as the product of `Γ` over its pairs, for both periodic matchings. | `twoCopySectorKernel_circuitMoment_matching`, `twoCopySectorKernel_ringPairs` |
+| [GateSectors](../BrickworkDesign/Circuit/GateSectors.lean) | Lemma 1 for any family of disjoint two-site gates, covering or not: `Γ` on each pair and the identity on idle sites. The sector matrix of any schedule of two-site gates is the product of its gates' matrices. | `twoCopySectorKernel_circuitMoment_disjoint`, `twoCopySectorKernel_mul_of_mem_span`, `circuitMoment_twoCopySector_mem_span`, `twoCopySectorKernel_circuitMoment_eq_prod` |
+| [SectorDynamics](../BrickworkDesign/Circuit/SectorDynamics.lean) | Circuits preserve sector parity, the parity laws are stationary for every circuit, and disjoint layers satisfy detailed balance (Lemmas 2 and 3). | `twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne`, `twoCopySectorKernel_circuitMoment_stationary_parity`, `twoCopySectorKernel_detailedBalance_of_disjoint` |
 
-There are **18 public definitions** across these files: 13 in the probability/spin API, three in the brickwork protocol, and two in the sector interface. Most declarations are lemmas. `copyProcess` remains useful beyond brickwork: its general theorem permits arbitrary parents without the checkerboard bipartition. The [probability guide](Probability.md) lists the definition budget and the reusable interfaces.
+### Error and CP order (`Error/`)
 
-## Sector interface within the application
+| Module | What it proves | Main declarations |
+|---|---|---|
+| [HalfWord](../BrickworkDesign/Error/HalfWord.lean) | Finite matrix algebra. For the weighted reverse `R` of `K`, a diagonal entry of `R * K` is a column χ², and column χ² bounds control every relative entry. Support-restricted variants handle one parity. | `weighted_reverse_mul_diagonal`, `abs_weighted_reverse_mul_div_sub_one_le`, `abs_weighted_reverse_mul_div_sub_one_le_of_support` |
+| [SectorHalfWord](../BrickworkDesign/Error/SectorHalfWord.lean) | Lemma 4 and the resulting all-entry bound, for any superoperator whose sector matrix is `K(W) K(W†)` with `W†` a physical circuit, then for the periodic chain. | `twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord`, `twoCopySectorKernel_entrywise_le_of_halfWord`, `brickworkMoment_diagonal_eq_chiSquared`, `brickworkMoment_entrywise_le_of_chiSquared` |
+| [SectorCP](../BrickworkDesign/Error/SectorCP.lean) | Entrywise relative sector bounds are equivalent to the two CP inequalities. The forward direction uses a positive Choi matrix for measure-and-prepare expansions. | `isCompletelyPositive_of_posSemidef_expansion`, `circuitMoment_cp_of_entrywise`, `twoCopySectorKernel_entrywise_of_cp`, `brickworkMoment_cp_iff_entrywise`, `brickworkMoment_cp_of_chiSquared` |
+| [OptimalError](../BrickworkDesign/Error/OptimalError.lean) | Eqs. (5) and (6): the optimal CP error is the attained maximum relative sector error and, at odd depth, also the maximum diagonal error and the maximum half-word χ². Proved for general circuits, then for the periodic chain. | `circuitMoment_optimal_error_isLeast`, `circuitMoment_optimal_error_eq_diagonal_of_halfWord`, `brickworkMoment_optimal_error_eq`, `brickworkMoment_optimal_error_eq_diagonal`, `brickworkMoment_cp_iff_chiSquared_le` |
+| [OpenSectors](../BrickworkDesign/Error/OpenSectors.lean) | The open chain's sector expansion at odd depth, and its cases of the `SectorHalfWord`, `SectorCP` and `OptimalError` theorems. | `openBrickworkMoment_sector_reduction`, `openBrickworkMoment_diagonal_eq_chiSquared`, `openBrickworkMoment_cp_of_chiSquared`, `openBrickworkMoment_optimal_error_eq`, `openBrickworkMoment_optimal_error_eq_diagonal` |
+| [DesignBound](../BrickworkDesign/Error/DesignBound.lean) | The periodic main bound, assuming the half-word χ² bound `(1 + c r^L)^m - 1` for every input bitstring. | `brickworkMoment_cp_bound_of_halfWord_mixing` |
+| [OpenDesignBound](../BrickworkDesign/Error/OpenDesignBound.lean) | The open chain's half-word χ² bound with exponent `m`, and the main theorem with exponent `n = 2m`. | `openHalfWord_chiSquared_le`, `openBrickworkMoment_cp_bound` |
 
-`BrickworkDesign.TwoCopySectors` constructs exactly `E_a = P_a / 2^n` in the existing register representation and proves the tensor entries, trace formula, Hermiticity, orthogonal idempotence and completeness. No second tensor carrier is introduced.
+### Cumulative parities (`Parity/`)
 
-`BrickworkDesign.SectorReduction` supplies:
+| Module | What it proves | Main declarations |
+|---|---|---|
+| [OpenCoordinates](../BrickworkDesign/Parity/OpenCoordinates.lean) | The cumulative parities `y`, through their inverse `pinnedBits` (`a_i = y_i ⊕ y_{i+1}`). Lemma 5: a gate on `(k, k+1)` updates only `y_{k+1}`. An open layer acts as `openSpinLayer`, the half-word as their product, and the Haar column as the pinned law, so the half-word χ² equals the pinned chain's χ². | `pinnedBits`, `exists_pinnedBits`, `twoCopySectorKernel_gate_pinned`, `twoCopySectorKernel_openLayer_pinned`, `twoCopySectorKernel_openHalfWord_pinned`, `twoCopySectorKernel_haarMoment_pinned`, `chiSquared_openHalfWord_eq` |
 
-- `twoCopySectorKernel_mul_trace`: undo the normalized input sector; the common positive factor cancels in the paper's trace ratio.
-- `haarMoment_sector_reduction`: the same arbitrary-input expansion for global Haar on any positive register.
-- `brickworkMoment_sector_reduction`: the paper's full-input formula for every positive matching depth and arbitrary input operator.
-- `twoCopySectorKernel_adjoint`: `K(T†) a b = Tr(E_a)/Tr(E_b) * conj(K(T) b a)`, for arbitrary superoperators.
-- `brickworkMoment_sectorKernel_halfWord`: the actual odd-depth coefficient matrix equals `K(M†) * K(M)`.
+### Probability (`Probability/`)
 
-The sector interface has two public definitions: `twoCopySector` and `twoCopySectorKernel`. `SectorKernel` contains theorem-only Hilbert-space helpers; the projection used in the reduction is private. `CircuitStochastic` proves that actual circuit coefficients are real and column-stochastic, including empty and overlapping schedules, and removes conjugation from the physical adjoint formula. `HaarSectors` identifies global Haar with the trace-weight law normalized within each parity and derives the exact local four-state `Γ`. These additions are theorem-only. Sector PSD is also available in `TwoCopySectors`. `MatchingSectors` proves each full matching is the product of these local coefficients, and `brickworkMoment_sectorKernel_succ` gives chronological sector-matrix evolution. `SectorDynamics` proves circuit parity preservation, parity-law stationarity and detailed balance for disjoint schedules. All additions are theorem-only. The application now consumes these results in `SectorHalfWord`, without new definitions. Its diagonal identity and all-entry bound use each input's separately normalized Haar column, with zero mass across parity.
+| Module | What it proves | Main declarations |
+|---|---|---|
+| [ChiSquared](../BrickworkDesign/Probability/ChiSquared.lean) | Finite χ² with explicit support hypotheses, data processing (Lemma 6) and joint convexity. | `chiSquared`, `chiSquared_dataProcessing`, `chiSquared_mixture` |
+| [BooleanMarginal](../BrickworkDesign/Probability/BooleanMarginal.lean) | Flip odds bounded by `c` give `1/π_S(z) ≤ (1+c)^\|S\|` for every marginal (Lemma 8). | `inv_boolean_marginal_le` |
+| [InformationRetention](../BrickworkDesign/Probability/InformationRetention.lean) | The bound of Lemma 7 averaged over graphs, for any finite observation of the input, and its Boolean form in terms of `E[(1+c)^\|S\|]`. | `chiSquared_random_reconstruction_le`, `chiSquared_observation_bound`, `chiSquared_boolean_reconstruction_le` |
+| [RandomMap](../BrickworkDesign/Probability/RandomMap.lean) | Builds the reconstruction kernels from a random map that depends only on a coordinate set, and bounds fully active copy processes. | `chiSquared_random_map_le`, `chiSquared_copyProcess_le` |
+| [Thinning](../BrickworkDesign/Probability/Thinning.lean) | Generating functions for independent retention, followed by any parent map. | `independent_retention_pgf_prod`, `independent_parent_pgf_le`, `bernoulli_parent_pgf_le`, `pgf_iterate_le` |
+| [FiniteProcess](../BrickworkDesign/Probability/FiniteProcess.lean) | Independent finite random maps compose to the matrix product of their kernels and preserve a common stationary law. | `finite_random_maps_kernel`, `finite_graph_noise_kernel`, `finite_random_maps_stationary`, `finite_graph_noise_stationary` |
+| [CopyProcess](../BrickworkDesign/Probability/CopyProcess.lean) | A copy/refresh process on a fixed graph depends on the input only through the surviving ancestors. | `copyStep`, `copyProcess`, `copyProcess_eqOn_ancestors`, `copyProcess_restrict` |
+| [PartialCopy](../BrickworkDesign/Probability/PartialCopy.lean) | The same dependence statement for partial layers. | `partialCopyStep`, `partialCopy_fold_eqOn` |
+| [Ancestors](../BrickworkDesign/Probability/Ancestors.lean) | Generating-function bound for sampled ancestor graphs, with site retention probabilities at most `r`. | `ancestorStep`, `ancestors`, `ancestors_pgf_le` |
+| [Checkerboard](../BrickworkDesign/Probability/Checkerboard.lean) | After the first reverse layer of an alternating schedule, exactly the untouched half survives and every later round is fully active. | `layerAncestors`, `layerAncestors_univ_card`, `checkerboard_ancestors_eq` |
+| [CheckerboardPGF](../BrickworkDesign/Probability/CheckerboardPGF.lean) | Lemma 9 for the checkerboard graph: `E[(1+c)^\|S\|] ≤ (1 + c r^h)^m`, where `m` is the size of the untouched half. | `checkerboard_ancestors_pgf_le` |
+| [PartialMixing](../BrickworkDesign/Probability/PartialMixing.lean) | χ² bound `(1 + c r^h)^m - 1` for a stationary checkerboard copy/refresh process with `h+1` layers and retention at most `r`. | `chiSquared_partialCopyProcess_le` |
 
-## Remaining proof obligations
+### Spin model (`Spin/`)
 
-| Missing component | Required connection |
-|---|---|
-| Periodic wall/parity projection | Resolve the spin-to-sector connection faithfully to `main.tex`. Ordinary periodic wall differences have even parity; the odd-sector argument remains unresolved. Consult the user before adding a different setup or assumptions. |
-| Physical mixing estimate | `SectorHalfWord` has completed the parity-restricted half-word connection. Supply its χ² hypothesis by transferring the spin estimate in both parity sectors. |
-| Discharge the mixing premise | `DesignBound` proves the main CP formula conditional on the physical χ² rate. Supply that rate through the spin-to-sector transfer, then derive the depth corollaries. |
+| Module | What it proves | Main declarations |
+|---|---|---|
+| [SpinUpdate](../BrickworkDesign/Spin/SpinUpdate.lean) | The copy/refresh rule is the two-edge Gibbs conditional. | `spinEdgeWeight`, `copyRefresh`, `copyRefresh_eq_spinConditional`, `copyRefresh_detailedBalance` |
+| [SpinWeight](../BrickworkDesign/Spin/SpinWeight.lean) | Gibbs weights for two perfect matchings on `Bool × J`, with flip odds at most `((q+1)/(q-1))^2`. | `bipartiteSpinWeight`, `bipartiteSpinWeight_flip_le`, `bipartiteSpinWeight_normalized_flip_le` |
+| [SpinStationary](../BrickworkDesign/Spin/SpinStationary.lean) | Checkerboard spin layers: detailed balance, stationarity and column stochasticity. | `spinLayer`, `spinLayer_detailedBalance`, `spinLayer_stationary`, `spinLayer_mem_colStochastic` |
+| [SpinSampling](../BrickworkDesign/Spin/SpinSampling.lean) | Sampling copy choices and fair bits gives exactly the spin layer. | `copyChoiceWeight`, `sampleSpinLayer`, `sampleSpinLayer_law`, `sampleSpinLayer_eq_partialCopyStep` |
+| [SpinMixing](../BrickworkDesign/Spin/SpinMixing.lean) | The `PartialMixing` bound for `h+1` alternating layers `spinLayer`, with exponent `card J`. No module connects it to the circuit. | `spinLayers_chiSquared_le` |
+| [OpenSpin](../BrickworkDesign/Spin/OpenSpin.lean) | The pinned chain `y_0 = 0, y_{2m} = p`: the pinned law `π̂` (`openSpinWeight`), the open layers `Λ̂` (`openSpinLayer`) and their stationarity. Lemmas 6 to 9 applied to this chain give the mixing bound with exponent `m`. A coordinate next to a pinned end retains its ancestry with probability `r/2`, which the `≤ r` hypotheses of `Ancestors` and `PartialMixing` allow. | `pinnedSpins`, `openSpinWeight`, `openSpinLayer`, `openSpinWeight_flip_le`, `openSpinLayer_stationary`, `openSpinLayers_chiSquared_le` |
 
-The paper's full quantum target remains unchanged. The current spin theorem is an intermediate result; it does not by itself settle both parity sectors. Follow [the user guide](../guidefromuser.md) before adding any new setup. The [blueprint](Blueprint.md) and [proof outline](ProofOutline.md) describe the remaining mathematics.
+## Periodic chain
 
-## Entry points and ownership
-
-- To use the proved endpoint: `import BrickworkDesign.SpinMixing`.
-- To use the finite half-word bridge: `import BrickworkDesign.HalfWord`.
-- To use the physical circuit χ² bridge: `import BrickworkDesign.SectorHalfWord`.
-- To turn that χ² estimate into CP order: `import BrickworkDesign.SectorCP`.
-- To characterize the exact optimal error and diagonal/χ² maxima: `import BrickworkDesign.OptimalError`.
-- To assemble the manuscript rate from a physical mixing estimate: `import BrickworkDesign.DesignBound`.
-- To use the general probability theory: import `BrickworkDesign.RandomMap` or `BrickworkDesign.PartialMixing`.
-- To import everything: `import BrickworkDesign`.
-- To inspect API examples and guards: [Probability tests](../test/BrickworkDesignTest/Probability.lean).
-
-Import paths use `BrickworkDesign.*`; probability and spin theorem names live under `SchurWeyl.BrickworkDesign`, and the circuit and sector declarations under `SchurWeyl.Circuits`. The manuscript is `main.tex` in the Brickwork2design TeX project; review packets preserve the exact manuscript and source snapshots they assessed.
+`brickworkMoment_cp_bound_of_halfWord_mixing` takes the half-word χ² bound as a
+hypothesis. The step from that bound to the CP inequalities uses the same generic
+theorems as the open chain. The manuscript's pinned coordinates fail at the wrap
+gate `(n, 1)`, so `OpenCoordinates` has no periodic counterpart.
+`spinLayers_chiSquared_le` holds for any two-matching spin model, the ring
+included, but no module connects it to the circuit, and it reaches only the even
+parity sector. [BoundaryCorrection.md](BoundaryCorrection.md) describes the
+obstruction.

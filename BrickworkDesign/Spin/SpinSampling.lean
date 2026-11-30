@@ -2,8 +2,8 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SpinStationary
-import BrickworkDesign.PartialCopy
+import BrickworkDesign.Spin.SpinStationary
+import BrickworkDesign.Probability.PartialCopy
 import Mathlib.Data.Fintype.Option
 
 /-!

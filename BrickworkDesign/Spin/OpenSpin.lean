@@ -2,9 +2,9 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SpinSampling
-import BrickworkDesign.PartialMixing
-import BrickworkDesign.FiniteProcess
+import BrickworkDesign.Spin.SpinSampling
+import BrickworkDesign.Probability.PartialMixing
+import BrickworkDesign.Probability.FiniteProcess
 
 /-!
 # The pinned spin chain of the open brickwork

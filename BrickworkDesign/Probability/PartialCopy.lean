@@ -2,8 +2,8 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.CopyProcess
-import BrickworkDesign.Checkerboard
+import BrickworkDesign.Probability.CopyProcess
+import BrickworkDesign.Probability.Checkerboard
 
 /-!
 # Partial copy/refresh maps

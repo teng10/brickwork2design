@@ -2,8 +2,8 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.InformationRetention
-import BrickworkDesign.CopyProcess
+import BrickworkDesign.Probability.InformationRetention
+import BrickworkDesign.Probability.CopyProcess
 
 /-!
 # Finite random maps with restricted dependence

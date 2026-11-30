@@ -1,4 +1,4 @@
-import BrickworkDesign.OptimalError
+import BrickworkDesign.Error.OptimalError
 import BrickworkDesignTest.SectorCP
 
 open MeasureTheory

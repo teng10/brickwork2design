@@ -1,4 +1,4 @@
-import BrickworkDesign.MatchingSectors
+import BrickworkDesign.Circuit.MatchingSectors
 import Mathlib.Tactic.NormNum
 
 open scoped BigOperators Matrix

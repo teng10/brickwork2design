@@ -1,4 +1,4 @@
-import BrickworkDesign.Brickwork
+import BrickworkDesign.Circuit.Brickwork
 
 /-! Regression tests for the application's periodic matching protocol. -/
 

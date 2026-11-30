@@ -17,25 +17,25 @@ to it: no new structures, hypotheses or restrictions without consulting the user
 
 The manuscript's theorem is proved for the open chain, with no extra hypotheses
 and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
-`openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/OpenDesignBound.lean).
+`openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/Error/OpenDesignBound.lean).
 The proof follows the manuscript:
 
 - Lemma 1 for any family of disjoint two-site gates, covering or not
-  ([GateSectors](BrickworkDesign/GateSectors.lean)), the Haar parity law `π`,
+  ([GateSectors](BrickworkDesign/Circuit/GateSectors.lean)), the Haar parity law `π`,
   parity preservation, stationarity and detailed balance;
 - Eqs. (5) and (6), the half-word χ² identity (Lemma 4) and the CP comparison,
   for both chains, through one shared proof
-  ([OpenSectors](BrickworkDesign/OpenSectors.lean) for the open chain);
+  ([OpenSectors](BrickworkDesign/Error/OpenSectors.lean) for the open chain);
 - the cumulative-parity coordinates and Lemma 5 (`twoCopySectorKernel_gate_pinned`
-  in [OpenCoordinates](BrickworkDesign/OpenCoordinates.lean));
+  in [OpenCoordinates](BrickworkDesign/Parity/OpenCoordinates.lean));
 - Lemmas 6 to 9 for the pinned chain `y_0 = 0, y_n = p`
-  (`openSpinLayers_chiSquared_le` in [OpenSpin](BrickworkDesign/OpenSpin.lean)).
+  (`openSpinLayers_chiSquared_le` in [OpenSpin](BrickworkDesign/Spin/OpenSpin.lean)).
 
 The bound comes with the natural exponent `m = n/2` (`openHalfWord_chiSquared_le`)
 and is then weakened to the manuscript's exponent `n`.
 
 For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing` in
-[DesignBound](BrickworkDesign/DesignBound.lean) still assumes the half-word χ²
+[DesignBound](BrickworkDesign/Error/DesignBound.lean) still assumes the half-word χ²
 bound. The manuscript's pinned coordinates fail at the wrap gate `(n, 1)`, and
 the abstract ring theorem `spinLayers_chiSquared_le` reaches only the even
 parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
@@ -70,13 +70,13 @@ To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
 
 ## Layout
 
-| Group | Modules |
+| Folder | Modules |
 |---|---|
-| Circuit and sectors | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
-| Error and CP order | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
-| Cumulative parities | `OpenCoordinates` |
-| Probability | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning` |
-| Spin model | `SpinWeight`, `SpinUpdate`, `SpinStationary`, `SpinSampling`, `CopyProcess`, `PartialCopy`, `PartialMixing`, `Ancestors`, `Checkerboard`, `CheckerboardPGF`, `SpinMixing`, `OpenSpin` |
+| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
+| `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
+| `Parity/` (cumulative parities) | `OpenCoordinates` |
+| `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `CopyProcess`, `PartialCopy`, `Ancestors`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |
+| `Spin/` (spin model) | `SpinUpdate`, `SpinWeight`, `SpinStationary`, `SpinSampling`, `SpinMixing`, `OpenSpin` |
 
 Tests in `test/BrickworkDesignTest` check numeric anchors computed from the
 manuscript (for example `9/100`, `9/136`, `25/9`, `64/225`) and guard the axioms

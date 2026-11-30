@@ -1,8 +1,8 @@
-import BrickworkDesign.SectorReduction
-import BrickworkDesign.HaarSectors
-import BrickworkDesign.CircuitStochastic
-import BrickworkDesign.MatchingSectors
-import BrickworkDesign.SectorDynamics
+import BrickworkDesign.Circuit.SectorReduction
+import BrickworkDesign.Circuit.HaarSectors
+import BrickworkDesign.Circuit.CircuitStochastic
+import BrickworkDesign.Circuit.MatchingSectors
+import BrickworkDesign.Circuit.SectorDynamics
 
 /-!
 # Concrete two-copy sector regressions

@@ -2,8 +2,8 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.ChiSquared
-import BrickworkDesign.BooleanMarginal
+import BrickworkDesign.Probability.ChiSquared
+import BrickworkDesign.Probability.BooleanMarginal
 
 /-!
 # Information retained by a finite random reconstruction

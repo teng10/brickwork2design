@@ -1,4 +1,4 @@
-import BrickworkDesign.HalfWord
+import BrickworkDesign.Error.HalfWord
 import Mathlib.LinearAlgebra.Matrix.Stochastic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum

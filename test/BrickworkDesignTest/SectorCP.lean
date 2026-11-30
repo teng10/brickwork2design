@@ -1,4 +1,4 @@
-import BrickworkDesign.SectorCP
+import BrickworkDesign.Error.SectorCP
 import BrickworkDesignTest.SectorHalfWord
 import Mathlib.Tactic.NormNum
 

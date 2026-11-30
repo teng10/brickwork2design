@@ -2,9 +2,9 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.CheckerboardPGF
-import BrickworkDesign.PartialCopy
-import BrickworkDesign.RandomMap
+import BrickworkDesign.Probability.CheckerboardPGF
+import BrickworkDesign.Probability.PartialCopy
+import BrickworkDesign.Probability.RandomMap
 
 /-!
 # Information loss in a sampled checkerboard copy process

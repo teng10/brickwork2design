@@ -2,7 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SectorCP
+import BrickworkDesign.Error.SectorCP
 
 /-!
 # From physical half-word mixing to the manuscript's design bound
@@ -12,8 +12,10 @@ physical half-word, in both parity sectors. Given that input with exponent
 `m = n / 2`, this module proves the paper's relative CP bound with exponent
 `n = 2 * m` and literal matching depth `2 * L + 1`.
 
-This is a conditional assembly theorem. It does not identify the periodic
-spin process with the physical circuit, or supply the missing mixing estimate.
+This is a conditional assembly theorem for the periodic chain. It does not
+identify the periodic spin process with the physical circuit, or supply the
+missing mixing estimate. `OpenDesignBound` proves the estimate, and the
+unconditional bound, for the open chain.
 -/
 
 noncomputable section

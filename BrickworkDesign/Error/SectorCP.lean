@@ -2,7 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SectorHalfWord
+import BrickworkDesign.Error.SectorHalfWord
 import QuantumInfo.Channels.Dual
 
 /-!
@@ -16,8 +16,9 @@ the CP differences on normalized sectors proves the converse, giving an exact
 criterion for each error parameter.
 
 The final theorem consumes a uniform physical half-word χ² estimate. All
-coordinate, sector, support and complete-positivity obligations are proved;
-transferring the quantitative spin bound remains a separate application step.
+coordinate, sector, support and complete-positivity obligations are proved here.
+`OpenDesignBound` proves the estimate for the open chain; for the periodic chain
+`DesignBound` keeps it as a hypothesis.
 No new circuit, channel, order or probability-law definition is introduced.
 The forward bridge holds for any physical circuit with a full-input sector
 expansion, and the converse for any superoperator; `OpenSectors` applies both

@@ -2,9 +2,9 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.OptimalError
-import BrickworkDesign.OpenBrickwork
-import BrickworkDesign.GateSectors
+import BrickworkDesign.Error.OptimalError
+import BrickworkDesign.Circuit.OpenBrickwork
+import BrickworkDesign.Circuit.GateSectors
 
 /-!
 # Sector reduction, CP comparison and optimal error for the open chain

@@ -2,10 +2,10 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.GateSectors
-import BrickworkDesign.OpenBrickwork
-import BrickworkDesign.OpenSpin
-import BrickworkDesign.SectorDynamics
+import BrickworkDesign.Circuit.GateSectors
+import BrickworkDesign.Circuit.OpenBrickwork
+import BrickworkDesign.Spin.OpenSpin
+import BrickworkDesign.Circuit.SectorDynamics
 
 /-!
 # Cumulative-parity coordinates of the open chain

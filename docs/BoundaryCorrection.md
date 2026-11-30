@@ -1,49 +1,111 @@
-# Periodic coordinate correction — awaiting user approval
+# Periodic boundary correction
 
-25 November 2026. This is a proposed correction of an auxiliary proof step, not a change to the physical circuit or the main theorem. The implementation is pending the user's decision under [guidefromuser.md](../guidefromuser.md).
+This is a proposal for completing the periodic chain. It awaits the user's
+decision under [guidefromuser.md](../guidefromuser.md), and none of it is
+implemented. It changes one auxiliary step of the manuscript's proof; the
+circuit, the constants `r` and `c` and the main bound stay as they are.
 
-## Verified obstruction
+For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing`
+([DesignBound](../BrickworkDesign/Error/DesignBound.lean)) assumes a χ² bound for every
+input column of the chronological half-word `(brickworkMoment q 2 m (L + 1)).adjoint`
+against the Haar column. The proposal below would prove that hypothesis.
 
-For four qubits, the actual even matching sends `0000` to `1001` with probability `9/100`. The manuscript's pinned cumulative coordinates change from `00000` to `01110`; three interior coordinates change. Consequently, the local-spin update stated in `main.tex` does not apply to the periodic wrap gate in these pinned coordinates. Independent reviewers checked this example, and its exact coefficient and cumulative coordinates compile in Lean; see [the boundary regression proofs](../test/BrickworkDesignTest/PeriodicBoundary.lean).
+Sites below use the manuscript's numbering `1, ..., n` with `n = 2m`. Lean site
+`j` is manuscript site `j + 1`, so the wrap pair `(2m-1, 0)` of `ringPairs m 1`
+is the manuscript's gate `(n, 1)`. Lean layer `0` is the manuscript's odd layer.
+Sector kernels have output rows and input columns.
 
-There is a second obstruction: ordinary cyclic differences always have even parity. Thus the existing ordinary periodic spin theorem cannot by itself cover the odd sector. This does not disprove the paper's main convergence theorem.
+## Why the open chain needs no correction
 
-## Minimal proposed correction
+In [OpenCoordinates](../BrickworkDesign/Parity/OpenCoordinates.lean), `pinnedBits m p`
+is a bijection from the free coordinates `y_1, ..., y_{n-1}` onto the bitstrings
+of parity `p` (`pinnedBits_injective`, `parity_pinnedBits`, `exists_pinnedBits`).
+Every open-chain gate sits on Lean sites `(k, k+1)` with `k + 1 ≤ n - 1`, so it
+updates the single free coordinate `y_{k+1}` (`twoCopySectorKernel_gate_pinned`).
+The pinned coordinates are exact, and `chiSquared_openHalfWord_eq` transfers
+`openSpinLayers_chiSquared_le` to the circuit with equality.
 
-Fix the physical sector parity `p`, already determined by the input bitstring. Use free spins `y₀,…,yₙ₋₁` and write
+## Obstruction for the periodic chain
 
-\[
-(d_p y)_i=y_{i-1}\oplus y_i\quad(1\le i<n),\qquad
-(d_p y)_n=y_{n-1}\oplus y_0\oplus p.
-\]
+For four qubits, the manuscript's even layer, which contains the wrap gate
+`(4, 1)`, sends `0000` to `1001` with probability `9/100`. In the pinned
+coordinates `y_0, ..., y_4` this is `00000 → 01110`: three interior coordinates
+change, so Lemma 5 fails at the wrap gate.
+`periodic_pinned_cumulative_counterexample` in the
+[boundary tests](../test/BrickworkDesignTest/PeriodicBoundary.lean) checks the
+coefficient and both coordinate strings.
 
-This is the boundary relation `yₙ=y₀⊕p`. Each sector bitstring of parity `p` has exactly two lifts, related by flipping every spin. The lifted stationary law is
+The ring theorem `spinLayers_chiSquared_le` does not fill the gap. Neighbor
+differences around a ring of plain copies have even total parity
+(`ordinary_periodic_walls_even`), so it can describe at most the even sector, and
+no theorem connects it to `brickworkMoment`. Neither fact contradicts the
+manuscript's main theorem.
 
-\[
-\widetilde\pi_p(y)=\tfrac12\pi_p(d_p y)
-\propto\prod_i w_q((d_p y)_i),\qquad
-w_q(0)=q+1,\quad w_q(1)=q-1.
-\]
+## Proposed correction
 
-Interior updates use the existing copy/refresh rule. A copy across the cut is complemented exactly when `p=1`. The update choices still have probabilities `1-r,r/2,r/2`; only the copied bit's value changes. No arbitrary boundary parameter or public twist structure is needed.
+Fix the parity `p` of the input sector. Use free spins `y_0, ..., y_{n-1}` and
+the wall map
 
-## What would change in the TeX proof?
+```
+(d_p y)_i = y_{i-1} ⊕ y_i           for 1 ≤ i < n,
+(d_p y)_n = y_{n-1} ⊕ y_0 ⊕ p.
+```
 
-This is a correction of the auxiliary proof, not a verbatim formalization of the current coordinate paragraph. The physical circuit, dimension/depth hypotheses, constants `r,c`, and main bound stay unchanged. The TeX would need three local changes:
+This is the boundary relation `y_n = y_0 ⊕ p`. Every bitstring of parity `p` has
+exactly two lifts, which differ by flipping every spin. The lifted stationary
+law is
 
-1. Replace the pinned bijection `y₀=0` with the parity-dependent two-to-one spin lift (or explicitly track global regauging flips in the pinned representation). The relation `yₙ=y₀⊕p` is forced by telescoping the wall differences.
-2. State the wrap update using parity-adjusted neighbors. For odd parity, copying across the cut complements the copied value; the probabilities remain `1−r,r/2,r/2`.
-3. Prove stationary pushforward and transfer the χ² estimate by data processing, in place of assuming a bijective local-spin identification.
+```
+π̃_p(y) = π_p(d_p y) / 2  ∝  ∏_i w_q((d_p y)_i),   w_q(0) = q + 1,  w_q(1) = q - 1,
+```
 
-For example, the even-parity transition `0000→1001` can be lifted as free spins `0000→1000`, changing only `y₀`. Pinning the output back to `y₀=0` flips all four free spins, giving `0111` and endpoint `y₄=0`—exactly the nonlocal change `00000→01110` in the manuscript coordinates.
+so `w_q` is `spinEdgeWeight q`. A gate on `(i, i+1)` updates `y_i` by
+`copyRefresh` from its two neighbors, and the wrap gate `(n, 1)` updates `y_0`.
+Across the cut between `y_{n-1}` and `y_0`, a copied value is complemented
+exactly when `p = 1`. The choice probabilities stay `1 - r`, `r/2`, `r/2`
+(`copyChoiceWeight`), and no boundary parameter enters beyond the sector parity
+`p`.
 
-The graphical ancestry strategy is retained, but its application to complemented boundary copies requires proofs. The existing ordinary-spin theorem cannot simply be invoked unchanged. The user has requested this explanation; implementation remains unapproved.
+In the example above, the transition `0000 → 1001` lifts to free spins
+`0000 → 1000`, changing only `y_0`. Pinning the output back to `y_0 = 0` flips all
+four spins to `0111`, with `y_4 = y_0 ⊕ p = 0`: the nonlocal change
+`00000 → 01110`.
+
+## Changes to the TeX proof
+
+1. Replace the pinned bijection `y_0 = 0` by the two-to-one lift `d_p`, or track
+   the global flips in pinned coordinates. Telescoping the wall differences
+   forces `y_n = y_0 ⊕ p`.
+2. State the update at the cut with parity-adjusted neighbors: for `p = 1`, a
+   copy across the cut is complemented, with the same probabilities.
+3. Transfer the χ² estimate through `d_p` by data processing (Lemma 6) in place
+   of a bijective identification.
 
 ## Proof obligations after approval
 
-1. Prove the two-to-one lift, stationary pushforward, and exact local `Γ` intertwining, including the wrap gate and the two-site ring. Assemble the matching and circuit identities using the existing physical product theorems.
-2. Prove stationarity of the lifted update. A single-spin flip changes two edge factors, so the existing constant `c=((q+1)/(q-1))²` applies unchanged.
-3. Apply the existing general random-map theorem. Complemented copies have the same ancestors and retention probabilities as ordinary copies; the proved checkerboard generating-function bound still gives `(1+c r^h)^(n/2)-1`. Keep the ordinary public copy-process APIs unchanged.
-4. Push the bound through `d_p` using the existing χ² data-processing theorem. Supply it to the physical half-word and CP comparison results, then weaken exponent `n/2` to the manuscript's `n`.
+The work mirrors the open chain's `OpenCoordinates` and `OpenSpin`.
 
-The final theorem will retain only the paper's dimension and depth hypotheses. The parity lift, support checks, and auxiliary graph stay internal to the proof. Until these obligations are proved, the full 2-design convergence theorem remains open.
+1. Coordinates. Prove that `d_p` is two-to-one onto parity `p`, and Lemma 5 in
+   lifted coordinates for every gate, including the wrap gate and the two-site
+   ring: the gate's sector kernel at `(d_p y', d_p y)` is the sum of the lifted
+   kernel over both lifts of the output. Assemble layers with
+   `twoCopySectorKernel_ringPairs` and the half-word with
+   `brickworkMoment_adjoint_sectorKernel_succ`, and show that the Haar column is
+   the pushforward of `π̃_p`, as `twoCopySectorKernel_haarMoment_pinned` does
+   for the open chain.
+2. Mixing. Prove stationarity of `π̃_p` under the lifted layers. A single spin
+   flip changes two edge factors, so the flip constant `c = ((q+1)/(q-1))^2` is
+   unchanged. `chiSquared_partialCopyProcess_le` is stated for plain copies
+   (`partialCopyStep`), so the complemented copy needs its own dependence lemma.
+   `chiSquared_random_map_le` accepts any finite random map that depends only on
+   a sampled set, and `checkerboard_ancestors_pgf_le` bounds that set's
+   generating function by `(1 + c r^h)^m`. The public copy-process API stays as
+   it is.
+3. Transfer. Push the lifted bound through `d_p` with `chiSquared_dataProcessing`.
+   This gives the hypothesis of `brickworkMoment_cp_bound_of_halfWord_mixing` in
+   both parities with exponent `m`, and that theorem yields the manuscript's
+   bound with exponent `n`.
+
+The final theorem would keep the hypotheses of `openBrickworkMoment_cp_bound`,
+`2 ≤ q` and `0 < m`. The lift, the support checks and the sampled graph stay
+inside the proof.

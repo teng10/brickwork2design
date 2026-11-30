@@ -1,7 +1,7 @@
-import BrickworkDesign.DesignBound
-import BrickworkDesign.OptimalError
+import BrickworkDesign.Error.DesignBound
+import BrickworkDesign.Error.OptimalError
 import BrickworkDesignTest.OptimalError
-import BrickworkDesign.MatchingSectors
+import BrickworkDesign.Circuit.MatchingSectors
 import Mathlib.Tactic.NormNum
 
 open MeasureTheory

@@ -2,8 +2,8 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.OpenSectors
-import BrickworkDesign.OpenCoordinates
+import BrickworkDesign.Error.OpenSectors
+import BrickworkDesign.Parity.OpenCoordinates
 
 /-!
 # The 2-design bound for the open chain

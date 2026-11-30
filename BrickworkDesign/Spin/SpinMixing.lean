@@ -2,13 +2,18 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.SpinSampling
-import BrickworkDesign.PartialMixing
-import BrickworkDesign.FiniteProcess
+import BrickworkDesign.Spin.SpinSampling
+import BrickworkDesign.Probability.PartialMixing
+import BrickworkDesign.Probability.FiniteProcess
 import Mathlib.Data.Nat.Bits
 
 /-!
 # Quantitative mixing of alternating spin layers
+
+The χ² mixing bound for the abstract two-matching spin model on `Bool × J`,
+the periodic chain's candidate for Lemmas 6 to 9. It is not connected to the
+circuit: ordinary periodicity reaches only the even parity sector (see
+`docs/BoundaryCorrection.md`). The open chain uses `OpenSpin` instead.
 -/
 
 namespace SchurWeyl.BrickworkDesign
