@@ -31,8 +31,8 @@ Main definitions in this repository:
 
 | Lean | Module | Manuscript |
 |---|---|---|
-| `openLayer`, `openBrickworkSchedule`, `openBrickworkMoment` | OpenBrickwork | open circuit, `Φ^(L)` at depth `2L+1` |
-| `ringPairs`, `brickworkSchedule`, `brickworkMoment` | Brickwork | closed circuit with the wrap gate `(n, 1)` |
+| `openLayer`, `openBrickworkMoment` | OpenBrickwork | open circuit, `Φ^(L)` at depth `2L+1` |
+| `ringPairs`, `brickworkMoment` | Brickwork | closed circuit with the wrap gate `(n, 1)` |
 | `twoCopySector q a` | TwoCopySectors | `E_a = P_a / 2^n` |
 | `twoCopySectorKernel q T` | SectorReduction | `Λ`, entries `Tr(E_a T(Π_b))` |
 | `chiSquared μ ν` | ChiSquared | `∑ μ²/ν - 1` |

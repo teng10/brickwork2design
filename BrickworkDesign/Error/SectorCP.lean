@@ -248,9 +248,10 @@ theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     let H := (toEndMatrix (q ^ (2 * m)) 2).conj
       (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) :=
-  circuitMoment_cp_of_entrywise hq (by omega) (brickworkSchedule m (depth + 1))
-    (brickworkMoment_sector_reduction hq m depth) hK
+      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
+  have hexp := brickworkMoment_sector_reduction hq m depth
+  rw [brickworkMoment_eq_circuitMoment] at hexp hK ⊢
+  exact circuitMoment_cp_of_entrywise hq (by omega) _ hexp hK
 
 /-- The relative CP inequalities force every physical sector coefficient bound.
 Testing each CP difference on a normalized sector and taking its overlap with a

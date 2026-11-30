@@ -27,53 +27,51 @@ def openLayer (m t : ℕ) : Fin (if t % 2 = 0 then m else m - 1) → (Fin 2 ↪ 
   fun g => (Function.Embedding.sectR (Fin.castLE (by split_ifs <;> omega) g) (Fin 2)).trans
     (ringPairs m t).toEmbedding
 
-/-- All gate occurrences of an open-chain circuit with `depth` matching layers,
-in physical order. -/
-def openBrickworkSchedule (m depth : ℕ) : List (Fin 2 ↪ Fin (2 * m)) :=
-  (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten
-
 noncomputable section
 open MeasureTheory InnerProductSpace
 
-/-- The `k`-copy Heisenberg moment of the open-chain brickwork at literal
-matching depth, with an independent Haar sample at every gate occurrence. -/
+/-- The `k`-copy Heisenberg moment of the open-chain brickwork with `depth` matching
+layers: the product of the layer moments, first physical layer leftmost. -/
 def openBrickworkMoment (q k m depth : ℕ) :
     EuclideanSpace ℂ ((Fin k → Fin (q ^ (2 * m))) × (Fin k → Fin (q ^ (2 * m)))) →L[ℂ]
       EuclideanSpace ℂ ((Fin k → Fin (q ^ (2 * m))) × (Fin k → Fin (q ^ (2 * m)))) :=
-  circuitMoment q k (openBrickworkSchedule m depth).get
+  (List.ofFn fun t : Fin depth => circuitMoment q k (openLayer m t)).prod
 
 /-- The gates of one open layer have pairwise disjoint supports. -/
 theorem openLayer_pairwise_disjoint (m t : ℕ) :
     Pairwise fun g h => Disjoint (Set.range (openLayer m t g)) (Set.range (openLayer m t h)) :=
   fun _ _ hgh => pairwise_disjoint_sites (ringPairs m t) ((Fin.castLE_injective _).ne hgh)
 
-/-- The physical ensemble: independent Haar gates at every occurrence of the
-open schedule average to the open-chain moment. -/
+/-- The open-chain moment is the moment of the single circuit that lists every gate
+occurrence, layer by layer in physical order. -/
+theorem openBrickworkMoment_eq_circuitMoment (q k m depth : ℕ) :
+    openBrickworkMoment q k m depth = circuitMoment q k
+      (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get := by
+  have hget (L : List (Fin 2 ↪ Fin (2 * m))) : circuitMoment q k L.get =
+      (L.map fun sites => ∫ U, vecActOn (k := k) (localGate q sites U) ∂haarProb (q ^ 2)).prod := by
+    conv_rhs => rw [← List.ofFn_get L, List.map_ofFn]
+    rfl
+  rw [hget, List.map_flatten, List.prod_flatten, List.map_ofFn, List.map_ofFn]
+  simp only [openBrickworkMoment, circuitMoment, List.map_ofFn, Function.comp_def]
+
+/-- The physical ensemble: independent Haar gates at every gate occurrence of the
+open circuit average to the open-chain moment. -/
 theorem integral_vecActOn_openBrickwork (q k m depth : ℕ) :
     (∫ samples, vecActOn (k := k)
-      (List.ofFn (fun i => localGate q ((openBrickworkSchedule m depth).get i)
+      (List.ofFn (fun i => localGate q
+        ((List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get i)
         (samples i))).reverse.prod
-      ∂Measure.pi (fun _ => haarProb (q ^ 2))) = openBrickworkMoment q k m depth :=
-  integral_vecActOn_circuit q k _
-
-/-- The moment of a schedule given as a list is the product of its gate averages. -/
-private theorem circuitMoment_get {s n : ℕ} (q k : ℕ) (L : List (Fin s ↪ Fin n)) :
-    circuitMoment q k L.get =
-      (L.map fun sites => ∫ U, vecActOn (k := k) (localGate q sites U) ∂haarProb (q ^ s)).prod := by
-  conv_rhs => rw [← List.ofFn_get L, List.map_ofFn]
-  rfl
+      ∂Measure.pi (fun _ => haarProb (q ^ 2))) = openBrickworkMoment q k m depth := by
+  rw [openBrickworkMoment_eq_circuitMoment]
+  exact integral_vecActOn_circuit q k _
 
 @[simp] theorem openBrickworkMoment_zero (q k m : ℕ) : openBrickworkMoment q k m 0 = 1 := by
-  rw [openBrickworkMoment, circuitMoment_get]
-  simp [openBrickworkSchedule]
+  simp [openBrickworkMoment]
 
 /-- The open-chain moment is the product of its layer moments, first layer leftmost. -/
 theorem openBrickworkMoment_layers (q k m depth : ℕ) :
     openBrickworkMoment q k m depth =
-      (List.ofFn fun t : Fin depth => circuitMoment q k (openLayer m t)).prod := by
-  rw [openBrickworkMoment, circuitMoment_get, openBrickworkSchedule, List.map_flatten,
-    List.prod_flatten, List.map_ofFn, List.map_ofFn]
-  simp only [circuitMoment, List.map_ofFn, Function.comp_def]
+      (List.ofFn fun t : Fin depth => circuitMoment q k (openLayer m t)).prod := rfl
 
 /-- Adding one later layer composes its Heisenberg moment on the right. -/
 theorem openBrickworkMoment_succ (q k m depth : ℕ) :
@@ -83,11 +81,11 @@ theorem openBrickworkMoment_succ (q k m depth : ℕ) :
     List.concat_eq_append, List.prod_append, List.prod_singleton]
   rfl
 
-/-- The adjoint of the open-chain moment is the circuit with the reversed schedule. -/
+/-- The adjoint of the open-chain moment is the circuit with the reversed gate list. -/
 theorem openBrickworkMoment_adjoint (q k m depth : ℕ) :
-    (openBrickworkMoment q k m depth).adjoint =
-      circuitMoment q k (fun i => (openBrickworkSchedule m depth).get i.rev) :=
-  circuitMoment_adjoint q k _
+    (openBrickworkMoment q k m depth).adjoint = circuitMoment q k (fun i =>
+      (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get i.rev) := by
+  rw [openBrickworkMoment_eq_circuitMoment, circuitMoment_adjoint]
 
 /-- An open layer moment depends only on the parity of the layer index. -/
 private theorem circuitMoment_openLayer_congr (q k m : ℕ) {t t' : ℕ} (h : t % 2 = t' % 2) :
@@ -161,8 +159,9 @@ theorem openBrickworkMoment_sub_haarMoment (q k m h : ℕ) :
   have hadj : H.adjoint = H :=
     integral_vecActOn_comp_adjoint (ContinuousMonoidHom.id _)
   have hid : H * H = H := integral_vecActOn_comp_mul_self (ContinuousMonoidHom.id _)
-  have hright : openBrickworkMoment q k m (h + 1) * H = H :=
-    circuitMoment_mul_integral_vecActOn q k _
+  have hright : openBrickworkMoment q k m (h + 1) * H = H := by
+    rw [openBrickworkMoment_eq_circuitMoment]
+    exact circuitMoment_mul_integral_vecActOn q k _
   have hleft : H * (openBrickworkMoment q k m (h + 1)).adjoint = H := by
     rw [openBrickworkMoment_adjoint]
     exact integral_vecActOn_mul_circuitMoment q k _

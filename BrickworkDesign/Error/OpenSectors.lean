@@ -129,10 +129,11 @@ theorem openBrickworkMoment_sector_reduction {q : ℕ} (hq : 2 ≤ q) (m h : ℕ
           twoCopySectorKernel q (brickworkMoment q 2 m 1) := by
     conv_lhs => rw [← first_layer_sandwich q m h]
     rw [twoCopySectorKernel_mul_of_mem_span hq _ (brickworkMoment q 2 m 1)
-        (circuitMoment_twoCopySector_mem_span hq (brickworkSchedule m 1)),
+        (first_layer_eq q m ▸ circuitMoment_twoCopySector_mem_span hq _),
       twoCopySectorKernel_mul_of_mem_span hq (brickworkMoment q 2 m 1)
         (openBrickworkMoment q 2 m (2 * h + 1))
-        (circuitMoment_twoCopySector_mem_span hq (openBrickworkSchedule m (2 * h + 1)).get)]
+        (openBrickworkMoment_eq_circuitMoment q 2 m (2 * h + 1) ▸
+          circuitMoment_twoCopySector_mem_span hq _)]
   have hs := sandwich_expansion (endVec.symm.conj (brickworkMoment q 2 m 1).toLinearMap)
     (endVec.symm.conj (openBrickworkMoment q 2 m (2 * h + 1)).toLinearMap)
     (endVec.symm.conj (brickworkMoment q 2 m 1).toLinearMap)
@@ -194,9 +195,10 @@ theorem openBrickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 <
     let H := (toEndMatrix (q ^ (2 * m)) 2).conj
       (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) :=
-  circuitMoment_cp_of_entrywise hq (by omega) (openBrickworkSchedule m (2 * h + 1)).get
-    (openBrickworkMoment_sector_reduction hq m h) hK
+      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
+  have hexp := openBrickworkMoment_sector_reduction hq m h
+  rw [openBrickworkMoment_eq_circuitMoment] at hexp hK ⊢
+  exact circuitMoment_cp_of_entrywise hq (by omega) _ hexp hK
 
 /-- The relative CP inequalities force every physical sector coefficient bound.
 Testing each CP difference on a normalized sector and taking its overlap with a
@@ -270,9 +272,10 @@ theorem openBrickworkMoment_optimal_error_isLeast {q m : ℕ}
     IsGreatest errors (sSup errors) ∧
       IsLeast {ε : ℝ |
         MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} (sSup errors) :=
-  circuitMoment_optimal_error_isLeast hq (by omega) (openBrickworkSchedule m (2 * h + 1)).get
-    (openBrickworkMoment_sector_reduction hq m h)
+        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} (sSup errors) := by
+  have hexp := openBrickworkMoment_sector_reduction hq m h
+  rw [openBrickworkMoment_eq_circuitMoment] at hexp ⊢
+  exact circuitMoment_optimal_error_isLeast hq (by omega) _ hexp
 
 /-- Equation (5): the infimum of admissible CP errors equals the attained finite
 maximum of the relative sector errors on the Haar support. -/
@@ -307,8 +310,9 @@ theorem openBrickworkMoment_relative_error_eq_trace {q m : ℕ}
       |(twoCopySectorKernel q (openBrickworkMoment q 2 m (2 * h + 1)) a b).re -
         (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re| /
           (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re =
-        ‖tr (P a * (C (P b) - H (P b)))‖ / (tr (P a * H (P b))).re :=
-  circuitMoment_relative_error_eq_trace hq (openBrickworkSchedule m (2 * h + 1)).get a b hab
+        ‖tr (P a * (C (P b) - H (P b)))‖ / (tr (P a * H (P b))).re := by
+  rw [openBrickworkMoment_eq_circuitMoment]
+  exact circuitMoment_relative_error_eq_trace hq _ a b hab
 
 /-- For the odd-depth open-chain circuit, relative CP approximation is
 exactly a uniform bound on the physical half-word column χ² divergences.
@@ -324,11 +328,14 @@ theorem openBrickworkMoment_cp_iff_chiSquared_le {q m : ℕ}
       ∀ a : Fin (2 * m) → Bool,
         chiSquared
           (fun x => (twoCopySectorKernel q (openBrickworkMoment q 2 m (L + 1)).adjoint x a).re)
-          (fun x => (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) x a).re) ≤ ε :=
-  circuitMoment_cp_iff_chiSquared_le_of_halfWord hq (by omega)
-    (openBrickworkSchedule m (2 * L + 1)).get (openBrickworkMoment_sector_reduction hq m L)
-    (openBrickworkMoment_adjoint q 2 m (L + 1)) (openBrickworkMoment_sectorKernel_halfWord hq m L)
-    ε
+          (fun x =>
+            (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) x a).re) ≤
+            ε := by
+  have hexp := openBrickworkMoment_sector_reduction hq m L
+  have hK := openBrickworkMoment_sectorKernel_halfWord hq m L
+  rw [openBrickworkMoment_eq_circuitMoment q 2 m (2 * L + 1)] at hexp hK ⊢
+  exact circuitMoment_cp_iff_chiSquared_le_of_halfWord hq (by omega) _ hexp
+    (openBrickworkMoment_adjoint q 2 m (L + 1)) hK ε
 
 /-- The largest half-word χ² divergence is attained and is the least error
 satisfying the manuscript's two CP inequalities at `2*L+1` matching layers. -/
@@ -345,10 +352,12 @@ theorem openBrickworkMoment_chiSquared_max_isLeast {q m : ℕ}
       IsLeast {ε : ℝ |
         MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)}
-        (sSup (Set.range χ)) :=
-  circuitMoment_chiSquared_max_isLeast_of_halfWord hq (by omega)
-    (openBrickworkSchedule m (2 * L + 1)).get (openBrickworkMoment_sector_reduction hq m L)
-    (openBrickworkMoment_adjoint q 2 m (L + 1)) (openBrickworkMoment_sectorKernel_halfWord hq m L)
+        (sSup (Set.range χ)) := by
+  have hexp := openBrickworkMoment_sector_reduction hq m L
+  have hK := openBrickworkMoment_sectorKernel_halfWord hq m L
+  rw [openBrickworkMoment_eq_circuitMoment q 2 m (2 * L + 1)] at hexp hK ⊢
+  exact circuitMoment_chiSquared_max_isLeast_of_halfWord hq (by omega) _ hexp
+    (openBrickworkMoment_adjoint q 2 m (L + 1)) hK
 
 /-- Equation (6) and the half-word reduction: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum half-word χ².
@@ -369,10 +378,12 @@ theorem openBrickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)}
     εopt = sSup (Set.range D) ∧ εopt = sSup (Set.range χ) ∧
-      IsGreatest (Set.range D) εopt :=
-  circuitMoment_optimal_error_eq_diagonal_of_halfWord hq (by omega)
-    (openBrickworkSchedule m (2 * L + 1)).get (openBrickworkMoment_sector_reduction hq m L)
-    (openBrickworkMoment_adjoint q 2 m (L + 1)) (openBrickworkMoment_sectorKernel_halfWord hq m L)
+      IsGreatest (Set.range D) εopt := by
+  have hexp := openBrickworkMoment_sector_reduction hq m L
+  have hK := openBrickworkMoment_sectorKernel_halfWord hq m L
+  rw [openBrickworkMoment_eq_circuitMoment q 2 m (2 * L + 1)] at hexp hK ⊢
+  exact circuitMoment_optimal_error_eq_diagonal_of_halfWord hq (by omega) _ hexp
+    (openBrickworkMoment_adjoint q 2 m (L + 1)) hK
 
 /-- The diagonal ratio in equation (6), using the manuscript's trace-one
 `Π_a = P_a / Tr(P_a)`. The denominator is positive and the complex trace norm
@@ -386,8 +397,8 @@ theorem openBrickworkMoment_diagonal_error_eq_normalized_trace {q m : ℕ}
     0 < (tr (Pi_a * H Pi_a)).re ∧
       |(twoCopySectorKernel q (openBrickworkMoment q 2 m (2 * h + 1)) a a).re /
         (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a a).re - 1| =
-        ‖tr (Pi_a * C Pi_a) / tr (Pi_a * H Pi_a) - 1‖ :=
-  circuitMoment_diagonal_error_eq_normalized_trace hq (by omega)
-    (openBrickworkSchedule m (2 * h + 1)).get a
+        ‖tr (Pi_a * C Pi_a) / tr (Pi_a * H Pi_a) - 1‖ := by
+  rw [openBrickworkMoment_eq_circuitMoment]
+  exact circuitMoment_diagonal_error_eq_normalized_trace hq (by omega) _ a
 
 end SchurWeyl.BrickworkDesign

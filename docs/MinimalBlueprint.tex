@@ -52,8 +52,10 @@ Moments follow LeanHaar's Heisenberg convention: \lean{vecActOn U} is $O\mapsto 
 $B_d=$ \lean{openBrickworkMoment q 2 m d} is the product of the $d$ layer moments
 \lean{circuitMoment q 2 (openLayer m t)}, first physical layer leftmost
 (\lean{openBrickworkMoment\_layers}). Even $t$ gives the full matching and odd $t$ the
-open even layer, and \lean{integral\_vecActOn\_openBrickwork} identifies $B_d$ with the
-average over independent Haar gates. Each layer moment is a self-adjoint idempotent, so
+open even layer. \lean{openBrickworkMoment\_eq\_circuitMoment} writes $B_d$ as the moment
+of one circuit that lists every gate occurrence, and
+\lean{integral\_vecActOn\_openBrickwork} identifies $B_d$ with the average over
+independent Haar gates. Each layer moment is a self-adjoint idempotent, so
 the odd-depth word is a palindrome, $B_{2h+1}=B_{h+1}B_{h+1}^\dagger$
 (\lean{openBrickworkMoment\_mul\_adjoint\_self}). The chronological half-word
 $W_h=B_{h+1}^\dagger$ is the moment of the last $h+1$ layers; its sector columns evolve an
@@ -111,7 +113,7 @@ nonnegative coefficients, whose Choi matrix is positive
 \texttt{SectorHalfWord}, \texttt{SectorCP} and \texttt{OptimalError} state them for any
 circuit with a sector expansion and a half-word factorization (for example
 \lean{circuitMoment\_optimal\_error\_eq\_diagonal\_of\_halfWord}), and \texttt{OpenSectors}
-specializes them.
+specializes them through \lean{openBrickworkMoment\_eq\_circuitMoment}.
 
 \step{6. Cumulative parities and Lemma 5}
 Fix the input parity $p$. The coordinates $y_i=a_1\oplus\dots\oplus a_i$ have pinned ends

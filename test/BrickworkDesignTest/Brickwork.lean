@@ -8,19 +8,27 @@ open MeasureTheory SchurWeyl SchurWeyl.Circuits
 namespace BrickworkDesignTest.Brickwork
 
 -- Three layers on two sites retain three distinct gate occurrences.
-theorem threeLayerOccurrences : List.ofFn (fun i => (brickworkSchedule 1 3 i 0, brickworkSchedule 1 3 i 1)) =
-    [(0, 1), (1, 0), (0, 1)] := by decide
+theorem threeLayerOccurrences :
+    ((List.ofFn fun t : Fin 3 => List.ofFn fun g : Fin 1 =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 1 t).toEmbedding).flatten.map
+        fun e => (e 0, e 1)) = [(0, 1), (1, 0), (0, 1)] := by decide
 
 -- Flattening preserves the layer chronology and the oriented boundary gate.
-theorem fourSiteChronology : List.ofFn (fun i => (brickworkSchedule 2 2 i 0, brickworkSchedule 2 2 i 1)) =
-    [(0, 1), (2, 3), (1, 2), (3, 0)] := by decide
+theorem fourSiteChronology :
+    ((List.ofFn fun t : Fin 2 => List.ofFn fun g : Fin 2 =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 t).toEmbedding).flatten.map
+        fun e => (e 0, e 1)) = [(0, 1), (2, 3), (1, 2), (3, 0)] := by decide
 
 -- Four qubits, two copies, and three literal matching layers use six fresh gates.
 theorem brickworkMatrixEntries (X : Module.End ℂ (TensV (2 ^ (2 * 2)) 2))
     (i j : Fin 2 → Fin (2 ^ (2 * 2))) :
-    toEndMatrix (2 ^ (2 * 2)) 2 ((endVec.symm.conj ((brickworkMoment 2 2 2 3)).toLinearMap) X) i j =
+    toEndMatrix (2 ^ (2 * 2)) 2
+        ((endVec.symm.conj ((brickworkMoment 2 2 2 3)).toLinearMap) X) i j =
       ∫ samples : Fin (3 * 2) → Matrix.unitaryGroup (Fin (2 ^ 2)) ℂ,
-        toEndMatrix (2 ^ (2 * 2)) 2 (actOn X ((List.ofFn (fun i => localGate 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)) i j
+        toEndMatrix (2 ^ (2 * 2)) 2 (actOn X ((List.ofFn (fun i => localGate 2
+          ((List.ofFn fun t : Fin 3 => List.ofFn fun g : Fin 2 =>
+            (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 t).toEmbedding).flatten.get i)
+          (samples i))).reverse.prod)) i j
         ∂Measure.pi (fun _ : Fin (3 * 2) => haarProb (2 ^ 2)) := by
   rw [LinearEquiv.conj_apply_apply]
   rw [LinearEquiv.symm_symm, ContinuousLinearMap.coe_coe,
@@ -28,10 +36,13 @@ theorem brickworkMatrixEntries (X : Module.End ℂ (TensV (2 ^ (2 * 2)) 2))
   rw [LinearEquiv.apply_symm_apply]
   exact brickworkChannel_entry 2 2 2 3 X i j
 
--- Zero copies are permitted; the public sample type needs no length casts.
+-- Zero copies are permitted; the sample type is definitionally `Fin 6`, without casts.
 theorem zeroCopyEnsemble :
     (∫ samples : Fin 6 → Matrix.unitaryGroup (Fin 4) ℂ,
-      vecActOn (k := 0) ((List.ofFn (fun i => localGate 2 (brickworkSchedule 2 3 i) (samples i))).reverse.prod)
+      vecActOn (k := 0) ((List.ofFn (fun i => localGate 2
+        ((List.ofFn fun t : Fin 3 => List.ofFn fun g : Fin 2 =>
+          (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 t).toEmbedding).flatten.get i)
+        (samples i))).reverse.prod)
       ∂Measure.pi (fun _ : Fin 6 => haarProb 4)) = brickworkMoment 2 0 2 3 :=
   integral_vecActOn_brickwork 2 0 2 3
 

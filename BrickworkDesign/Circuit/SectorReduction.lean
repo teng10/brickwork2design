@@ -218,7 +218,7 @@ private theorem sector_expansion {n : ℕ} (q : ℕ)
   rw [he]
   simp only [map_sum, map_smul, twoCopySectorKernel, Matrix.of_apply]
 
-/-- Exact full-input reduction of every nonempty brickwork schedule to the paper's
+/-- Exact full-input reduction of every nonempty brickwork circuit to the paper's
 normalized two-copy sectors. Input coefficients are `Tr(E_b * X)`; no assumption
 that `X` already lies in the sector span is made. -/
 theorem brickworkMoment_sector_reduction {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)

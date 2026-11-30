@@ -16,11 +16,12 @@ The index `t` starts at zero: the manuscript calls the unshifted matching "odd"
 and the shifted matching "even". The inverse equivalence supplies the gate
 containing a site.
 
-`brickworkSchedule` retains every gate occurrence at the requested literal depth.
-Its `brickworkMoment` uses independent Haar samples, including repeated supports.
-Moments follow LeanHaar's Heisenberg convention `O ↦ U† O U`, so the first
-physical layer is the leftmost factor. The empty register and zero-depth circuit
-are allowed.
+As in the manuscript, `brickworkMoment` composes the moments of `depth` matching
+layers. Moments follow LeanHaar's Heisenberg convention `O ↦ U† O U`, so the first
+physical layer is the leftmost factor. `brickworkMoment_eq_circuitMoment` identifies
+it with the moment of the single circuit that lists every gate occurrence layer by
+layer, with an independent Haar sample at each occurrence, including repeated
+supports. The empty register and zero-depth circuit are allowed.
 -/
 
 namespace SchurWeyl.Circuits
@@ -41,64 +42,65 @@ local notation "matching(" m ", " t ")" => (fun g : Fin m =>
   Function.Embedding.trans (Function.Embedding.sectR g (Fin 2))
     (Equiv.toEmbedding (ringPairs m t)))
 
-/-- A circuit of exactly `depth` matching layers, indexed by its `depth * m` occurrences. -/
-def brickworkSchedule (m depth : ℕ) : Fin (depth * m) → (Fin 2 ↪ Fin (2 * m)) :=
-  fun i => (Function.Embedding.sectR (finProdFinEquiv.symm i).2 (Fin 2)).trans
-    (ringPairs m (finProdFinEquiv.symm i).1.val).toEmbedding
-
 noncomputable section
 open MeasureTheory InnerProductSpace
 
-/-- The full `k`-copy moment of a periodic circuit at literal matching-layer depth. -/
+/-- The full `k`-copy moment of a periodic circuit with `depth` matching layers: the
+product of the layer moments, first physical layer leftmost. -/
 def brickworkMoment (q k m depth : ℕ) :
     EuclideanSpace ℂ ((Fin k → Fin (q ^ (2 * m))) × (Fin k → Fin (q ^ (2 * m)))) →L[ℂ]
       EuclideanSpace ℂ ((Fin k → Fin (q ^ (2 * m))) × (Fin k → Fin (q ^ (2 * m)))) :=
-  circuitMoment q k (brickworkSchedule m depth)
+  (List.ofFn fun t : Fin depth => circuitMoment q k matching(m, t.val)).prod
+
+/-- The brickwork moment is the moment of the single circuit that lists every gate
+occurrence, layer by layer in physical order. -/
+theorem brickworkMoment_eq_circuitMoment (q k m depth : ℕ) :
+    brickworkMoment q k m depth = circuitMoment q k
+      (List.ofFn fun t : Fin depth => List.ofFn matching(m, t.val)).flatten.get := by
+  have hget (L : List (Fin 2 ↪ Fin (2 * m))) : circuitMoment q k L.get =
+      (L.map fun sites => ∫ U, vecActOn (k := k) (localGate q sites U) ∂haarProb (q ^ 2)).prod := by
+    conv_rhs => rw [← List.ofFn_get L, List.map_ofFn]
+    rfl
+  rw [hget, List.map_flatten, List.prod_flatten, List.map_ofFn, List.map_ofFn]
+  simp only [brickworkMoment, circuitMoment, List.map_ofFn, Function.comp_def]
 
 /-- Scalar matrix entries of the physical product-Haar ensemble. -/
 theorem brickworkChannel_entry (q k m depth : ℕ)
     (X : Module.End ℂ (TensV (q ^ (2 * m)) k)) (i j : Fin k → Fin (q ^ (2 * m))) :
     brickworkMoment q k m depth (endVec X) (i, j) =
       ∫ samples, toEndMatrix (q ^ (2 * m)) k (actOn X
-        (List.ofFn (fun a => localGate q (brickworkSchedule m depth a) (samples a))).reverse.prod) i j
-        ∂Measure.pi (fun _ : Fin (depth * m) => haarProb (q ^ 2)) :=
-  circuitMoment_endVec_apply q k _ X i j
+        (List.ofFn (fun a => localGate q
+          ((List.ofFn fun t : Fin depth => List.ofFn matching(m, t.val)).flatten.get a)
+          (samples a))).reverse.prod) i j
+        ∂Measure.pi (fun _ => haarProb (q ^ 2)) := by
+  rw [brickworkMoment_eq_circuitMoment]
+  exact circuitMoment_endVec_apply q k _ X i j
 
 /-- Independent sampled gates give the compositional brickwork moment. -/
 theorem integral_vecActOn_brickwork (q k m depth : ℕ) :
     (∫ samples, vecActOn (k := k)
-      (List.ofFn (fun i => localGate q (brickworkSchedule m depth i) (samples i))).reverse.prod
-      ∂Measure.pi (fun _ : Fin (depth * m) => haarProb (q ^ 2))) =
-      brickworkMoment q k m depth :=
-  integral_vecActOn_circuit q k _
+      (List.ofFn (fun i => localGate q
+        ((List.ofFn fun t : Fin depth => List.ofFn matching(m, t.val)).flatten.get i)
+        (samples i))).reverse.prod
+      ∂Measure.pi (fun _ => haarProb (q ^ 2))) =
+      brickworkMoment q k m depth := by
+  rw [brickworkMoment_eq_circuitMoment]
+  exact integral_vecActOn_circuit q k _
 
 @[simp] theorem brickworkMoment_zero (q k m : ℕ) : brickworkMoment q k m 0 = 1 := by
-  simp [brickworkMoment, circuitMoment]
-
-private theorem prod_ofFn_mul {M : Type*} [Monoid M] {m n : ℕ}
-    (f : Fin (m * n) → M) :
-    (List.ofFn f).prod =
-      (List.ofFn (fun i : Fin m =>
-        (List.ofFn (fun j : Fin n => f (finProdFinEquiv (i, j)))).prod)).prod := by
-  rw [List.ofFn_mul]
-  simp only [List.prod_flatten, List.map_ofFn]
-  congr 2
-  funext i
-  dsimp only [Function.comp_apply]
-  congr 2
-  funext j
-  congr 1
-  apply Fin.ext
-  simp [finProdFinEquiv, Nat.add_comm, Nat.mul_comm]
+  simp [brickworkMoment]
 
 /-- Evaluate the circuit by composing its successive matching-layer moments. In the
 Heisenberg picture the first physical layer is the leftmost factor. -/
 theorem brickworkMoment_layers (q k m depth : ℕ) :
     brickworkMoment q k m depth =
-      (List.ofFn (fun t : Fin depth => circuitMoment q k matching(m, t.val))).prod := by
-  unfold brickworkMoment circuitMoment
-  rw [prod_ofFn_mul]
-  simp only [brickworkSchedule, Equiv.symm_apply_apply]
+      (List.ofFn (fun t : Fin depth => circuitMoment q k matching(m, t.val))).prod := rfl
+
+/-- The adjoint of the brickwork moment is the circuit with the reversed gate list. -/
+theorem brickworkMoment_adjoint (q k m depth : ℕ) :
+    (brickworkMoment q k m depth).adjoint = circuitMoment q k (fun i =>
+      (List.ofFn fun t : Fin depth => List.ofFn matching(m, t.val)).flatten.get i.rev) := by
+  rw [brickworkMoment_eq_circuitMoment, circuitMoment_adjoint]
 
 /-- The moment of any matching layer is the covering-layer Weingarten expansion. -/
 theorem circuitMoment_ringPairs {k : ℕ} (q m t : ℕ) (hk : k ≤ q ^ 2) :
@@ -205,11 +207,12 @@ theorem brickworkMoment_sub_haarMoment (q k m h : ℕ) :
   have hadj : H.adjoint = H :=
     integral_vecActOn_comp_adjoint (ContinuousMonoidHom.id _)
   have hid : H * H = H := integral_vecActOn_comp_mul_self (ContinuousMonoidHom.id _)
-  have hright : brickworkMoment q k m (h + 1) * H = H :=
-    circuitMoment_mul_integral_vecActOn q k _
+  have hright : brickworkMoment q k m (h + 1) * H = H := by
+    rw [brickworkMoment_eq_circuitMoment]
+    exact circuitMoment_mul_integral_vecActOn q k _
   have hleft : H * (brickworkMoment q k m (h + 1)).adjoint = H := by
-    change _ * (circuitMoment q k (brickworkSchedule m (h + 1))).adjoint = _
-    rw [circuitMoment_adjoint, integral_vecActOn_mul_circuitMoment]
+    rw [brickworkMoment_adjoint]
+    exact integral_vecActOn_mul_circuitMoment q k _
   change brickworkMoment q k m (2 * h + 1) - H = _
   symm
   rw [map_sub, hadj, sub_mul, mul_sub, mul_sub,

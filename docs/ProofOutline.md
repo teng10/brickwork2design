@@ -72,8 +72,11 @@ occurrence. The test suite checks that the theorem uses only `propext`,
 
 - `openLayer m t` is the full matching `(0,1), ..., (2m-2, 2m-1)` for even `t` and
   `(1,2), ..., (2m-3, 2m-2)` for odd `t`; the odd layers leave the end sites idle.
-  `openBrickworkSchedule` lists the gate occurrences and `openBrickworkMoment` is the
-  LeanHaar `circuitMoment` of that schedule.
+  `openBrickworkMoment` is the product of the layer moments
+  `circuitMoment q k (openLayer m t)`, first layer leftmost, as in main.tex.
+  `openBrickworkMoment_eq_circuitMoment` writes it as the LeanHaar `circuitMoment` of
+  the single circuit that lists every gate occurrence layer by layer; the generic
+  circuit theorems below apply through it.
 - `openLayer_pairwise_disjoint` makes each layer moment self-adjoint and idempotent
   (LeanHaar's `circuitMoment_adjoint_of_disjoint` and
   `circuitMoment_mul_self_of_disjoint`), which is the manuscript's `Λ_odd^2 = Λ_odd`.
@@ -256,8 +259,10 @@ updated by the same layer, is proved directly. The steps of `main.tex` map as fo
 Steps 1 to 6 are proved for the periodic chain through the same generic engines
 (Brickwork, MatchingSectors, SectorReduction, SectorHalfWord, SectorCP, OptimalError):
 
-- `ringPairs`, `brickworkSchedule` and `brickworkMoment` define the circuit; the
-  shifted matching contains the wrap pair `(2m-1, 0)`. `integral_vecActOn_brickwork`
+- `ringPairs` and `brickworkMoment` define the circuit; the shifted matching contains
+  the wrap pair `(2m-1, 0)`. `brickworkMoment` is the product of the matching-layer
+  moments, and `brickworkMoment_eq_circuitMoment` writes it as one circuit of gate
+  occurrences. `integral_vecActOn_brickwork`
   is the physical ensemble, `brickworkMoment_odd` is the word `(odd · even)^h · odd`,
   and `brickworkMoment_mul_adjoint_self` and `brickworkMoment_sub_haarMoment` are the
   palindrome identities.

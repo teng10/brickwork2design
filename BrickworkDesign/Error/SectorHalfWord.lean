@@ -256,12 +256,6 @@ theorem twoCopySectorKernel_entrywise_le_of_halfWord {n q s length : ℕ}
     rw [hzero, haar_re_eq_weight hq hn a b, ite_eq_right hab]
     simp
 
-/-- The adjoint of a brickwork moment is the circuit with the reversed schedule. -/
-private theorem brickwork_adjoint_eq_circuit (q m d : ℕ) :
-    (brickworkMoment q 2 m d).adjoint =
-      circuitMoment q 2 (fun i => brickworkSchedule m d i.rev) := by
-  rw [brickworkMoment, circuitMoment_adjoint]
-
 /-- The diagonal relative error of the physical `2*h+1` matching circuit is the
 χ² divergence of its chronological `h+1` matching half-word from the Haar law in
 that input's parity sector. The half-word is the adjoint of the Heisenberg
@@ -275,7 +269,7 @@ theorem brickworkMoment_diagonal_eq_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 
         (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).adjoint x a).re)
         (fun x => (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) x a).re) :=
   twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord hq (by omega)
-    (brickwork_adjoint_eq_circuit q m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) a
+    (brickworkMoment_adjoint q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) a
 
 /-- Uniform chronological half-word χ² bounds imply entrywise relative bounds for
 the actual odd-depth brickwork circuit. Both parity sectors are included;
@@ -291,6 +285,6 @@ theorem brickworkMoment_entrywise_le_of_chiSquared {q m : ℕ}
         (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re| ≤
       ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re :=
   twoCopySectorKernel_entrywise_le_of_halfWord hq (by omega)
-    (brickwork_adjoint_eq_circuit q m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) hχ a b
+    (brickworkMoment_adjoint q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) hχ a b
 
 end SchurWeyl.BrickworkDesign
