@@ -96,6 +96,7 @@ theorem chiSquared_copyProcess_le
     funext i
     exact copyProcess_eqOn_ancestors retain parent Finset.univ h g n z z'
       hz i (Finset.mem_univ i)
-  · simpa using ancestors_pgf_le w retain parent Finset.univ r hw hwsum hretain hr h c hc
+  · simpa using ancestors_pgf_le w retain parent Finset.univ r hw hwsum
+      (fun i => (hretain i).le) hr h c hc
 
 end SchurWeyl.BrickworkDesign

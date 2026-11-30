@@ -36,7 +36,7 @@ private theorem fourSiteFirstLayerCoefficients :
     (twoCopySectorKernel 2 (∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4))
       ![false, true, false, true] ![false, true, false, true]).re = 9 / 136 := by
   simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), mul_one,
+    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), one_mul,
     twoCopySectorKernel_ringPairs (q := 2) (by decide),
     twoCopySectorKernel_haar_two_sites (q := 2) (by decide),
     twoCopySectorKernel_haarMoment (q := 2) (n := 4) (by decide) (by decide)]

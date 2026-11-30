@@ -8,10 +8,16 @@ import BrickworkDesign.CircuitStochastic
 import BrickworkDesign.CopyProcess
 import BrickworkDesign.DesignBound
 import BrickworkDesign.FiniteProcess
+import BrickworkDesign.GateSectors
 import BrickworkDesign.HaarSectors
 import BrickworkDesign.HalfWord
 import BrickworkDesign.InformationRetention
 import BrickworkDesign.MatchingSectors
+import BrickworkDesign.OpenBrickwork
+import BrickworkDesign.OpenCoordinates
+import BrickworkDesign.OpenDesignBound
+import BrickworkDesign.OpenSectors
+import BrickworkDesign.OpenSpin
 import BrickworkDesign.OptimalError
 import BrickworkDesign.PartialCopy
 import BrickworkDesign.PartialMixing

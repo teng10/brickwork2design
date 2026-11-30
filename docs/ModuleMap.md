@@ -45,7 +45,7 @@ flowchart TD
 
 Arrows point from prerequisites to consumers. Solid arrows connect implemented components; dashed arrows are planned connections. This diagram groups mathematical responsibilities, not individual imports. The future boxes are proof obligations, not commitments to one new file per box.
 
-**The application now depends on Mathlib and LeanHaar.** The probability and spin modules still import only each other and Mathlib. The application owns the periodic protocol and sector results consumed by `SectorHalfWord`. Lake uses the local LeanHaar checkout at `../..`; extraction requires replacing that path with a pinned LeanHaar release. `SectorCP` uses the inherited Physlib dependency for its Choi-matrix proof. Shared circuit machinery stays upstream, avoiding duplicate Haar measures, moments, or circuit definitions.
+**The application now depends on Mathlib and LeanHaar.** The probability and spin modules still import only each other and Mathlib. The application owns the periodic protocol and sector results consumed by `SectorHalfWord`. Lake requires LeanHaar from a sibling checkout at `../lean-haar`. `SectorCP` uses the inherited Physlib dependency for its Choi-matrix proof. Shared circuit machinery stays upstream, avoiding duplicate Haar measures, moments, or circuit definitions.
 
 ## What the completed theorem says
 
@@ -222,4 +222,4 @@ The paper's full quantum target remains unchanged. The current spin theorem is a
 - To import everything: `import BrickworkDesign`.
 - To inspect API examples and guards: [Probability tests](../test/BrickworkDesignTest/Probability.lean).
 
-The project owns its sources, tests, docs, reviews, and Lake configuration under `applications/brickwork/`. Import paths use `BrickworkDesign.*`; probability and spin theorem names remain under `SchurWeyl.BrickworkDesign`, while the migrated circuit/sector declarations retain `SchurWeyl.Circuits`. Its own build can later move to a separate repository. The original manuscript remains at `/Users/yanting/TexFiles/Brickwork2design/main.tex`; review packets preserve the exact manuscript/source snapshots they assessed.
+Import paths use `BrickworkDesign.*`; probability and spin theorem names live under `SchurWeyl.BrickworkDesign`, and the circuit and sector declarations under `SchurWeyl.Circuits`. The manuscript is `main.tex` in the Brickwork2design TeX project; review packets preserve the exact manuscript and source snapshots they assessed.

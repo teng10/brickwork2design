@@ -111,12 +111,23 @@ private theorem sectorProjection_brickwork {q : ℕ} (hq : 2 ≤ q) (m depth : �
       brickworkMoment q 2 m (depth + 1) * sectorProjection q =
         brickworkMoment q 2 m (depth + 1) := by
   constructor
-  · rw [brickworkMoment_succ, ← mul_assoc, (sectorProjection_matching hq m depth).1]
   · induction depth with
     | zero =>
-      simpa only [brickworkMoment_succ, brickworkMoment_zero, mul_one] using
-        (sectorProjection_matching hq m 0).2
-    | succ depth ih => rw [brickworkMoment_succ, mul_assoc, ih]
+      simpa only [brickworkMoment_succ, brickworkMoment_zero, one_mul] using
+        (sectorProjection_matching hq m 0).1
+    | succ depth ih => rw [brickworkMoment_succ (depth := depth + 1), ← mul_assoc, ih]
+  · rw [brickworkMoment_succ, mul_assoc, (sectorProjection_matching hq m depth).2]
+
+private theorem sectorProjection_brickwork_adjoint {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
+    sectorProjection q * (brickworkMoment q 2 m (depth + 1)).adjoint =
+      (brickworkMoment q 2 m (depth + 1)).adjoint := by
+  have hadj : (brickworkMoment q 2 m (depth + 1)).adjoint =
+      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding) *
+        (brickworkMoment q 2 m depth).adjoint := by
+    rw [brickworkMoment_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
+      circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m depth))]
+    rfl
+  rw [hadj, ← mul_assoc, (sectorProjection_matching hq m depth).1]
 
 private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
     sectorProjection q * (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) = (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) ∧
@@ -278,28 +289,45 @@ private theorem sectorKernel_mul_of_compressed {n : ℕ} (q : ℕ)
       (fun a => (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re)
       S T hleft a b
 
-/-- Appending one matching acts by ordinary multiplication of its sector matrix.
-The new layer is the left factor, consistently with chronological circuit order. -/
+/-- Appending one later matching multiplies its sector matrix on the right,
+consistently with the Heisenberg circuit order. -/
 theorem brickworkMoment_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
     twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) =
+      twoCopySectorKernel q (brickworkMoment q 2 m depth) *
+        twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding)) := by
+  rw [brickworkMoment_succ]
+  exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_matching hq m depth).1
+
+/-- The chronological sector evolution: the adjoint of the Heisenberg moment
+applies a newly appended matching last, so its sector matrix is the left factor. -/
+theorem brickworkMoment_adjoint_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
+    twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)).adjoint =
       twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding)) *
-        twoCopySectorKernel q (brickworkMoment q 2 m depth) := by
+        twoCopySectorKernel q (brickworkMoment q 2 m depth).adjoint := by
+  have hadj : (brickworkMoment q 2 m (depth + 1)).adjoint =
+      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding) *
+        (brickworkMoment q 2 m depth).adjoint := by
+    rw [brickworkMoment_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
+      circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m depth))]
+    rfl
+  rw [hadj]
   cases depth with
-  | zero => simp only [brickworkMoment_succ, brickworkMoment_zero,
+  | zero => simp only [brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
       twoCopySectorKernel_one hq, mul_one]
   | succ depth =>
-    rw [brickworkMoment_succ]
-    exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork hq m depth).1
+    exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_adjoint hq m depth)
 
 /-- The exact quantum half-word factorization becomes an ordinary product of
-sector coefficient matrices. Combined with `twoCopySectorKernel_adjoint`, this
-identifies the complex weighted-conjugate product. `CircuitStochastic` proves
-that physical circuit coefficients are real and removes the conjugation. -/
+sector coefficient matrices. The right factor is the chronological half-word
+`(brickworkMoment q 2 m (h+1)).adjoint`, the Heisenberg moment of the last `h+1`
+layers. Combined with `twoCopySectorKernel_adjoint`, this identifies the complex
+weighted-conjugate product. `CircuitStochastic` proves that physical circuit
+coefficients are real and removes the conjugation. -/
 theorem brickworkMoment_sectorKernel_halfWord {q : ℕ} (hq : 2 ≤ q) (m h : ℕ) :
     twoCopySectorKernel q (brickworkMoment q 2 m (2 * h + 1)) =
-      twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).adjoint *
-        twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)) := by
-  rw [← brickworkMoment_adjoint_mul_self]
-  exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork hq m h).1
+      twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)) *
+        twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).adjoint := by
+  rw [← brickworkMoment_mul_adjoint_self]
+  exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_adjoint hq m h)
 
 end SchurWeyl.Circuits

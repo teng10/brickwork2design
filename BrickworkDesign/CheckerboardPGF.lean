@@ -26,7 +26,7 @@ theorem checkerboard_ancestors_pgf_le
     (hparent : ∀ t x i, i ∈ A t → parent t x i ∈ (A t)ᶜ)
     (m : ℕ) (hcard : (A 0)ᶜ.card = m) (r : ℝ)
     (hw : ∀ i x, 0 ≤ w i x) (hwsum : ∀ i, ∑ x, w i x = 1)
-    (hretain : ∀ i, ∑ x, w i x * (if retain i x then 1 else 0) = r)
+    (hretain : ∀ i, ∑ x, w i x * (if retain i x then 1 else 0) ≤ r)
     (hr : 0 ≤ r) (h : ℕ) (c : ℝ) (hc : 0 ≤ c) :
     (∑ g : Fin (h + 1) → ∀ i, Ω i, (∏ t, ∏ i, w i (g t i)) *
       (1 + c) ^ ((List.ofFn fun t : Fin (h + 1) =>

@@ -28,7 +28,7 @@ private theorem swap_actOn {d : ℕ} (X : Module.End ℂ (TensV d 2))
     (U : Matrix.unitaryGroup (Fin d) ℂ) :
     𝔽 d * actOn X U = actOn (𝔽 d * X) U := by
   have hc := permAction_diagAction_comm (d := d) (Equiv.swap (0 : Fin 2) 1)
-    (Matrix.toLin' (U : Matrix (Fin d) (Fin d) ℂ))
+    (Matrix.toLin' (star (U : Matrix (Fin d) (Fin d) ℂ)))
   change 𝔽 d * diagAction d 2 _ = diagAction d 2 _ * 𝔽 d at hc
   change 𝔽 d * (_ * (X * _)) = _ * ((𝔽 d * X) * _)
   rw [← mul_assoc, hc, mul_assoc, mul_assoc]
@@ -65,7 +65,7 @@ private theorem circuitMoment_one {s n length : ℕ} (q : ℕ)
     rw [vecActOn_endVec]
     congr 1
     change _ ∘ₗ LinearMap.id ∘ₗ _ = _
-    rw [LinearMap.id_comp, diagAction_unitary_right]
+    rw [LinearMap.id_comp, diagAction_unitary_left]
     rfl
   simp only [hu]
   simp

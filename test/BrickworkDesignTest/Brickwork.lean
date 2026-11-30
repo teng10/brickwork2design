@@ -39,12 +39,12 @@ theorem emptyBrickwork (q m : ℕ) : brickworkMoment q 0 m 0 = 1 := by simp
 
 -- Both half-word parities use literal matching depth: two layers give three, three give five.
 theorem brickworkHalfWordDepths (q k m : ℕ) :
-    (brickworkMoment q k m 2).adjoint * brickworkMoment q k m 2 =
+    brickworkMoment q k m 2 * (brickworkMoment q k m 2).adjoint =
         brickworkMoment q k m 3 ∧
-      (brickworkMoment q k m 3).adjoint * brickworkMoment q k m 3 =
+      brickworkMoment q k m 3 * (brickworkMoment q k m 3).adjoint =
         brickworkMoment q k m 5 :=
-  ⟨brickworkMoment_adjoint_mul_self q k m 1,
-    brickworkMoment_adjoint_mul_self q k m 2⟩
+  ⟨brickworkMoment_mul_adjoint_self q k m 1,
+    brickworkMoment_mul_adjoint_self q k m 2⟩
 
 end BrickworkDesignTest.Brickwork
 
@@ -54,8 +54,8 @@ end BrickworkDesignTest.Brickwork
 /-- info: 'SchurWeyl.Circuits.brickworkChannel_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.Circuits.brickworkChannel_entry
 
-/-- info: 'SchurWeyl.Circuits.brickworkMoment_adjoint_mul_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.brickworkMoment_adjoint_mul_self
+/-- info: 'SchurWeyl.Circuits.brickworkMoment_mul_adjoint_self' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.brickworkMoment_mul_adjoint_self
 
 /-- info: 'SchurWeyl.Circuits.brickworkMoment_sub_haarMoment' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.brickworkMoment_sub_haarMoment

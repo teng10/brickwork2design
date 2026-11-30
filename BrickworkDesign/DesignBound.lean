@@ -22,6 +22,9 @@ open SchurWeyl.Circuits
 namespace SchurWeyl.BrickworkDesign
 
 /-- The physical half-word χ² estimate implies the manuscript's main CP bound.
+The half-word is chronological: `(brickworkMoment q 2 m (L + 1)).adjoint` is the
+Heisenberg moment of the last `L + 1` layers, whose sector columns evolve an
+input sector forward in physical time.
 The rate and constant are exactly `r = 2*q/(q^2+1)` and
 `c = (q+1)^2/(q-1)^2`. The sole remaining application premise is the displayed
 mixing estimate; the weaker exponent `n = 2*m` follows from the natural `m`
@@ -30,7 +33,7 @@ theorem brickworkMoment_cp_bound_of_halfWord_mixing {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ)
     (hχ : ∀ a : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (L + 1)) x a).re)
+        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (L + 1)).adjoint x a).re)
         (fun x => (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) x a).re) ≤
           (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
             (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1) :

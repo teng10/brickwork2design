@@ -114,7 +114,7 @@ private theorem spin_sampler_chiSquared_le {J : Type*} [Fintype J] [DecidableEq 
     (fun z => bipartiteSpinWeight q σ z / ∑ a, bipartiteSpinWeight q σ a)
     x (2 * q / (q ^ 2 + 1)) (((q + 1) / (q - 1)) ^ 2)
     (fun _ a => copyChoiceWeight_nonneg (spin_rate_nonneg hq) (spin_rate_le_one q) a)
-    (fun _ => sum_copyChoiceWeight _) (fun _ => sum_copyChoiceWeight_retained _)
+    (fun _ => sum_copyChoiceWeight _) (fun _ => (sum_copyChoiceWeight_retained _).le)
     (spin_rate_nonneg hq) (sq_nonneg _)
     (by intro g n; positivity) (fun _ => hn)
     (fun z => (bipartiteSpinWeight_normalized_pos hq σ z).le)

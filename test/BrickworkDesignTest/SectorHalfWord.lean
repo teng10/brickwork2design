@@ -17,17 +17,18 @@ private theorem sum_bool_vectors {α : Type*} [AddCommMonoid α] {n : ℕ}
   have h := (Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n + 1) => Bool)) f).symm
   simpa [Fintype.sum_prod_type, Fintype.sum_bool, Fin.consEquiv, Matrix.vecCons, add_comm] using h
 
--- The two-layer half-word is not self-adjoint. Reversing its order gives 64/225.
+-- The chronological two-layer half-word is not self-adjoint. Reversing its order gives 64/225.
 set_option maxHeartbeats 2000000 in
 theorem fourSiteHalfWordChiSquared :
     chiSquared
-      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint
         x ![true, true, false, false]).re)
       (fun x => (twoCopySectorKernel 2 ((∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4)))
         x ![true, true, false, false]).re) = 576 / 15625 := by
-  simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 1,
-    brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), mul_one]
+  simp_rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 1,
+    brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 0,
+    brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
+    twoCopySectorKernel_one (q := 2) (by decide), mul_one]
   simp only [chiSquared, Matrix.mul_apply]
   simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
     twoCopySectorKernel_haar_two_sites (q := 2) (by decide),
@@ -40,13 +41,14 @@ theorem fourSiteHalfWordChiSquared :
 set_option maxHeartbeats 2000000 in
 theorem fourSiteOddHalfWordChiSquared :
     chiSquared
-      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint
         x ![true, false, false, false]).re)
       (fun x => (twoCopySectorKernel 2 ((∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4)))
         x ![true, false, false, false]).re) = 0 := by
-  simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 1,
-    brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), mul_one]
+  simp_rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 1,
+    brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 0,
+    brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
+    twoCopySectorKernel_one (q := 2) (by decide), mul_one]
   simp only [chiSquared, Matrix.mul_apply]
   simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
     twoCopySectorKernel_haar_two_sites (q := 2) (by decide),
@@ -76,8 +78,9 @@ theorem twoSiteExactEntrywise (a b : Fin 2 → Bool) :
   have hc : c = ![c 0, c 1] := by ext i; fin_cases i <;> rfl
   rw [hc]
   cases c 0 <;> cases c 1 <;>
-    simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 1 0,
-      brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), mul_one,
+    simp_rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 1 0,
+      brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
+      twoCopySectorKernel_one (q := 2) (by decide), mul_one,
       twoCopySectorKernel_ringPairs (q := 2) (by decide),
       twoCopySectorKernel_haar_two_sites (q := 2) (by decide)] <;>
     norm_num [chiSquared, sum_bool_vectors, Fin.prod_univ_succ,

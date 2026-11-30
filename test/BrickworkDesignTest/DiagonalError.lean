@@ -18,18 +18,19 @@ private theorem sum_bool_vectors {α : Type*} [AddCommMonoid α] {n : ℕ}
   have h := (Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n + 1) => Bool)) f).symm
   simpa [Fintype.sum_prod_type, Fintype.sum_bool, Fin.consEquiv, Matrix.vecCons, add_comm] using h
 
--- A nonzero witness after two actual matching layers. Unlike the three-layer
--- circuit, this half-word is not self-adjoint.
+-- A nonzero witness after two actual matching layers, in physical order. Unlike
+-- the three-layer circuit, this chronological half-word is not self-adjoint.
 set_option maxHeartbeats 2000000 in
 theorem fourSiteHalfWordChiSquaredWitness :
     chiSquared
-      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint
         x ![false, true, false, true]).re)
       (fun x => (twoCopySectorKernel 2 (∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4))
         x ![false, true, false, true]).re) = 64 / 225 := by
-  simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 1,
-    brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), mul_one]
+  simp_rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 1,
+    brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 0,
+    brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
+    twoCopySectorKernel_one (q := 2) (by decide), mul_one]
   simp only [chiSquared, Matrix.mul_apply]
   simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
     twoCopySectorKernel_haar_two_sites (q := 2) (by decide),

@@ -32,7 +32,7 @@ theorem chiSquared_partialCopyProcess_le
     (v : (Fin (h + 1) → ∀ i, Ω i) → (Fin (h + 1) → I → Bool) → ℝ)
     (π : (I → Bool) → ℝ) (x : I → Bool) (r c : ℝ)
     (hw : ∀ i a, 0 ≤ w i a) (hwsum : ∀ i, ∑ a, w i a = 1)
-    (hretain : ∀ i, ∑ a, w i a * (if retain i a then 1 else 0) = r)
+    (hretain : ∀ i, ∑ a, w i a * (if retain i a then 1 else 0) ≤ r)
     (hr : 0 ≤ r) (hc : 0 ≤ c)
     (hv : ∀ g n, 0 ≤ v g n) (hvsum : ∀ g, ∑ n, v g n = 1)
     (hπ : ∀ z, 0 ≤ π z) (hπsum : ∑ z, π z = 1)

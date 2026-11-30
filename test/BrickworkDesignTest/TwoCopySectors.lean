@@ -56,11 +56,11 @@ theorem qubitBrickworkFullInput (X : Module.End ℂ (TensV (2 ^ (2 * 2)) 2)) :
 -- Consecutive half-word lengths exercise both possible endpoint matchings.
 theorem qubitBrickworkSectorHalfWords :
     twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) =
-        twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint *
-          twoCopySectorKernel 2 (brickworkMoment 2 2 2 2) ∧
+        twoCopySectorKernel 2 (brickworkMoment 2 2 2 2) *
+          twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint ∧
       twoCopySectorKernel 2 (brickworkMoment 2 2 2 5) =
-        twoCopySectorKernel 2 (brickworkMoment 2 2 2 3).adjoint *
-          twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) :=
+        twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) *
+          twoCopySectorKernel 2 (brickworkMoment 2 2 2 3).adjoint :=
   ⟨brickworkMoment_sectorKernel_halfWord (by decide) 2 1,
     brickworkMoment_sectorKernel_halfWord (by decide) 2 2⟩
 
@@ -134,13 +134,29 @@ private theorem sum_bool_vectors {n : ℕ} (f : (Fin (n + 1) → Bool) → ℂ) 
   have h := (Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n + 1) => Bool)) f).symm
   simpa [Fintype.sum_prod_type, Fintype.sum_bool, Fin.consEquiv, Matrix.vecCons, add_comm] using h
 
--- The odd layer acts first. Reversing these layers would instead give 9/200.
+-- In physical time the odd layer acts first: the chronological half-word, the
+-- adjoint of the Heisenberg moment, gives 369/5000. The Heisenberg moment itself
+-- composes the layers in the other order and gives 9/200.
 theorem qubitTwoLayerSectorCoefficient :
-    twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+    twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint
       ![true, false, false, true] (fun _ => false) = (369 / 5000 : ℂ) := by
+  rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 1]
+  rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 0, brickworkMoment_zero,
+    ContinuousLinearMap.adjoint_one, twoCopySectorKernel_one (by decide), mul_one,
+    Matrix.mul_apply]
+  simp_rw [sum_bool_vectors]
+  simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
+    twoCopySectorKernel_haar_two_sites (q := 2) (by decide)]
+  norm_num [Fin.prod_univ_two,
+    ringPairs, finProdFinEquiv, finRotate_apply, Fin.add_def,
+    Matrix.cons_val_two, Matrix.cons_val_three]
+
+theorem qubitTwoLayerHeisenbergCoefficient :
+    twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+      ![true, false, false, true] (fun _ => false) = (9 / 200 : ℂ) := by
   rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 1]
   rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0, brickworkMoment_zero,
-    twoCopySectorKernel_one (by decide), mul_one, Matrix.mul_apply]
+    twoCopySectorKernel_one (by decide), one_mul, Matrix.mul_apply]
   simp_rw [sum_bool_vectors]
   simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
     twoCopySectorKernel_haar_two_sites (q := 2) (by decide)]
@@ -211,3 +227,6 @@ end BrickworkDesignTest.TwoCopySectors
 
 /-- info: 'SchurWeyl.Circuits.twoCopySectorKernel_detailedBalance_of_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.twoCopySectorKernel_detailedBalance_of_disjoint
+
+/-- info: 'SchurWeyl.Circuits.brickworkMoment_adjoint_sectorKernel_succ' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.brickworkMoment_adjoint_sectorKernel_succ

@@ -32,13 +32,14 @@ namespace SchurWeyl.Circuits
 private theorem matrix_actOn_posSemidef {d k : ℕ}
     (X : Module.End ℂ (TensV d k)) (hX : (toEndMatrix d k X).PosSemidef)
     (U : Matrix.unitaryGroup (Fin d) ℂ) : (toEndMatrix d k (actOn X U)).PosSemidef := by
-  let A : Matrix (Fin k → Fin d) (Fin k → Fin d) ℂ := toEndMatrix d k (diagAction d k (Matrix.toLin' (U : Matrix (Fin d) (Fin d) ℂ)))
+  let A : Matrix (Fin k → Fin d) (Fin k → Fin d) ℂ :=
+    toEndMatrix d k (diagAction d k (Matrix.toLin' (star (U : Matrix (Fin d) (Fin d) ℂ))))
   have hstar : toEndMatrix d k (diagAction d k
-      (Matrix.toLin' (star (U : Matrix (Fin d) (Fin d) ℂ)))) = Aᴴ := by
+      (Matrix.toLin' (U : Matrix (Fin d) (Fin d) ℂ))) = Aᴴ := by
     ext I J
     simp only [A, Matrix.conjTranspose_apply, toEndMatrix_diagAction,
       LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin', Matrix.star_apply,
-      star_prod]
+      star_prod, star_star]
   rw [actOn, toEndMatrix_comp, toEndMatrix_comp, hstar]
   simpa only [Matrix.mul_assoc] using hX.mul_mul_conjTranspose_same A
 

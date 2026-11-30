@@ -18,7 +18,9 @@ containing a site.
 
 `brickworkSchedule` retains every gate occurrence at the requested literal depth.
 Its `brickworkMoment` uses independent Haar samples, including repeated supports.
-The empty register and zero-depth circuit are allowed.
+Moments follow LeanHaar's Heisenberg convention `O ↦ U† O U`, so the first
+physical layer is the leftmost factor. The empty register and zero-depth circuit
+are allowed.
 -/
 
 namespace SchurWeyl.Circuits
@@ -73,28 +75,29 @@ theorem integral_vecActOn_brickwork (q k m depth : ℕ) :
 @[simp] theorem brickworkMoment_zero (q k m : ℕ) : brickworkMoment q k m 0 = 1 := by
   simp [brickworkMoment, circuitMoment]
 
-private theorem reverse_prod_ofFn_mul {M : Type*} [Monoid M] {m n : ℕ}
+private theorem prod_ofFn_mul {M : Type*} [Monoid M] {m n : ℕ}
     (f : Fin (m * n) → M) :
-    (List.ofFn f).reverse.prod =
+    (List.ofFn f).prod =
       (List.ofFn (fun i : Fin m =>
-        (List.ofFn (fun j : Fin n => f (finProdFinEquiv (i, j)))).reverse.prod)).reverse.prod := by
+        (List.ofFn (fun j : Fin n => f (finProdFinEquiv (i, j)))).prod)).prod := by
   rw [List.ofFn_mul]
-  simp only [List.reverse_flatten, List.prod_flatten, List.map_reverse, List.map_ofFn]
-  congr 3
+  simp only [List.prod_flatten, List.map_ofFn]
+  congr 2
   funext i
   dsimp only [Function.comp_apply]
-  congr 3
+  congr 2
   funext j
   congr 1
   apply Fin.ext
   simp [finProdFinEquiv, Nat.add_comm, Nat.mul_comm]
 
-/-- Evaluate the circuit by composing its successive matching-layer moments. -/
+/-- Evaluate the circuit by composing its successive matching-layer moments. In the
+Heisenberg picture the first physical layer is the leftmost factor. -/
 theorem brickworkMoment_layers (q k m depth : ℕ) :
     brickworkMoment q k m depth =
-      (List.ofFn (fun t : Fin depth => circuitMoment q k matching(m, t.val))).reverse.prod := by
+      (List.ofFn (fun t : Fin depth => circuitMoment q k matching(m, t.val))).prod := by
   unfold brickworkMoment circuitMoment
-  rw [reverse_prod_ofFn_mul]
+  rw [prod_ofFn_mul]
   simp only [brickworkSchedule, Equiv.symm_apply_apply]
 
 /-- The moment of any matching layer is the covering-layer Weingarten expansion. -/
@@ -106,19 +109,20 @@ theorem circuitMoment_ringPairs {k : ℕ} (q m t : ℕ) (hk : k ≤ q ^ 2) :
             (endVec (sitePerm q (fun i => π ((ringPairs m t).symm i).1))) :=
   circuitMoment_eq_weingarten_sum q hk (ringPairs m t)
 
-/-- A depth-two circuit is the shifted matching after the unshifted matching. -/
+/-- A depth-two circuit: the unshifted matching acts first, so its Heisenberg
+moment is the left factor. -/
 theorem brickworkMoment_two (q k m : ℕ) :
-    brickworkMoment q k m 2 = circuitMoment q k matching(m, 1) * circuitMoment q k matching(m, 0) := by
+    brickworkMoment q k m 2 = circuitMoment q k matching(m, 0) * circuitMoment q k matching(m, 1) := by
   rw [brickworkMoment_layers]
   simp [List.ofFn_succ]
 
-/-- Adding one matching layer composes its moment on the left. -/
+/-- Adding one later matching layer composes its Heisenberg moment on the right. -/
 theorem brickworkMoment_succ (q k m depth : ℕ) :
     brickworkMoment q k m (depth + 1) =
-      circuitMoment q k matching(m, depth) * brickworkMoment q k m depth := by
+      brickworkMoment q k m depth * circuitMoment q k matching(m, depth) := by
   rw [brickworkMoment_layers, List.ofFn_succ', brickworkMoment_layers]
-  simp only [List.concat_eq_append, List.reverse_append, List.reverse_singleton,
-    List.prod_append, List.prod_singleton, Fin.val_last, Fin.val_castSucc]
+  simp only [List.concat_eq_append, List.prod_append, List.prod_singleton, Fin.val_last,
+    Fin.val_castSucc]
 
 /-- The odd-depth word is the manuscript's `(odd * even)^h * odd`. -/
 theorem brickworkMoment_odd (q k m h : ℕ) :
@@ -132,41 +136,42 @@ theorem brickworkMoment_odd (q k m h : ℕ) :
     have hodd : ringPairs m (2 * h + 1 + 1) = ringPairs m 0 := by
       simp [ringPairs, Nat.add_mod]
     rw [hdepth, brickworkMoment_succ, brickworkMoment_succ, hodd,
-      ringPairs_two_mul_add_one, ih, pow_succ']
+      ringPairs_two_mul_add_one, ih, pow_succ]
     simp only [mul_assoc]
 
-private theorem reverse_prod_ofFn_add {M : Type*} [Monoid M]
+private theorem prod_ofFn_add {M : Type*} [Monoid M]
     (f : ℕ → M) (a b : ℕ) :
-    (List.ofFn (fun i : Fin (a + b) => f i.val)).reverse.prod =
-      (List.ofFn (fun i : Fin b => f (a + i.val))).reverse.prod *
-        (List.ofFn (fun i : Fin a => f i.val)).reverse.prod := by
-  simp only [List.ofFn_add, List.reverse_append, List.prod_append]
+    (List.ofFn (fun i : Fin (a + b) => f i.val)).prod =
+      (List.ofFn (fun i : Fin a => f i.val)).prod *
+        (List.ofFn (fun i : Fin b => f (a + i.val))).prod := by
+  simp only [List.ofFn_add, List.prod_append]
   rfl
 
-private theorem matching_reverse_prod_adjoint (q k m : ℕ) {length : ℕ}
+private theorem matching_prod_adjoint (q k m : ℕ) {length : ℕ}
     (layers : Fin length → ℕ) :
-    ((List.ofFn (fun i => circuitMoment q k matching(m, layers i))).reverse.prod).adjoint =
-      (List.ofFn (fun i => circuitMoment q k matching(m, layers i.rev))).reverse.prod := by
+    ((List.ofFn (fun i => circuitMoment q k matching(m, layers i))).prod).adjoint =
+      (List.ofFn (fun i => circuitMoment q k matching(m, layers i.rev))).prod := by
   induction length with
   | zero => exact ContinuousLinearMap.adjoint_one
   | succ length ih =>
-    rw [List.ofFn_succ, List.reverse_cons, List.prod_append, List.prod_singleton,
-      ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
-      List.ofFn_succ', List.concat_eq_append, List.reverse_append,
-      List.reverse_singleton, List.prod_append, List.prod_singleton]
+    rw [List.ofFn_succ, List.prod_cons, ContinuousLinearMap.mul_def,
+      ContinuousLinearMap.adjoint_comp, List.ofFn_succ', List.concat_eq_append,
+      List.prod_append, List.prod_singleton]
     simp only [Fin.rev_last, Fin.rev_castSucc]
     rw [ih, circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m (layers 0)))]
     rfl
 
-/-- The first `h+1` layers form an exact half-word for depth `2*h+1`. -/
-theorem brickworkMoment_adjoint_mul_self (q k m h : ℕ) :
-    (brickworkMoment q k m (h + 1)).adjoint * brickworkMoment q k m (h + 1) =
+/-- The first `h+1` layers form an exact half-word for depth `2*h+1`: the
+palindrome is the half-word's Heisenberg moment followed by its adjoint. The
+adjoint is the Heisenberg moment of the last `h+1` layers. -/
+theorem brickworkMoment_mul_adjoint_self (q k m h : ℕ) :
+    brickworkMoment q k m (h + 1) * (brickworkMoment q k m (h + 1)).adjoint =
       brickworkMoment q k m (2 * h + 1) := by
   have hreverse :
-      (List.ofFn (fun i : Fin h => circuitMoment q k matching(m, h + 1 + i.val))).reverse.prod =
+      (List.ofFn (fun i : Fin h => circuitMoment q k matching(m, h + 1 + i.val))).prod =
         (brickworkMoment q k m h).adjoint := by
-    rw [brickworkMoment_layers, matching_reverse_prod_adjoint]
-    apply congrArg (fun f : Fin h → _ => (List.ofFn f).reverse.prod)
+    rw [brickworkMoment_layers, matching_prod_adjoint]
+    apply congrArg (fun f : Fin h → _ => (List.ofFn f).prod)
     funext i
     have hpar : (h + 1 + i.val) % 2 = i.rev.val % 2 := by
       have hi := i.isLt
@@ -176,39 +181,39 @@ theorem brickworkMoment_adjoint_mul_self (q k m h : ℕ) :
       simp only [ringPairs, hpar]
     rw [he]
   have hlong : brickworkMoment q k m (2 * h + 1) =
-      (brickworkMoment q k m h).adjoint * brickworkMoment q k m (h + 1) := by
+      brickworkMoment q k m (h + 1) * (brickworkMoment q k m h).adjoint := by
     rw [brickworkMoment_layers]
     rw [show 2 * h + 1 = (h + 1) + h by omega,
-      reverse_prod_ofFn_add (fun t => circuitMoment q k matching(m, t)) (h + 1) h,
+      prod_ofFn_add (fun t => circuitMoment q k matching(m, t)) (h + 1) h,
       hreverse, ← brickworkMoment_layers]
   rw [hlong]
   have hadj : (brickworkMoment q k m (h + 1)).adjoint =
-      (brickworkMoment q k m h).adjoint * circuitMoment q k matching(m, h) := by
+      circuitMoment q k matching(m, h) * (brickworkMoment q k m h).adjoint := by
     rw [brickworkMoment_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
       circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m h))]
     rfl
-  rw [hadj, brickworkMoment_succ, ← mul_assoc, mul_assoc (brickworkMoment q k m h).adjoint,
+  rw [hadj, brickworkMoment_succ, mul_assoc, ← mul_assoc (circuitMoment q k matching(m, h)),
     circuitMoment_mul_self_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m h)), mul_assoc]
 
 /-- The centered half-word square gives Hilbert--Schmidt positivity, not a CP assertion. -/
 theorem brickworkMoment_sub_haarMoment (q k m h : ℕ) :
     let H := ∫ U, vecActOn (k := k) U ∂haarProb (q ^ (2 * m))
     brickworkMoment q k m (2 * h + 1) - H =
-      (brickworkMoment q k m (h + 1) - H).adjoint *
-        (brickworkMoment q k m (h + 1) - H) := by
+      (brickworkMoment q k m (h + 1) - H) *
+        (brickworkMoment q k m (h + 1) - H).adjoint := by
   let H := ∫ U, vecActOn (k := k) U ∂haarProb (q ^ (2 * m))
   have hadj : H.adjoint = H :=
     integral_vecActOn_comp_adjoint (ContinuousMonoidHom.id _)
-  have hid : H * H = H := vecActOn.integral_mul_self_eq (haarProb (q ^ (2 * m)))
-  have hright : (brickworkMoment q k m (h + 1)).adjoint * H = H := by
-    change (circuitMoment q k (brickworkSchedule m (h + 1))).adjoint * _ = _
-    rw [circuitMoment_adjoint, circuitMoment_mul_integral_vecActOn]
-  have hleft : H * brickworkMoment q k m (h + 1) = H :=
-    integral_vecActOn_mul_circuitMoment q k _
+  have hid : H * H = H := integral_vecActOn_comp_mul_self (ContinuousMonoidHom.id _)
+  have hright : brickworkMoment q k m (h + 1) * H = H :=
+    circuitMoment_mul_integral_vecActOn q k _
+  have hleft : H * (brickworkMoment q k m (h + 1)).adjoint = H := by
+    change _ * (circuitMoment q k (brickworkSchedule m (h + 1))).adjoint = _
+    rw [circuitMoment_adjoint, integral_vecActOn_mul_circuitMoment]
   change brickworkMoment q k m (2 * h + 1) - H = _
   symm
   rw [map_sub, hadj, sub_mul, mul_sub, mul_sub,
-    brickworkMoment_adjoint_mul_self, hright, hleft, hid, sub_self, sub_zero]
+    brickworkMoment_mul_adjoint_self, hright, hleft, hid, sub_self, sub_zero]
 
 end
 
