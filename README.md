@@ -75,7 +75,7 @@ To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
 | `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
 | `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
 | `Parity/` (cumulative parities) | `OpenCoordinates` |
-| `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `PartialCopy`, `Ancestors`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |
+| `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `PartialCopy`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |
 | `Spin/` (spin model) | `SpinUpdate`, `SpinWeight`, `SpinStationary`, `SpinSampling`, `SpinMixing`, `OpenSpin` |
 
 Tests in `test/BrickworkDesignTest` check numeric anchors computed from the

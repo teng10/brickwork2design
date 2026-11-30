@@ -1,6 +1,6 @@
 # Module map
 
-The library has 35 modules in five folders of `BrickworkDesign/`, one folder
+The library has 34 modules in five folders of `BrickworkDesign/`, one folder
 per group below. Folders depend on each other in one direction: `Circuit/` and
 `Probability/` are the foundations, `Spin/` uses `Probability/`, `Parity/` uses
 `Circuit/` and `Spin/`, and `Error/` uses the other four. The open-chain theorem is
@@ -55,8 +55,8 @@ refer to the manuscript `main.tex`.
 
 ## Import graph
 
-An arrow `A --> B` means that `B` imports `A`. The graph lists all 45 imports
-between the 35 modules; update it from the `import` lines when they change.
+An arrow `A --> B` means that `B` imports `A`. The graph lists all 44 imports
+between the 34 modules; update it from the `import` lines when they change.
 
 ```mermaid
 flowchart TD
@@ -92,7 +92,6 @@ flowchart TD
     BooleanMarginal
     Thinning
     PartialCopy
-    Ancestors
     Checkerboard
     CheckerboardPGF
     PartialMixing
@@ -141,9 +140,8 @@ flowchart TD
   RandomMap --> PartialMixing
   PartialCopy --> PartialMixing
   CheckerboardPGF --> PartialMixing
-  Thinning --> Ancestors
-  Ancestors --> Checkerboard
   Checkerboard --> CheckerboardPGF
+  Thinning --> CheckerboardPGF
   FiniteProcess --> SpinMixing
   SpinSampling --> SpinMixing
   PartialMixing --> SpinMixing
@@ -159,7 +157,7 @@ LeanHaar enters through `Brickwork` (`LeanHaar.Circuits.Layer`), `TwoCopySectors
 The probability and spin modules import no circuit module, and `OpenCoordinates`
 is the only module that imports both. No module imports `OpenDesignBound`,
 `DesignBound`, `SpinMixing` or `MatchingSectors`; the root file
-`BrickworkDesign.lean` imports all 35.
+`BrickworkDesign.lean` imports all 34.
 
 ## What each module proves
 
@@ -207,9 +205,8 @@ is the only module that imports both. No module imports `OpenDesignBound`,
 | [Thinning](../BrickworkDesign/Probability/Thinning.lean) | Generating functions for independent retention, followed by any parent map. | `independent_retention_pgf_prod`, `independent_parent_pgf_le`, `bernoulli_parent_pgf_le`, `pgf_iterate_le` |
 | [FiniteProcess](../BrickworkDesign/Probability/FiniteProcess.lean) | Independent finite random maps compose to the matrix product of their kernels and preserve a common stationary law. | `finite_random_maps_kernel`, `finite_graph_noise_kernel`, `finite_random_maps_stationary`, `finite_graph_noise_stationary` |
 | [PartialCopy](../BrickworkDesign/Probability/PartialCopy.lean) | The sampled partial copy/refresh layer: active coordinates copy their parent or take a fresh bit. Its output depends on the input only through the surviving ancestors. | `partialCopyStep`, `partialCopy_fold_eqOn` |
-| [Ancestors](../BrickworkDesign/Probability/Ancestors.lean) | Generating-function bound for sampled ancestor graphs, with site retention probabilities at most `r`. | `ancestorStep`, `ancestors`, `ancestors_pgf_le` |
-| [Checkerboard](../BrickworkDesign/Probability/Checkerboard.lean) | After the first reverse layer of an alternating schedule, exactly the untouched half survives and every later round is fully active. | `layerAncestors`, `layerAncestors_univ_card`, `checkerboard_ancestors_eq` |
-| [CheckerboardPGF](../BrickworkDesign/Probability/CheckerboardPGF.lean) | Lemma 9 for the checkerboard graph: `E[(1+c)^\|S\|] ≤ (1 + c r^h)^m`, where `m` is the size of the untouched half. | `checkerboard_ancestors_pgf_le` |
+| [Checkerboard](../BrickworkDesign/Probability/Checkerboard.lean) | Reverse ancestry through one partial layer, which builds the ancestor set `A_G` one layer at a time. The first reverse layer of an alternating schedule leaves exactly the untouched half, and a layer that acts only on active coordinates moves them to the other half. | `layerAncestors`, `layerAncestors_univ`, `layerAncestors_subset_compl` |
+| [CheckerboardPGF](../BrickworkDesign/Probability/CheckerboardPGF.lean) | Lemma 9 for the checkerboard graph. A layer acting on active coordinates, each retained with probability at most `r`, gives a factor `1 + r u` per coordinate in `E[(1+u)^\|S\|]`; iterating over the layers gives `E[(1+c)^\|S\|] ≤ (1 + c r^h)^m`, where `m` is the size of the untouched half. | `layerAncestors_pgf_le`, `checkerboard_ancestors_pgf_le` |
 | [PartialMixing](../BrickworkDesign/Probability/PartialMixing.lean) | χ² bound `(1 + c r^h)^m - 1` for a stationary checkerboard copy/refresh process with `h+1` layers and retention at most `r`. | `chiSquared_partialCopyProcess_le` |
 
 ### Spin model (`Spin/`)
@@ -221,7 +218,7 @@ is the only module that imports both. No module imports `OpenDesignBound`,
 | [SpinStationary](../BrickworkDesign/Spin/SpinStationary.lean) | Checkerboard spin layers: detailed balance, stationarity and column stochasticity. | `spinLayer`, `spinLayer_detailedBalance`, `spinLayer_stationary`, `spinLayer_mem_colStochastic` |
 | [SpinSampling](../BrickworkDesign/Spin/SpinSampling.lean) | Sampling copy choices and fair bits gives exactly the spin layer. | `copyChoiceWeight`, `sampleSpinLayer`, `sampleSpinLayer_law`, `sampleSpinLayer_eq_partialCopyStep` |
 | [SpinMixing](../BrickworkDesign/Spin/SpinMixing.lean) | The `PartialMixing` bound for `h+1` alternating layers `spinLayer`, with exponent `card J`. No module connects it to the circuit. | `spinLayers_chiSquared_le` |
-| [OpenSpin](../BrickworkDesign/Spin/OpenSpin.lean) | The pinned chain `y_0 = 0, y_{2m} = p`: the pinned law `π̂` (`openSpinWeight`), the open layers `Λ̂` (`openSpinLayer`) and their stationarity. Lemmas 6 to 9 applied to this chain give the mixing bound with exponent `m`. A coordinate next to a pinned end retains its ancestry with probability `r/2`, which the `≤ r` hypotheses of `Ancestors` and `PartialMixing` allow. | `pinnedSpins`, `openSpinWeight`, `openSpinLayer`, `openSpinWeight_flip_le`, `openSpinLayer_stationary`, `openSpinLayers_chiSquared_le` |
+| [OpenSpin](../BrickworkDesign/Spin/OpenSpin.lean) | The pinned chain `y_0 = 0, y_{2m} = p`: the pinned law `π̂` (`openSpinWeight`), the open layers `Λ̂` (`openSpinLayer`) and their stationarity. Lemmas 6 to 9 applied to this chain give the mixing bound with exponent `m`. A coordinate next to a pinned end retains its ancestry with probability `r/2`, which the `≤ r` hypotheses of `CheckerboardPGF` and `PartialMixing` allow. | `pinnedSpins`, `openSpinWeight`, `openSpinLayer`, `openSpinWeight_flip_le`, `openSpinLayer_stationary`, `openSpinLayers_chiSquared_le` |
 
 ## Periodic chain
 

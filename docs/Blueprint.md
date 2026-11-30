@@ -39,7 +39,7 @@ Main definitions in this repository:
 | `pinnedSpins`, `pinnedBits` | OpenSpin, OpenCoordinates | cumulative parities `y` and the inverse map `y ↦ a` |
 | `copyRefresh` | SpinUpdate | the Lemma 5 update |
 | `openSpinWeight`, `openSpinLayer` | OpenSpin | `π̂` before normalization; `Λ̂` for one layer |
-| `partialCopyStep`, `layerAncestors`, `ancestors` | PartialCopy, Checkerboard, Ancestors | one layer of the graph `G`; the ancestor set `A_G` |
+| `partialCopyStep`, `layerAncestors` | PartialCopy, Checkerboard | one layer of the graph `G`; the ancestor set `A_G`, one reverse layer at a time |
 | `bipartiteSpinWeight`, `spinLayer` | SpinWeight, SpinStationary | periodic spin ring, not linked to the circuit |
 
 ## Dependency chain

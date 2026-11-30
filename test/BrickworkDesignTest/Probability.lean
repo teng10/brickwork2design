@@ -12,8 +12,9 @@ open SchurWeyl.BrickworkDesign
 namespace BrickworkDesignTest.Probability
 
 -- A retained pair of lineages with the same parent coalesces to one ancestor.
-theorem retained_pair_coalesces : ancestorStep (ι := Fin 2) (Ω := fun _ => Unit)
-    (fun _ _ => true) (fun _ _ => 0) (fun _ => ()) Finset.univ = {0} := by decide
+theorem retained_pair_coalesces : layerAncestors (I := Fin 2) (Ω := fun _ => Unit)
+    Finset.univ (fun _ _ => true) (fun _ _ => 0) (fun _ => ()) Finset.univ = {0} := by
+  decide
 
 -- An empty sampled sequence gives the identity kernel, not the all-ones function.
 theorem empty_kernel_product (w : ℕ → Unit → ℝ) (F : ℕ → Unit → Bool → Bool) (y x : Bool) :
@@ -54,9 +55,6 @@ theorem single_cell (x y : Bool × Unit → Bool) (hfixed : y (false, ()) = x (f
 
 end BrickworkDesignTest.Probability
 
-/-- info: 'SchurWeyl.BrickworkDesign.ancestors_pgf_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.ancestors_pgf_le
-
 /-- info: 'SchurWeyl.BrickworkDesign.chiSquared_dataProcessing' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.chiSquared_dataProcessing
 
@@ -68,9 +66,6 @@ end BrickworkDesignTest.Probability
 
 /-- info: 'SchurWeyl.BrickworkDesign.spinLayer_stationary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.spinLayer_stationary
-
-/-- info: 'SchurWeyl.BrickworkDesign.checkerboard_ancestors_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.checkerboard_ancestors_eq
 
 /-- info: 'SchurWeyl.BrickworkDesign.checkerboard_ancestors_pgf_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.checkerboard_ancestors_pgf_le

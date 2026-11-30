@@ -18,6 +18,18 @@ namespace SchurWeyl.BrickworkDesign
 
 open scoped BigOperators
 
+/-- Independent local sampling gives normalized weights on complete graphs. -/
+theorem ancestor_sample_weights_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {Ω : ι → Type*} [∀ i, Fintype (Ω i)]
+    (w : ∀ i, Ω i → ℝ) (hw_sum : ∀ i, ∑ x, w i x = 1) (h : ℕ) :
+    (∑ x : Fin h → ∀ i, Ω i, ∏ t, ∏ i, w i (x t i)) = 1 := by
+  classical
+  have hlocal : (∑ z : ∀ i, Ω i, ∏ i, w i (z i)) = 1 := by
+    rw [← Fintype.prod_sum w]
+    simp [hw_sum]
+  rw [← Fintype.prod_sum (fun (_ : Fin h) (z : ∀ i, Ω i) => ∏ i, w i (z i))]
+  simp [hlocal]
+
 /-- A stationary checkerboard copy/refresh process with `h+1` layers has
 chi-square error at most `(1+c*r^h)^m-1`. Graph dependence, probability
 normalization, and the ancestry generating-function bound are proved internally. -/

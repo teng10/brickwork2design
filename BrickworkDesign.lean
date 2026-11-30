@@ -16,7 +16,6 @@ import BrickworkDesign.Error.OptimalError
 import BrickworkDesign.Error.SectorCP
 import BrickworkDesign.Error.SectorHalfWord
 import BrickworkDesign.Parity.OpenCoordinates
-import BrickworkDesign.Probability.Ancestors
 import BrickworkDesign.Probability.BooleanMarginal
 import BrickworkDesign.Probability.Checkerboard
 import BrickworkDesign.Probability.CheckerboardPGF

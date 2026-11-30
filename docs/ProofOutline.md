@@ -229,11 +229,14 @@ updated by the same layer, is proved directly. The steps of `main.tex` map as fo
 - Lemma 9: `checkerboard_ancestors_pgf_le` (CheckerboardPGF) proves
   `E[(1 + c)^|A_G|] ≤ (1 + c r^h)^m`. `main.tex` bounds binomial moments of `|A_G|`,
   and a comment in it marks that step as not adequately justified. Lean uses a
-  generating-function recursion. The first reverse layer leaves exactly the
-  untouched coordinates (`checkerboard_ancestors_eq`), at most `m` of them. In each of the remaining `h` layers every lineage is updated,
-  survives independently with probability at most `r`, and then parents may
-  coalesce: `ancestorStep_pgf_le`, iterated in `ancestors_pgf_le` (Ancestors,
-  Thinning). In the open chain a coordinate next to a pinned end copies that end
+  generating-function recursion over the fold of `layerAncestors`. The first
+  reverse layer leaves exactly the untouched coordinates (`layerAncestors_univ`),
+  at most `m` of them. In each of the remaining `h` layers every lineage is
+  updated (`layerAncestors_subset_compl`), survives independently with
+  probability at most `r`, and then parents may coalesce. `layerAncestors_pgf_le`
+  (CheckerboardPGF, with Thinning) bounds one such layer by a factor `1 + r u`
+  per coordinate in `E[(1 + u)^|A|]`, and the induction over the layers iterates
+  it. In the open chain a coordinate next to a pinned end copies that end
   with probability `r/2` and keeps no ancestry, so the hypotheses only ask for
   retention probability at most `r`.
 

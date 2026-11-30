@@ -8,7 +8,7 @@ half-word χ² bound as a hypothesis.
 
 | Milestone | Deliverable | Status |
 |---|---|---|
-| 1. Finite thinning | Independent retention with probability at most `r`, followed by any parent map, gives `E[(1+u)^#ancestors] ≤ (1+ru)^#active`; iterating gives `(1+c r^h)^m`. | Done: `ancestorStep_pgf_le` (one round, retention at most `r`), `ancestors_pgf_le`, `checkerboard_ancestors_pgf_le`. |
+| 1. Finite thinning | Independent retention with probability at most `r`, followed by any parent map, gives `E[(1+u)^#ancestors] ≤ (1+ru)^#active`; iterating gives `(1+c r^h)^m`. | Done: `layerAncestors_pgf_le` (one layer, retention at most `r`), iterated in `checkerboard_ancestors_pgf_le`. |
 | 2. Spin coordinates for the sector chain | Write the physical sector chain of one parity as a copy/refresh spin chain. | Open chain done: `pinnedBits`, Lemma 5 as `twoCopySectorKernel_gate_pinned`, and `chiSquared_openHalfWord_eq`. Periodic chain open. |
 | 3. Finite χ² | A support-aware finite χ², data processing, joint convexity, point-mass formula, Boolean marginal bound. | Done: `chiSquared`, `chiSquared_dataProcessing`, `chiSquared_mixture`, `chiSquared_pointMass`, `inv_boolean_marginal_le`. |
 | 4. Spin mixing | χ² bound `(1+c r^h)^m - 1` for `h+1` alternating layers, with sampling, stationarity and ancestry proved internally. | Done for the ring model (`spinLayers_chiSquared_le`) and the pinned chain (`openSpinLayers_chiSquared_le`). |

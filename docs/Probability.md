@@ -11,8 +11,8 @@ chain is connected to the circuit, through
 
 | Modules | Main results |
 |---|---|
-| `Thinning`, `Ancestors` | `ancestors_pgf_le`: after `h` independent rounds in which every site keeps its ancestry with probability at most `r`, the expectation of `(1+c)^#ancestors` is at most `(1+c r^h)^card S`. Parents may depend on the whole sample and may collide. `ancestorStep_pgf_le` is one round. |
-| `Checkerboard`, `CheckerboardPGF` | `checkerboard_ancestors_eq`: the first reverse layer leaves exactly the untouched half, and each later partial layer is a fully active thinning round. `checkerboard_ancestors_pgf_le` gives the exponent `m`, the size of that half. |
+| `Thinning` | `independent_retention_pgf_prod`: for independent samples, the generating function of the number of retained sites is a product over sites. Any parent map applied afterwards can only lower the count (`independent_parent_pgf_le`). |
+| `Checkerboard`, `CheckerboardPGF` | `layerAncestors` is the reverse ancestry through one partial layer; folding it over the layers gives the ancestor set `A_G`. `layerAncestors_univ`: the first reverse layer leaves exactly the untouched half. `layerAncestors_pgf_le`: a layer acting only on active coordinates, each keeping its ancestry with probability at most `r`, multiplies the expectation of `(1+u)^#ancestors` by at most `1 + r u` per coordinate. Parents may depend on the whole sample and may collide. `checkerboard_ancestors_pgf_le` iterates this over the remaining `h` layers and gives `(1+c r^h)^m`, where `m` is the size of the untouched half. |
 | `ChiSquared` | `chiSquared`, `chiSquared_dataProcessing` for rectangular stochastic maps, `chiSquared_mixture` (joint convexity), `chiSquared_pointMass`. Zero reference entries are handled by explicit domination hypotheses. |
 | `BooleanMarginal` | `inv_boolean_marginal_le`: if flipping one coordinate in `s` changes a Boolean probability weight by a factor at most `c`, every marginal on `s` has inverse mass at most `(1+c)^card s`. No independence is assumed. |
 | `PartialCopy` | `partialCopyStep` and `partialCopy_fold_eqOn`: the output of a sampled partial layer depends on the input only through the surviving ancestors. |
@@ -20,7 +20,7 @@ chain is connected to the circuit, through
 | `PartialMixing` | `chiSquared_partialCopyProcess_le`: a stationary checkerboard copy process with `h+1` layers has χ² error at most `(1+c r^h)^m - 1`. |
 | `FiniteProcess` | `finite_random_maps_kernel` and `finite_graph_noise_kernel`: independently sampled maps compose to the matrix product of their one-step kernels, the first list entry acting last. `finite_random_maps_stationary` and `finite_graph_noise_stationary` preserve a stationary weight. |
 
-The retention hypothesis of `ancestorStep_pgf_le`, `ancestors_pgf_le`,
+The retention hypothesis of `layerAncestors_pgf_le`,
 `checkerboard_ancestors_pgf_le` and `chiSquared_partialCopyProcess_le` is an
 inequality, `∑ x, w i x * (if retain i x then 1 else 0) ≤ r`, so sites may
 retain with different probabilities. The pinned chain needs this because a
@@ -78,8 +78,8 @@ resulting circuit bound.
 
 ## Definitions
 
-The generic modules define `chiSquared`, `ancestorStep`, `ancestors`,
-`layerAncestors` and `partialCopyStep`. The ring
+The generic modules define `chiSquared`, `layerAncestors` and
+`partialCopyStep`. The ring
 model adds `copyRefresh`, `copyChoiceWeight`,
 `bipartiteSpinWeight`, `spinLayer` and `sampleSpinLayer`; the pinned chain adds
 `pinnedSpins`, `openSpinWeight` and `openSpinLayer`. Normalization is division
