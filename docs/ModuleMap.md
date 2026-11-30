@@ -1,6 +1,6 @@
 # Module map
 
-The library has 36 modules in five folders of `BrickworkDesign/`, one folder
+The library has 35 modules in five folders of `BrickworkDesign/`, one folder
 per group below. Folders depend on each other in one direction: `Circuit/` and
 `Probability/` are the foundations, `Spin/` uses `Probability/`, `Parity/` uses
 `Circuit/` and `Spin/`, and `Error/` uses the other four. The open-chain theorem is
@@ -55,8 +55,8 @@ refer to the manuscript `main.tex`.
 
 ## Import graph
 
-An arrow `A --> B` means that `B` imports `A`. The graph lists all 48 imports
-between the 36 modules; update it from the `import` lines when they change.
+An arrow `A --> B` means that `B` imports `A`. The graph lists all 45 imports
+between the 35 modules; update it from the `import` lines when they change.
 
 ```mermaid
 flowchart TD
@@ -91,7 +91,6 @@ flowchart TD
     InformationRetention
     BooleanMarginal
     Thinning
-    CopyProcess
     PartialCopy
     Ancestors
     Checkerboard
@@ -132,15 +131,12 @@ flowchart TD
   SectorDynamics --> OpenCoordinates
   OpenSpin --> OpenCoordinates
   InformationRetention --> RandomMap
-  CopyProcess --> RandomMap
   ChiSquared --> InformationRetention
   BooleanMarginal --> InformationRetention
   SpinUpdate --> SpinWeight
   SpinWeight --> SpinStationary
   SpinStationary --> SpinSampling
   PartialCopy --> SpinSampling
-  Ancestors --> CopyProcess
-  CopyProcess --> PartialCopy
   Checkerboard --> PartialCopy
   RandomMap --> PartialMixing
   PartialCopy --> PartialMixing
@@ -163,7 +159,7 @@ LeanHaar enters through `Brickwork` (`LeanHaar.Circuits.Layer`), `TwoCopySectors
 The probability and spin modules import no circuit module, and `OpenCoordinates`
 is the only module that imports both. No module imports `OpenDesignBound`,
 `DesignBound`, `SpinMixing` or `MatchingSectors`; the root file
-`BrickworkDesign.lean` imports all 36.
+`BrickworkDesign.lean` imports all 35.
 
 ## What each module proves
 
@@ -207,11 +203,10 @@ is the only module that imports both. No module imports `OpenDesignBound`,
 | [ChiSquared](../BrickworkDesign/Probability/ChiSquared.lean) | Finite χ² with explicit support hypotheses, data processing (Lemma 6) and joint convexity. | `chiSquared`, `chiSquared_dataProcessing`, `chiSquared_mixture` |
 | [BooleanMarginal](../BrickworkDesign/Probability/BooleanMarginal.lean) | Flip odds bounded by `c` give `1/π_S(z) ≤ (1+c)^\|S\|` for every marginal (Lemma 8). | `inv_boolean_marginal_le` |
 | [InformationRetention](../BrickworkDesign/Probability/InformationRetention.lean) | The bound of Lemma 7 averaged over graphs, for any finite observation of the input, and its Boolean form in terms of `E[(1+c)^\|S\|]`. | `chiSquared_random_reconstruction_le`, `chiSquared_observation_bound`, `chiSquared_boolean_reconstruction_le` |
-| [RandomMap](../BrickworkDesign/Probability/RandomMap.lean) | Builds the reconstruction kernels from a random map that depends only on a coordinate set, and bounds fully active copy processes. | `chiSquared_random_map_le`, `chiSquared_copyProcess_le` |
+| [RandomMap](../BrickworkDesign/Probability/RandomMap.lean) | Builds the reconstruction kernels from a random map that depends only on a coordinate set, for the information-retention bound. | `chiSquared_random_map_le` |
 | [Thinning](../BrickworkDesign/Probability/Thinning.lean) | Generating functions for independent retention, followed by any parent map. | `independent_retention_pgf_prod`, `independent_parent_pgf_le`, `bernoulli_parent_pgf_le`, `pgf_iterate_le` |
 | [FiniteProcess](../BrickworkDesign/Probability/FiniteProcess.lean) | Independent finite random maps compose to the matrix product of their kernels and preserve a common stationary law. | `finite_random_maps_kernel`, `finite_graph_noise_kernel`, `finite_random_maps_stationary`, `finite_graph_noise_stationary` |
-| [CopyProcess](../BrickworkDesign/Probability/CopyProcess.lean) | A copy/refresh process on a fixed graph depends on the input only through the surviving ancestors. | `copyStep`, `copyProcess`, `copyProcess_eqOn_ancestors`, `copyProcess_restrict` |
-| [PartialCopy](../BrickworkDesign/Probability/PartialCopy.lean) | The same dependence statement for partial layers. | `partialCopyStep`, `partialCopy_fold_eqOn` |
+| [PartialCopy](../BrickworkDesign/Probability/PartialCopy.lean) | The sampled partial copy/refresh layer: active coordinates copy their parent or take a fresh bit. Its output depends on the input only through the surviving ancestors. | `partialCopyStep`, `partialCopy_fold_eqOn` |
 | [Ancestors](../BrickworkDesign/Probability/Ancestors.lean) | Generating-function bound for sampled ancestor graphs, with site retention probabilities at most `r`. | `ancestorStep`, `ancestors`, `ancestors_pgf_le` |
 | [Checkerboard](../BrickworkDesign/Probability/Checkerboard.lean) | After the first reverse layer of an alternating schedule, exactly the untouched half survives and every later round is fully active. | `layerAncestors`, `layerAncestors_univ_card`, `checkerboard_ancestors_eq` |
 | [CheckerboardPGF](../BrickworkDesign/Probability/CheckerboardPGF.lean) | Lemma 9 for the checkerboard graph: `E[(1+c)^\|S\|] ≤ (1 + c r^h)^m`, where `m` is the size of the untouched half. | `checkerboard_ancestors_pgf_le` |

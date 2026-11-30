@@ -15,13 +15,6 @@ namespace BrickworkDesignTest.Probability
 theorem retained_pair_coalesces : ancestorStep (ι := Fin 2) (Ω := fun _ => Unit)
     (fun _ _ => true) (fun _ _ => 0) (fun _ => ()) Finset.univ = {0} := by decide
 
--- Reverse graph order: the last ancestor round acts first on forward spins.
-theorem copyProcess_reverse_order (x : Fin 3 → Bool) :
-    copyProcess (Ω := fun _ : Fin 3 => Unit) (fun _ _ => true)
-      (fun t _ i => if t = 0 then i + 1 else 2)
-      2 (fun _ _ => ()) (fun _ _ => false) x 0 = x 2 := by
-  simp [copyProcess, copyStep]
-
 -- An empty sampled sequence gives the identity kernel, not the all-ones function.
 theorem empty_kernel_product (w : ℕ → Unit → ℝ) (F : ℕ → Unit → Bool → Bool) (y x : Bool) :
     (List.ofFn fun t : Fin 0 => Matrix.of (fun y x =>
@@ -69,9 +62,6 @@ end BrickworkDesignTest.Probability
 
 /-- info: 'SchurWeyl.BrickworkDesign.inv_boolean_marginal_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.inv_boolean_marginal_le
-
-/-- info: 'SchurWeyl.BrickworkDesign.chiSquared_copyProcess_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.chiSquared_copyProcess_le
 
 /-- info: 'SchurWeyl.BrickworkDesign.spinLayer_mem_colStochastic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.spinLayer_mem_colStochastic

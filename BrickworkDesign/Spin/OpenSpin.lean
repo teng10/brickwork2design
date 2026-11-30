@@ -461,7 +461,7 @@ private theorem openStep_law (ρ : ℝ) (m : ℕ) (p phase : Bool) :
           (if openRetain m k (a k).1 then x (openParent m k (a k).1) else (a k).2)
           else x k) = y k then 1 else 0 := by
     rw [Fintype.prod_boole]
-    simp [openStep, partialCopyStep, copyStep, funext_iff]
+    simp [openStep, partialCopyStep, funext_iff]
   simp_rw [hind, ← Finset.prod_mul_distrib]
   refine (Fintype.prod_sum (fun (k : Fin (2 * m - 1)) (a : Option Bool × Bool) =>
     openSampleWeight ρ m p k a * if (if k.val.bodd = phase then

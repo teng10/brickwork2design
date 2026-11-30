@@ -3,7 +3,6 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import BrickworkDesign.Probability.InformationRetention
-import BrickworkDesign.Probability.CopyProcess
 
 /-!
 # Finite random maps with restricted dependence
@@ -61,42 +60,5 @@ theorem chiSquared_random_map_le
   have h := chiSquared_boolean_reconstruction_le w π S K x c B hc hw hwsum
     hπ hπsum hflip hK hKsum hstat hpgf
   simpa only [K, hcomplete] using h
-
-/-- A finite copy/refresh process has chi-square error at most
-`(1+c*r^h)^card I - 1` whenever its averaged law preserves a Boolean reference
-with flip odds bounded by `c`. The graph and fresh-noise laws are explicit;
-ancestral factorization and the generating-function estimate are proved internally. -/
-theorem chiSquared_copyProcess_le
-    {I : Type*} [Fintype I] [DecidableEq I]
-    {Ω : I → Type*} [∀ i, Fintype (Ω i)]
-    (w : ∀ i, Ω i → ℝ) (retain : ∀ i, Ω i → Bool)
-    (parent : ℕ → (∀ i, Ω i) → I → I)
-    (h : ℕ) (v : (Fin h → ∀ i, Ω i) → (Fin h → I → Bool) → ℝ)
-    (π : (I → Bool) → ℝ) (x : I → Bool) (r c : ℝ)
-    (hw : ∀ i a, 0 ≤ w i a) (hwsum : ∀ i, ∑ a, w i a = 1)
-    (hretain : ∀ i, ∑ a, w i a * (if retain i a then 1 else 0) = r)
-    (hr : 0 ≤ r) (hc : 0 ≤ c)
-    (hv : ∀ g n, 0 ≤ v g n) (hvsum : ∀ g, ∑ n, v g n = 1)
-    (hπ : ∀ z, 0 ≤ π z) (hπsum : ∑ z, π z = 1)
-    (hflip : ∀ z i, π (Function.update z i (!(z i))) ≤ c * π z)
-    (hstationary : ∀ y,
-      (∑ g, (∏ t, ∏ i, w i (g t i)) * ∑ z, π z * ∑ n,
-        if copyProcess retain parent h g n z = y then v g n else 0) = π y) :
-    chiSquared (fun y => ∑ g, (∏ t, ∏ i, w i (g t i)) * ∑ n,
-      if copyProcess retain parent h g n x = y then v g n else 0) π ≤
-        (1 + c * r ^ h) ^ Fintype.card I - 1 := by
-  classical
-  refine chiSquared_random_map_le
-    (fun g => ∏ t, ∏ i, w i (g t i)) v (copyProcess retain parent h)
-    π (ancestors retain parent Finset.univ h) x c ((1 + c * r ^ h) ^ Fintype.card I)
-    hc (fun g => Finset.prod_nonneg fun t _ => Finset.prod_nonneg fun i _ => hw i _)
-    (ancestor_sample_weights_sum w hwsum h) hv hvsum hπ hπsum hflip
-    ?_ hstationary ?_
-  · intro g n z z' hz
-    funext i
-    exact copyProcess_eqOn_ancestors retain parent Finset.univ h g n z z'
-      hz i (Finset.mem_univ i)
-  · simpa using ancestors_pgf_le w retain parent Finset.univ r hw hwsum
-      (fun i => (hretain i).le) hr h c hc
 
 end SchurWeyl.BrickworkDesign

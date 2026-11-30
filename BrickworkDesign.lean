@@ -21,7 +21,6 @@ import BrickworkDesign.Probability.BooleanMarginal
 import BrickworkDesign.Probability.Checkerboard
 import BrickworkDesign.Probability.CheckerboardPGF
 import BrickworkDesign.Probability.ChiSquared
-import BrickworkDesign.Probability.CopyProcess
 import BrickworkDesign.Probability.FiniteProcess
 import BrickworkDesign.Probability.InformationRetention
 import BrickworkDesign.Probability.PartialCopy

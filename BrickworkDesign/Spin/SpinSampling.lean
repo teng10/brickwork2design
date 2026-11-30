@@ -141,7 +141,7 @@ theorem sampleSpinLayer_eq_partialCopyStep {J : Type*} [Fintype J] [DecidableEq 
           (!phase, if phase then σ i.2 else σ.symm i.2) else (!phase, i.2))
         g fresh x := by
   funext i
-  unfold sampleSpinLayer partialCopyStep copyStep
+  unfold sampleSpinLayer partialCopyStep
   simp only [Finset.mem_filter, Finset.mem_univ, true_and]
   by_cases hi : i.1 = phase
   · simp only [hi, ite_true]

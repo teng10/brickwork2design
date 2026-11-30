@@ -2,7 +2,6 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Probability.CopyProcess
 import BrickworkDesign.Probability.Checkerboard
 
 /-!
@@ -14,12 +13,15 @@ an arbitrary list of partial updates is governed by the corresponding ancestry f
 
 namespace SchurWeyl.BrickworkDesign
 
-/-- Apply a copy/refresh graph only to the active coordinates. -/
+/-- Apply a copy/refresh graph only to the active coordinates. An active
+coordinate copies its parent when its sample is retained and takes its fresh bit
+otherwise; inactive coordinates keep their input. -/
 def partialCopyStep {I : Type*} [DecidableEq I] {Ω : I → Type*}
     (A : Finset I) (retain : ∀ i, Ω i → Bool)
     (parent : (∀ i, Ω i) → I → I)
     (g : ∀ i, Ω i) (fresh input : I → Bool) : I → Bool :=
-  fun i => if i ∈ A then copyStep retain parent g fresh input i else input i
+  fun i => if i ∈ A then (if retain i (g i) then input (parent g i) else fresh i)
+    else input i
 
 /-- Partial updates depend on active parents and the untouched coordinates. -/
 theorem partialCopyStep_eqOn {I : Type*} [DecidableEq I] {Ω : I → Type*}
@@ -32,7 +34,7 @@ theorem partialCopyStep_eqOn {I : Type*} [DecidableEq I] {Ω : I → Type*}
   intro i hi
   dsimp [partialCopyStep]
   by_cases hA : i ∈ A
-  · simp only [hA, ↓reduceIte, copyStep]
+  · simp only [hA, ↓reduceIte]
     split_ifs with hr
     · rw [hinput (parent g i)]
       exact Finset.mem_union_right _ (Finset.mem_image.mpr

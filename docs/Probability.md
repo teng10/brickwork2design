@@ -15,8 +15,8 @@ chain is connected to the circuit, through
 | `Checkerboard`, `CheckerboardPGF` | `checkerboard_ancestors_eq`: the first reverse layer leaves exactly the untouched half, and each later partial layer is a fully active thinning round. `checkerboard_ancestors_pgf_le` gives the exponent `m`, the size of that half. |
 | `ChiSquared` | `chiSquared`, `chiSquared_dataProcessing` for rectangular stochastic maps, `chiSquared_mixture` (joint convexity), `chiSquared_pointMass`. Zero reference entries are handled by explicit domination hypotheses. |
 | `BooleanMarginal` | `inv_boolean_marginal_le`: if flipping one coordinate in `s` changes a Boolean probability weight by a factor at most `c`, every marginal on `s` has inverse mass at most `(1+c)^card s`. No independence is assumed. |
-| `CopyProcess`, `PartialCopy` | `copyProcess_eqOn_ancestors` and `partialCopy_fold_eqOn`: the output depends on the input only through the surviving ancestors. |
-| `InformationRetention`, `RandomMap` | `chiSquared_random_map_le`: a finite random map that depends only on a sampled set `S g`, with a stationary reference of flip odds at most `c`, has χ² error at most `E[(1+c)^card (S g)] - 1`. `chiSquared_copyProcess_le` applies it to fully active copy processes. |
+| `PartialCopy` | `partialCopyStep` and `partialCopy_fold_eqOn`: the output of a sampled partial layer depends on the input only through the surviving ancestors. |
+| `InformationRetention`, `RandomMap` | `chiSquared_random_map_le`: a finite random map that depends only on a sampled set `S g`, with a stationary reference of flip odds at most `c`, has χ² error at most `E[(1+c)^card (S g)] - 1`. |
 | `PartialMixing` | `chiSquared_partialCopyProcess_le`: a stationary checkerboard copy process with `h+1` layers has χ² error at most `(1+c r^h)^m - 1`. |
 | `FiniteProcess` | `finite_random_maps_kernel` and `finite_graph_noise_kernel`: independently sampled maps compose to the matrix product of their one-step kernels, the first list entry acting last. `finite_random_maps_stationary` and `finite_graph_noise_stationary` preserve a stationary weight. |
 
@@ -25,7 +25,6 @@ The retention hypothesis of `ancestorStep_pgf_le`, `ancestors_pgf_le`,
 inequality, `∑ x, w i x * (if retain i x then 1 else 0) ≤ r`, so sites may
 retain with different probabilities. The pinned chain needs this because a
 coordinate next to a pinned end retains with probability `r/2`.
-`chiSquared_copyProcess_le` still takes the equality.
 
 The manuscript's Lemmas 6 to 9 are `chiSquared_dataProcessing`, the
 graph-averaged form of Lemma 7 in `chiSquared_observation_bound`,
@@ -80,7 +79,7 @@ resulting circuit bound.
 ## Definitions
 
 The generic modules define `chiSquared`, `ancestorStep`, `ancestors`,
-`layerAncestors`, `copyStep`, `copyProcess` and `partialCopyStep`. The ring
+`layerAncestors` and `partialCopyStep`. The ring
 model adds `spinEdgeWeight`, `copyRefresh`, `copyChoiceWeight`,
 `bipartiteSpinWeight`, `spinLayer` and `sampleSpinLayer`; the pinned chain adds
 `pinnedSpins`, `openSpinWeight` and `openSpinLayer`. Normalization is division
