@@ -20,7 +20,7 @@
 \begin{document}
 \begin{center}
   {\Large Brickwork 2-design: a minimal blueprint}\\[3pt]
-  {\small From the 2-design goal to the proved open-chain theorem. Status of 30 November 2026.}
+  {\small From the 2-design goal to the proved open-chain theorem. Status of 1 December 2026.}
 \end{center}
 
 Notation follows the manuscript \texttt{main.tex}. Each step names the Lean
@@ -43,8 +43,9 @@ Haar moment, the manuscript's theorem reads
 where $A\cp B$ means that $B-A$ is completely positive. For the open chain this is
 \lean{openBrickworkMoment\_cp\_bound} (\texttt{OpenDesignBound}), proved from
 $2\le q$ and $0<m$ with only the standard axioms. Its maps $C$ and $H$ are
-$\Phi^{(L)}$ and $\Phi_H$ acting on matrices, obtained from the Lean moments through
-\lean{endVec.symm.conj} and \lean{toEndMatrix}. For the periodic chain the bound is
+$\Phi^{(L)}$ and $\Phi_H$ acting on matrices. \lean{openBrickworkMoment\_choi\_bound}
+states it with Mathlib matrices only, as $(1-\varepsilon)J_H\preceq J\preceq(1+\varepsilon)J_H$
+for the Choi matrices $J_{(j_1,i_1),(j_2,i_2)}=\Phi^{(L)}(E_{i_1i_2})_{j_1j_2}$ and $J_H$. For the periodic chain the bound is
 proved only under a half-word mixing hypothesis (step~9).
 
 \step{2. Circuit and half-word}

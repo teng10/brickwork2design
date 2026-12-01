@@ -18,6 +18,8 @@ to it: no new structures, hypotheses or restrictions without consulting the user
 The manuscript's theorem is proved for the open chain, with no extra hypotheses
 and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
 `openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/Error/OpenDesignBound.lean).
+`openBrickworkMoment_choi_bound` states it with Mathlib matrices only, as Choi
+matrices in the positive semidefinite order.
 The proof follows the manuscript:
 
 - Lemma 1 for any family of disjoint two-site gates, covering or not

@@ -28,6 +28,26 @@ qudits satisfy `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)
 `r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the
 circuit and of global Haar, turned into maps on matrices.
 
+[`openBrickworkMoment_choi_bound`](../BrickworkDesign/Error/OpenDesignBound.lean)
+states the same bound with Mathlib matrices only:
+
+```lean
+theorem openBrickworkMoment_choi_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
+    let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
+      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ (2 * m) - 1
+    let Φ := openBrickworkMoment q 2 m (2 * L + 1)
+    let ΦH := ∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))
+    let J := Matrix.of fun (j₁, i₁) (j₂, i₂) => Φ (EuclideanSpace.single (i₁, i₂) 1) (j₁, j₂)
+    let JH := Matrix.of fun (j₁, i₁) (j₂, i₂) => ΦH (EuclideanSpace.single (i₁, i₂) 1) (j₁, j₂)
+    (J - ((1 - ε : ℝ) : ℂ) • JH).PosSemidef ∧ (((1 + ε : ℝ) : ℂ) • JH - J).PosSemidef
+```
+
+`J` and `JH` are the Choi matrices: entry `((j₁,i₁),(j₂,i₂))` is entry `(j₁,j₂)` of
+the moment applied to `E_{i₁i₂}`. By Choi's theorem this is the CP form above. Its
+statement needs no Physlib, `endVec` or `toEndMatrix`; the definitions to check are
+`openLayer`, `ringPairs`, `openBrickworkMoment`, `circuitMoment`, `localGate`,
+`vecActOn` and `haarProb`.
+
 Related results:
 
 - `openHalfWord_chiSquared_le`: the half-word χ² bound with the sharper exponent `m`.
@@ -71,7 +91,8 @@ LeanHaar supplies `circuitMoment`, `vecActOn`, `haarProb`, `endVec` and `toEndMa
 3. In cumulative parities the half-word is the pinned spin chain (Lemma 5):
    `twoCopySectorKernel_gate_pinned`, `chiSquared_openHalfWord_eq`.
 4. The pinned chain mixes (Lemmas 6 to 9): `openSpinLayers_chiSquared_le`.
-5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`.
+5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`, then
+   `openBrickworkMoment_choi_bound`.
 
 ## Differences from main.tex
 
