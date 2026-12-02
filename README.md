@@ -5,7 +5,7 @@ qudits of local dimension `q`, a brickwork circuit of `2L+1` layers of independe
 two-qudit Haar gates satisfies
 
 ```
-(1 - ε) Φ_Haar ⪯_CP Φ ⪯_CP (1 + ε) Φ_Haar,   ε ≤ (1 + c r^L)^n - 1,
+(1 - ε) Φ_Haar ⪯_CP Φ ⪯_CP (1 + ε) Φ_Haar,   ε ≤ (1 + c r^L)^(n/2) - 1,
 r = 2q / (q^2 + 1),   c = (q + 1)^2 / (q - 1)^2.
 ```
 
@@ -23,7 +23,7 @@ The proof follows the manuscript:
 - Lemma 1 for any family of disjoint two-site gates, covering or not
   ([GateSectors](BrickworkDesign/Circuit/GateSectors.lean)), the Haar parity law `π`,
   parity preservation, stationarity and detailed balance;
-- Eqs. (5) and (6), the half-word χ² identity (Lemma 4) and the CP comparison,
+- Eqs. (4) and (5), the half-word χ² identity (Lemma 4) and the CP comparison,
   for both chains, through one shared proof
   ([OpenSectors](BrickworkDesign/Error/OpenSectors.lean) for the open chain);
 - the cumulative-parity coordinates and Lemma 5 (`twoCopySectorKernel_gate_pinned`
@@ -31,8 +31,8 @@ The proof follows the manuscript:
 - Lemmas 6 to 9 for the pinned chain `y_0 = 0, y_n = p`
   (`openSpinLayers_chiSquared_le` in [OpenSpin](BrickworkDesign/Spin/OpenSpin.lean)).
 
-The bound comes with the natural exponent `m = n/2` (`openHalfWord_chiSquared_le`)
-and is then weakened to the manuscript's exponent `n`.
+The exponent is `n/2`, as in the main-text theorem of `main.tex`; the appendix
+theorem states the weaker exponent `n`.
 
 For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing` in
 [DesignBound](BrickworkDesign/Error/DesignBound.lean) still assumes the half-word χ²

@@ -35,10 +35,10 @@ The circuit $U^{(L)}=(U_{\mathrm{odd}}U_{\mathrm{even}})^LU_{\mathrm{odd}}$ has 
 matching layers. The odd layer acts on $(1,2),(3,4),\dots,(n-1,n)$. In the open chain
 the even layer acts on $(2,3),\dots,(n-2,n-1)$; the periodic chain adds the wrap pair $(n,1)$.
 With $\Phi_{\mathcal E}(X)=\EE[U^{\dagger\otimes2}XU^{\otimes2}]$ and $\Phi_H$ the global
-Haar moment, the manuscript's theorem reads
+Haar moment, the manuscript's main-text theorem reads
 \[
  (1-\varepsilon)\Phi_H\cp\Phi^{(L)}\cp(1+\varepsilon)\Phi_H,\qquad
- \varepsilon=(1+cr^L)^n-1,\quad r=\frac{2q}{q^2+1},\quad c=\frac{(q+1)^2}{(q-1)^2},
+ \varepsilon=(1+cr^L)^{n/2}-1,\quad r=\frac{2q}{q^2+1},\quad c=\frac{(q+1)^2}{(q-1)^2},
 \]
 where $A\cp B$ means that $B-A$ is completely positive. For the open chain this is
 \lean{openBrickworkMoment\_cp\_bound} (\texttt{OpenDesignBound}), proved from
@@ -96,15 +96,15 @@ Disjoint gates satisfy detailed balance
 (\lean{twoCopySectorKernel\_detailedBalance\_of\_disjoint}):
 $\Tr(P_b)\Lambda_{ab}=\Tr(P_a)\Lambda_{ba}$.
 
-\step{5. Optimal error, Eqs.~(5), (6) and Lemma 4}
+\step{5. Optimal error, Eqs.~(4), (5) and Lemma 4}
 Let $K$, $J$ and $\Lambda_W$ be the sector matrices of $\Phi^{(L)}=B_{2L+1}$, $\Phi_H$
 and $W_L$, and $\chisq{\mu}{\nu}=\sum_x\mu(x)^2/\nu(x)-1$ (\lean{chiSquared}). The least
 CP error is the attained maximum of $|K_{ab}-J_{ab}|/J_{ab}$ over $J_{ab}>0$, which is
-Eq.~(5) (\lean{openBrickworkMoment\_optimal\_error\_isLeast},
+Eq.~(4) (\lean{openBrickworkMoment\_optimal\_error\_isLeast},
 \lean{openBrickworkMoment\_optimal\_error\_eq}; with the manuscript's $P_a$,
 \lean{openBrickworkMoment\_relative\_error\_eq\_trace}). It also equals
 $\max_a|K_{aa}/\pi(a)-1|$ and $\max_a\chisq{\Lambda_We_a}{\pi_a}$, with
-$K_{aa}/\pi(a)-1=\chisq{\Lambda_We_a}{\pi_a}$ for each $a$, which is Eq.~(6) and Lemma~4
+$K_{aa}/\pi(a)-1=\chisq{\Lambda_We_a}{\pi_a}$ for each $a$, which is Eq.~(5) and Lemma~4
 (\lean{openBrickworkMoment\_optimal\_error\_eq\_diagonal},
 \lean{openBrickworkMoment\_diagonal\_eq\_chiSquared}). The proof uses the palindrome of
 step~2 and weighted Cauchy-Schwarz. Finally, both CP inequalities with error $\varepsilon$
@@ -160,8 +160,8 @@ retention probability of at most $r$.
 Every $a$ of parity $p$ is \lean{pinnedBits m p x} for some $x$, so steps 6 and 7 with
 $h=L$ give $\chisq{\Lambda_We_a}{\pi_a}\le(1+cr^L)^{n/2}-1$ in both parity sectors
 (\lean{openHalfWord\_chiSquared\_le}). Step~5 turns this into the CP bounds
-(\lean{openBrickworkMoment\_cp\_of\_chiSquared}), and weakening the exponent $n/2$ to $n$
-gives \lean{openBrickworkMoment\_cp\_bound}.
+(\lean{openBrickworkMoment\_cp\_of\_chiSquared}), which is
+\lean{openBrickworkMoment\_cp\_bound}.
 
 \step{9. The periodic chain: the remaining gap}
 The periodic moment \lean{brickworkMoment}, with layers \lean{ringPairs}, satisfies

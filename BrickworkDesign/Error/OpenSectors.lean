@@ -10,7 +10,7 @@ import BrickworkDesign.Circuit.GateSectors
 # Sector reduction, CP comparison and optimal error for the open chain
 
 The open-chain analogues of `SectorReduction`, `SectorHalfWord`, `SectorCP` and
-`OptimalError` at odd depth `2*h+1`, including Eqs. (5) and (6). The odd-depth
+`OptimalError` at odd depth `2*h+1`, including Eqs. (4) and (5). The odd-depth
 open circuit starts and ends with the full unshifted matching, which gives the
 two-sided sector compression; its interior even layers leave the end sites idle.
 The half-word is chronological: the trace dual `(openBrickworkMoment q 2 m (h+1)).dual`.
@@ -262,7 +262,7 @@ theorem openBrickworkMoment_optimal_error_isLeast {q m : ℕ}
   rw [openBrickworkMoment_eq_prod_momentOp] at hexp ⊢
   exact prod_momentOp_optimal_error_isLeast hq (by omega) _ hexp
 
-/-- Equation (5): the infimum of admissible CP errors equals the attained finite
+/-- Equation (4): the infimum of admissible CP errors equals the attained finite
 maximum of the relative sector errors on the Haar support. -/
 theorem openBrickworkMoment_optimal_error_eq {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (h : ℕ) :
@@ -337,7 +337,7 @@ theorem openBrickworkMoment_chiSquared_max_isLeast {q m : ℕ}
   exact prod_momentOp_chiSquared_max_isLeast_of_halfWord hq (by omega) _ hexp
     (openBrickworkMoment_dual q 2 m (L + 1)) hK
 
-/-- Equation (6) and the half-word reduction: the optimal error is both the
+/-- Equation (5) and the half-word reduction: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum half-word χ².
 The proof uses the circuit's half-word factorization, not self-duality alone. -/
 theorem openBrickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
@@ -361,7 +361,7 @@ theorem openBrickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
   exact prod_momentOp_optimal_error_eq_diagonal_of_halfWord hq (by omega) _ hexp
     (openBrickworkMoment_dual q 2 m (L + 1)) hK
 
-/-- The diagonal ratio in equation (6), using the manuscript's trace-one
+/-- The diagonal ratio in equation (5), using the manuscript's trace-one
 `Π_a = P_a / Tr(P_a)`. The denominator is positive and the complex trace norm
 agrees with the absolute relative diagonal coefficient. -/
 theorem openBrickworkMoment_diagonal_error_eq_normalized_trace {q m : ℕ}

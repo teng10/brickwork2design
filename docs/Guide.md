@@ -13,25 +13,24 @@ and where each file sits. Sites are numbered `0, …, 2m-1` (the manuscript uses
 ```lean
 theorem openBrickworkMoment_cp_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
-      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ (2 * m) - 1
+      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
     let C := openBrickworkMoment q 2 m (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)
 ```
 
-This is the open-chain case of the appendix Theorem of `main.tex` (l.340-358), with
-the relative error of l.104-109. The main-text Theorem (l.143-152) claims the
-sharper exponent `n/2`; see the differences below. In words: `2L+1` layers of
-independent two-qudit Haar gates on `n = 2m` qudits satisfy
-`(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^n - 1`, `r = 2q/(q²+1)`,
-`c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the circuit and of global Haar, as Physlib
+This is the main-text Theorem of `main.tex` (l.143-152), with the relative error
+of l.104-109; the appendix Theorem (l.340-358) states the weaker exponent `n`. In
+words: `2L+1` layers of independent two-qudit Haar gates on `n = 2m` qudits satisfy
+`(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^(n/2) - 1`,
+`r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the circuit and of global Haar, as Physlib
 `MatrixMap`s on matrices. The definitions to check are `ringPairs`, `openLayer`,
 `openBrickworkMoment`, LeanHaar's `momentOp`, `localGate` and `haarProb`, and
 Physlib's `MatrixMap.IsCompletelyPositive`.
 
 [`openHalfWord_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean) is the
-half-word estimate behind it, with the sharper exponent `m = n/2`:
+half-word estimate behind it, with the same exponent `m = n/2`:
 
 ```lean
 theorem openHalfWord_chiSquared_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ)
@@ -96,17 +95,34 @@ Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
 4. The pinned chain mixes (Lemmas 6 to 9): `openSpinLayers_chiSquared_le`.
 5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`.
 
+Results of `main.tex` (commit `ad694a9`) and their Lean statements:
+
+| `main.tex` | Lean | Note |
+|---|---|---|
+| Theorem, l.143-152 | `openBrickworkMoment_cp_bound` | same exponent `n/2` |
+| appendix Theorem, l.340-358 | `openBrickworkMoment_cp_bound`; `brickworkMoment_cp_bound_of_halfWord_mixing` | Lean's exponent `n/2` is stronger than the appendix's `n`; the periodic chain assumes the half-word χ² bound |
+| Eq. (4), l.122-124 | `openBrickworkMoment_optimal_error_eq`, `openBrickworkMoment_optimal_error_isLeast` | pairs with a positive Haar entry |
+| Eq. (5), l.127-129 | `openBrickworkMoment_optimal_error_eq_diagonal` | proved from the half-word factorization |
+| Lemma 1, l.470-503 | `twoCopySectorKernel_haar_two_sites`, `twoCopySectorKernel_prod_momentOp_disjoint`, `twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne` | `Γ`, products over disjoint gates, parity |
+| Lemma 2, l.618-623 | `twoCopySectorKernel_prod_momentOp_mul_haarMoment`; detailed balance: `twoCopySectorKernel_detailedBalance_of_disjoint` | not used by the final theorem |
+| Lemma 3, l.677-683 | `twoCopySectorKernel_detailedBalance_of_disjoint` | not used by the final theorem |
+| Lemma 4, l.712-718 | `openBrickworkMoment_diagonal_eq_chiSquared` | every odd depth |
+| Lemma 5, l.791-804 | `twoCopySectorKernel_gate_pinned`, `chiSquared_openHalfWord_eq` | |
+| Lemma 6, l.906-913 | `chiSquared_dataProcessing` | support condition instead of nonzero entries |
+| Lemma 7, l.964-970 | `chiSquared_random_reconstruction_le` | averaged over graphs |
+| Lemma 8, l.995-1001 | `inv_boolean_marginal_le`, `openSpinWeight_flip_le` | |
+| Lemma 9, l.1045-1050 | `checkerboard_ancestors_pgf_le` | exponent `m = n/2` |
+| l.1103-1172 | `openSpinLayers_chiSquared_le`, `openHalfWord_chiSquared_le` | the appendix concludes exponent `n` (l.1169) |
+
 ## Differences from main.tex
 
 Checked against `main.tex` at `ad694a9` on 2026-12-02.
 
 Statement:
 
-- Exponent. `openBrickworkMoment_cp_bound` has exponent `n`, like the appendix
-  Theorem (l.351) and l.1169. The main-text Theorem (l.146) now claims `n/2`. Lean
-  proves `n/2` for the half-word χ² (`openHalfWord_chiSquared_le`); the `n/2` CP
-  bound is `openBrickworkMoment_cp_of_chiSquared hq hm L (openHalfWord_chiSquared_le
-  hq hm L)`, which is not stated as a theorem.
+- Exponent. `openBrickworkMoment_cp_bound` has the exponent `n/2` of the main-text
+  Theorem (l.146). The appendix Theorem (l.351), Lemma 9 (l.1048) and l.1169 state
+  the weaker exponent `n`.
 - Depth and odd `L`. Lean proves the bound at depth `2L+1` for every `L`. The
   appendix proves it only through Lemma 4 for `Λ^(2L)` (`4L+1` layers, l.712-718,
   l.1116), with rate `r^L`; the odd case that the main text defers (l.187) does not

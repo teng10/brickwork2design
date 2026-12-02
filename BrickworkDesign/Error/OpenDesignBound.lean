@@ -10,7 +10,7 @@ import BrickworkDesign.Parity.OpenCoordinates
 
 The manuscript's main theorem for the open chain, without hypotheses: `2L+1`
 layers of independent two-site Haar gates on `n = 2m` qudits are a relative
-2-design with error at most `(1 + c r^L)^n - 1`, `r = 2q/(q^2+1)`,
+2-design with error at most `(1 + c r^L)^(n/2) - 1`, `r = 2q/(q^2+1)`,
 `c = (q+1)^2/(q-1)^2`. The half-word mixing estimate comes from the pinned spin
 chain through the cumulative-parity coordinates, in both parity sectors.
 -/
@@ -34,21 +34,16 @@ theorem openHalfWord_chiSquared_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : 
   rw [chiSquared_openHalfWord_eq hq hm L p x, ← div_pow]
   exact openSpinLayers_chiSquared_le hq' m p L.bodd L x
 
-/-- The manuscript's theorem for the open chain: `2L+1` layers give relative error
-at most `(1 + c r^L)^n - 1` with `n = 2m`. -/
+/-- The manuscript's main-text theorem for the open chain: `2L+1` layers give relative
+error at most `(1 + c r^L)^(n/2) - 1` with `n = 2m`. The appendix states the weaker
+exponent `n`. -/
 theorem openBrickworkMoment_cp_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
-      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ (2 * m) - 1
+      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
     let C := openBrickworkMoment q 2 m (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
-  apply openBrickworkMoment_cp_of_chiSquared hq hm L
-  intro a
-  apply (openHalfWord_chiSquared_le hq hm L a).trans
-  apply sub_le_sub_right
-  apply pow_le_pow_right₀
-  · exact le_add_of_nonneg_right (by positivity)
-  · omega
+      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) :=
+  openBrickworkMoment_cp_of_chiSquared hq hm L (openHalfWord_chiSquared_le hq hm L)
 
 end SchurWeyl.BrickworkDesign

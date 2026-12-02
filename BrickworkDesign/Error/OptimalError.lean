@@ -15,7 +15,7 @@ both kernels vanish on the complementary pairs.
 
 At odd depth `2*L+1`, this optimum also equals the attained maximum diagonal
 relative error and the maximum χ² of the `L+1`-layer half-word. These are the
-manuscript's equations (5) and (6) and its following half-word reduction. The
+manuscript's equations (4) and (5) and its following half-word reduction. The
 diagonal reduction uses the half-word factorization, not self-duality alone.
 The trace identities use exactly the paper's `P_a` and trace-one `Π_a`.
 All results use the physical circuit and Haar kernels, with no new definitions.
@@ -172,7 +172,7 @@ theorem prod_momentOp_relative_error_eq_trace {n q s length : ℕ}
   change |u - v| / v = c * |u - v| / (c * v)
   field_simp [hc.ne', show v ≠ 0 from ne_of_gt hab]
 
-/-- For any physical circuit, the diagonal ratio of equation (6) in the trace-one
+/-- For any physical circuit, the diagonal ratio of equation (5) in the trace-one
 `Π_a = P_a / Tr(P_a)`. The denominator is positive and the complex trace norm
 agrees with the absolute relative diagonal coefficient. -/
 theorem prod_momentOp_diagonal_error_eq_normalized_trace {n q s length : ℕ}
@@ -294,7 +294,7 @@ theorem prod_momentOp_chiSquared_max_isLeast_of_halfWord {n q s s' length length
     rintro _ ⟨a, rfl⟩
     exact (prod_momentOp_cp_iff_chiSquared_le_of_halfWord hq hn sites hexp hW hK ε).mp hε a
 
-/-- Equation (6) and the half-word reduction for a half-word circuit as in
+/-- Equation (5) and the half-word reduction for a half-word circuit as in
 `prod_momentOp_cp_iff_chiSquared_le_of_halfWord`: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum column χ² of
 `W*`. The proof uses the half-word factorization, not self-duality alone. -/
@@ -378,7 +378,7 @@ theorem brickworkMoment_optimal_error_isLeast {q m : ℕ}
   rw [brickworkMoment_eq_prod_momentOp] at hexp ⊢
   exact prod_momentOp_optimal_error_isLeast hq (by omega) _ hexp
 
-/-- Equation (5): the infimum of admissible CP errors equals the attained finite
+/-- Equation (4): the infimum of admissible CP errors equals the attained finite
 maximum of the relative sector errors on the Haar support. -/
 theorem brickworkMoment_optimal_error_eq {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (depth : ℕ) :
@@ -453,7 +453,7 @@ theorem brickworkMoment_chiSquared_max_isLeast {q m : ℕ}
   exact prod_momentOp_chiSquared_max_isLeast_of_halfWord hq (by omega) _ hexp
     (brickworkMoment_dual q 2 m (L + 1)) hK
 
-/-- Equation (6) and the half-word reduction: the optimal error is both the
+/-- Equation (5) and the half-word reduction: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum half-word χ².
 The proof uses the circuit's half-word factorization, not self-duality alone. -/
 theorem brickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
@@ -477,7 +477,7 @@ theorem brickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
   exact prod_momentOp_optimal_error_eq_diagonal_of_halfWord hq (by omega) _ hexp
     (brickworkMoment_dual q 2 m (L + 1)) hK
 
-/-- The diagonal ratio in equation (6), using the manuscript's trace-one
+/-- The diagonal ratio in equation (5), using the manuscript's trace-one
 `Π_a = P_a / Tr(P_a)`. The denominator is positive and the complex trace norm
 agrees with the absolute relative diagonal coefficient. -/
 theorem brickworkMoment_diagonal_error_eq_normalized_trace {q m : ℕ}

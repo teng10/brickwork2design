@@ -38,7 +38,7 @@ theorem fourSiteHalfWordChiSquaredWitness :
     ringPairs, finProdFinEquiv, finRotate_apply, Fin.add_def,
     Matrix.cons_val_two, Matrix.cons_val_three]
 
--- Eq. (6) rules out every CP-admissible error below this half-word witness.
+-- Eq. (5) rules out every CP-admissible error below this half-word witness.
 theorem fourSiteThreeLayerErrorLowerBound {ε : ℝ}
     (hCP :
       let C := brickworkMoment 2 2 2 3
@@ -61,13 +61,14 @@ theorem twoSiteDiagonalErrorMaximumZero :
   rw [BrickworkDesignTest.OptimalError.twoSiteOptimalErrorZero.csInf_eq] at h
   exact h
 
--- At q=2,L=0, the natural exponent gives 9 and the manuscript exponent gives 99.
--- The actual two-site half-word is Haar, so its χ² premise is discharged at zero.
-theorem twoSiteConditionalManuscriptBound :
+-- At q=2, L=0 the exponent n/2 = 1 gives ε = (1 + 9)^1 - 1 = 9; the exponent n
+-- of the appendix would give 99. The actual two-site half-word is Haar, so its
+-- χ² premise is discharged at zero.
+theorem twoSiteConditionalBound :
     let C := brickworkMoment 2 2 1 1
     let H := momentOp 2 (haarProb (2 ^ 2))
-    MatrixMap.IsCompletelyPositive (C - ((1 - (99 : ℝ)) : ℂ) • H) ∧
-      MatrixMap.IsCompletelyPositive (((1 + (99 : ℝ)) : ℂ) • H - C) := by
+    MatrixMap.IsCompletelyPositive (C - ((1 - (9 : ℝ)) : ℂ) • H) ∧
+      MatrixMap.IsCompletelyPositive (((1 + (9 : ℝ)) : ℂ) • H - C) := by
   have hχ := (brickworkMoment_cp_iff_chiSquared_le
     (q := 2) (m := 1) (by decide) (by decide) 0 0).mp
       BrickworkDesignTest.OptimalError.twoSiteOptimalErrorZero.1

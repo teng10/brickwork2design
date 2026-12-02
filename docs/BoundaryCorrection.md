@@ -103,8 +103,8 @@ The work mirrors the open chain's `OpenCoordinates` and `OpenSpin`.
    it is.
 3. Transfer. Push the lifted bound through `d_p` with `chiSquared_dataProcessing`.
    This gives the hypothesis of `brickworkMoment_cp_bound_of_halfWord_mixing` in
-   both parities with exponent `m`, and that theorem yields the manuscript's
-   bound with exponent `n`.
+   both parities with exponent `m`, and that theorem yields the relative CP
+   bound with exponent `m = n/2`.
 
 The final theorem would keep the hypotheses of `openBrickworkMoment_cp_bound`,
 `2 ≤ q` and `0 < m`. The lift, the support checks and the sampled graph stay
