@@ -1,8 +1,8 @@
 # Brickwork approximate 2-designs
 
-A Lean 4 formalization of the brickwork relative 2-design theorem. On `n = 2m`
-qudits of local dimension `q`, a brickwork circuit of `2L+1` layers of independent
-two-qudit Haar gates satisfies
+A Lean 4 formalization of the open-chain brickwork relative 2-design theorem.
+On `n = 2m` qudits with `m > 0` and local dimension `q ≥ 2`, an open-chain circuit
+of `2L+1` layers of independent two-qudit Haar gates satisfies
 
 ```
 (1 - ε) Φ_Haar ⪯_CP Φ ⪯_CP (1 + ε) Φ_Haar,   ε ≤ (1 + c r^L)^(n/2) - 1,
@@ -57,7 +57,7 @@ parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
 
 ## Build
 
-`lakefile.toml` pins LeanHaar to commit `ec5fc28` of
+`lakefile.toml` pins LeanHaar to commit `0b77245` of
 [teng10/Lean-Haar](https://github.com/teng10/Lean-Haar). On this branch that
 commit is local and not yet pushed, so a fresh clone cannot fetch it; push
 LeanHaar before publishing the branch. Once it is pushed, Lake fetches it with
@@ -77,7 +77,7 @@ To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
 
 | Folder | Modules |
 |---|---|
-| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
+| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `SitePermutation`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
 | `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
 | `Parity/` (cumulative parities) | `OpenCoordinates` |
 | `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `PartialCopy`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |

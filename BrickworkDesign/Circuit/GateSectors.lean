@@ -214,9 +214,9 @@ private theorem twoCopySector_split {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n
     (p : (Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) :
     twoCopySector q a p.1 p.2 =
       twoCopySector q (a ∘ e) (restrictPair e p).1 (restrictPair e p).2 * offFactor e a p := by
-  change endVec (twoCopySector q a) p =
-    endVec (twoCopySector q (a ∘ e)) (restrictPair e p) * offFactor e a p
-  rw [endVec_twoCopySector_apply, endVec_twoCopySector_apply, offFactor,
+  change matrixVec (twoCopySector q a) p =
+    matrixVec (twoCopySector q (a ∘ e)) (restrictPair e p) * offFactor e a p
+  rw [matrixVec_twoCopySector_apply, matrixVec_twoCopySector_apply, offFactor,
     ← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
   simp [restrictPair]
 

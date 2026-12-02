@@ -45,25 +45,28 @@ private theorem trace_twoCopySector_mul_sitePerm {n : ℕ} (q : ℕ) (a : Fin n 
     (twoCopySector q a * sitePerm q g).trace =
       (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
         (twoCopySector q a).trace := by
-  rw [← inner_endVec_twoCopySector_eq_trace, inner_endVec_twoCopySector_sitePerm]
+  rw [← inner_matrixVec_twoCopySector_eq_trace, inner_matrixVec_twoCopySector_sitePerm]
 
 private theorem trace_sitePerm_conjTranspose_mul_twoCopySector {n : ℕ} (q : ℕ)
     (g : Fin n → Equiv.Perm (Fin 2)) (a : Fin n → Bool) :
     ((sitePerm q g)ᴴ * twoCopySector q a).trace =
       (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
         (twoCopySector q a).trace := by
-  rw [← inner_endVec_endVec, inner_endVec_sitePerm_twoCopySector]
+  rw [← inner_matrixVec_matrixVec, inner_matrixVec_sitePerm_twoCopySector]
 
 private theorem local_kernel_weingarten {s q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (a b : Fin s → Bool) :
+    let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
+      matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ s))))))
     twoCopySectorKernel q (momentOp 2 (haarProb (q ^ s))) a b =
       (twoCopySector q a).trace *
         ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
-          (weingartenGram (q ^ s) 2)⁻¹ σ τ *
+          G⁻¹ σ τ *
             (∏ i, if a i && decide (σ = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
+  intro G
   rw [twoCopySectorKernel_eq_trace, momentOp_haar_eq_sum hs]
-  simp only [← sitePerm_const (n := s) (q := q), ← sitePerm_conjTranspose, Matrix.mulVec,
+  simp only [G, ← sitePerm_const (n := s) (q := q), ← sitePerm_conjTranspose, Matrix.mulVec,
     dotProduct, Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
     smul_eq_mul, Finset.sum_mul, trace_twoCopySector_mul_sitePerm,
     trace_sitePerm_conjTranspose_mul_twoCopySector]
@@ -77,15 +80,18 @@ private theorem local_kernel_weingarten {s q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q
 
 private theorem layer_kernel_weingarten {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) (a b : Fin n → Bool) :
+    let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
+      matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ s))))))
     twoCopySectorKernel q (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
       (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod a b =
       (twoCopySector q a).trace *
         ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ τ : Fin m → Equiv.Perm (Fin 2),
-          (∏ g, (weingartenGram (q ^ s) 2)⁻¹ (σ g) (τ g)) *
+          (∏ g, G⁻¹ (σ g) (τ g)) *
             (∏ i, if a i && decide (σ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
+  intro G
   rw [twoCopySectorKernel_eq_trace, prod_momentOp_eq_weingarten_sum q hs e]
-  simp only [Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+  simp only [G, ← sitePerm_piProd q e, Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
     smul_eq_mul, trace_twoCopySector_mul_sitePerm,
     trace_sitePerm_conjTranspose_mul_twoCopySector]
   rw [Finset.mul_sum]

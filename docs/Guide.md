@@ -84,6 +84,12 @@ and a circuit with gates `sites` has moment `(List.ofFn fun i => Φ (sites i)).p
 Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
 `MatrixMap.IsCompletelyPositive`.
 
+The application owns `sitePerm` and its laws in `Circuit/SitePermutation`: they
+express the site-wise swaps used in the sector expansion. `sitePerm_piProd`
+identifies them with the reindexed tensor-product matrices in LeanHaar's covering
+formula. Vectorization uses LeanHaar's `matrixVec`, and Gram matrices use local
+bindings of Mathlib's `Matrix.gram`; there is no separate Gram definition here.
+
 ## How the proof goes
 
 1. The sector matrix of the circuit is a product of local `Γ`s (Lemma 1):
@@ -227,6 +233,7 @@ flowchart LR
 |---|---|
 | [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | `ringPairs`, `brickworkMoment`, palindrome `B(h+1) B(h+1).dual = B(2h+1)` |
 | [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and trace dual |
+| [SitePermutation](../BrickworkDesign/Circuit/SitePermutation.lean) | site-wise copy permutations, trace factorization and the bridge to the covering-layer formula |
 | [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | `twoCopySector`: traces, orthogonality, completeness |
 | [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | rank-one algebra for weighted orthogonal families |
 | [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | `twoCopySectorKernel`, full-input sector expansion, trace-dual formula |

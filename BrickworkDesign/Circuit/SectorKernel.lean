@@ -10,7 +10,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Orthogonal sector coordinates
 
-For the application's genuine sector projectors `E_a`, take `v a = endVec E_a`
+For the application's genuine sector projectors `E_a`, take `v a = matrixVec E_a`
 and `w a = Tr(E_a)`. The normalized sector vector is `(w a)⁻¹ • v a`.
 These lemmas use existing rank-one maps and inner products directly: no new
 projection, kernel, or channel carrier is introduced. Compression on both sides

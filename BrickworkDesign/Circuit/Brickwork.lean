@@ -3,6 +3,7 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import LeanHaar.Circuits.Layer
+import BrickworkDesign.Circuit.SitePermutation
 import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic
 
@@ -149,14 +150,18 @@ theorem brickworkMoment_dual (q k m depth : ℕ) :
 /-- The moment of any matching layer is the covering-layer Weingarten expansion. -/
 theorem prod_momentOp_ringPairs {k : ℕ} (q m t : ℕ) (hk : k ≤ q ^ 2)
     (X : Matrix (Fin k → Fin (q ^ (2 * m))) (Fin k → Fin (q ^ (2 * m))) ℂ) :
+    let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin k) =>
+      matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ 2))))))
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
     (List.ofFn fun g => Φ (matching(m, t) g)).prod X =
       ∑ σ : Fin m → Equiv.Perm (Fin k), ∑ π : Fin m → Equiv.Perm (Fin k),
-        ((∏ g, (weingartenGram (q ^ 2) k)⁻¹ (σ g) (π g)) *
+        ((∏ g, G⁻¹ (σ g) (π g)) *
           ((sitePerm q (fun i => π ((ringPairs m t).symm i).1))ᴴ * X).trace) •
-            sitePerm q (fun i => σ ((ringPairs m t).symm i).1) :=
-  prod_momentOp_eq_weingarten_sum q hk (ringPairs m t) X
+            sitePerm q (fun i => σ ((ringPairs m t).symm i).1) := by
+  intro G Φ
+  simpa only [← sitePerm_piProd q (ringPairs m t)] using
+    prod_momentOp_eq_weingarten_sum q hk (ringPairs m t) X
 
 /-- A depth-two circuit: the unshifted matching acts first, so its Heisenberg
 moment is the left factor. -/

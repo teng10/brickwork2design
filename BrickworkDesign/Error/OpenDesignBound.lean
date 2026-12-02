@@ -8,7 +8,7 @@ import BrickworkDesign.Parity.OpenCoordinates
 /-!
 # The 2-design bound for the open chain
 
-The manuscript's main theorem for the open chain, without hypotheses: `2L+1`
+The manuscript's main theorem for the open chain, without an additional mixing hypothesis: `2L+1`
 layers of independent two-site Haar gates on `n = 2m` qudits are a relative
 2-design with error at most `(1 + c r^L)^(n/2) - 1`, `r = 2q/(q^2+1)`,
 `c = (q+1)^2/(q-1)^2`. The half-word mixing estimate comes from the pinned spin
