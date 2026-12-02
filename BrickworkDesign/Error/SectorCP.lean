@@ -21,7 +21,7 @@ coordinate, sector, support and complete-positivity obligations are proved here.
 `DesignBound` keeps it as a hypothesis.
 No new circuit, channel, order or probability-law definition is introduced.
 The forward bridge holds for any physical circuit with a full-input sector
-expansion, and the converse for any superoperator; `OpenSectors` applies both
+expansion, and the converse for any matrix map; `OpenSectors` applies both
 to the open chain.
 -/
 
@@ -61,57 +61,15 @@ theorem isCompletelyPositive_of_posSemidef_expansion
   intro j _
   exact (Matrix.PosSemidef.PosSemidef_kronecker (hP i) (hQ j).transpose).smul (hc i j)
 
-set_option maxRecDepth 2048 in
-private theorem matrix_sector_expansion {n q : ℕ} (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)))))
-    (hT : ∀ X : Module.End ℂ (TensV (q ^ n) 2), (endVec.symm.conj T.toLinearMap) X =
-      ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-        (twoCopySectorKernel q T a b *
-          LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b * X)) •
-          ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-            twoCopySector q a)) (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
-    (toEndMatrix (q ^ n) 2).conj (endVec.symm.conj T.toLinearMap) X =
-      ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-        (twoCopySectorKernel q T a b *
-          (toEndMatrix (q ^ n) 2 (twoCopySector q b) * X).trace) •
-          ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-            toEndMatrix (q ^ n) 2 (twoCopySector q a)) := by
-  rw [LinearEquiv.conj_apply_apply, hT]
-  simp only [map_sum, map_smul]
-  congr 1
-  funext a
-  congr 1
-  funext b
-  rw [LinearMap.trace_eq_matrix_trace ℂ (tensorBasis (q ^ n) 2)]
-  rw [show LinearMap.toMatrix (tensorBasis (q ^ n) 2) (tensorBasis (q ^ n) 2)
-    (twoCopySector q b * (toEndMatrix (q ^ n) 2).symm X) =
-      toEndMatrix (q ^ n) 2 (twoCopySector q b) * X by
-        change toEndMatrix (q ^ n) 2 _ = _
-        rw [toEndMatrix_mul, LinearEquiv.apply_symm_apply]]
-
 private theorem normalized_sector_posSemidef {n q : ℕ} (hq : 2 ≤ q)
     (a : Fin n → Bool) :
-    ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-      toEndMatrix (q ^ n) 2 (twoCopySector q a)).PosSemidef := by
+    ((twoCopySector q a).trace⁻¹ • twoCopySector q a).PosSemidef := by
   apply (twoCopySector_posSemidef q a).smul
   rw [trace_twoCopySector_eq_ofReal, ← Complex.ofReal_inv, Complex.zero_le_real]
   apply inv_nonneg.mpr
   have hp := trace_twoCopySector_re_pos hq a
   rw [trace_twoCopySector_eq_ofReal, Complex.ofReal_re] at hp
   exact hp.le
-
-set_option maxRecDepth 2048 in
-private theorem matrix_sector_coefficient {n : ℕ} (q : ℕ)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) (a b : Fin n → Bool) :
-    twoCopySectorKernel q T a b =
-      (toEndMatrix (q ^ n) 2 (twoCopySector q a) *
-        (toEndMatrix (q ^ n) 2).conj (endVec.symm.conj T.toLinearMap)
-          ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b))⁻¹ •
-            toEndMatrix (q ^ n) 2 (twoCopySector q b))).trace := by
-  rw [twoCopySectorKernel_eq_trace,
-    LinearMap.trace_eq_matrix_trace ℂ (tensorBasis (q ^ n) 2)]
-  change (toEndMatrix (q ^ n) 2 _).trace = _
-  rw [toEndMatrix_mul, LinearEquiv.conj_apply_apply (toEndMatrix (q ^ n) 2),
-    ← map_smul, LinearEquiv.symm_apply_apply]
 
 private theorem expansion_sub {I J A : Type*} [Fintype I] [Fintype J] [Fintype A]
     (M N : MatrixMap A A ℂ) (P : I → Matrix A A ℂ) (Q : J → Matrix A A ℂ)
@@ -135,48 +93,35 @@ private theorem expansion_sub {I J A : Type*} [Fintype I] [Fintype J] [Fintype A
 full-input sector expansion imply both CP-order inequalities for arbitrary
 ancillas. Both the periodic and the open brickwork circuits have such an
 expansion. -/
-theorem circuitMoment_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
-    (sites : Fin length → (Fin s ↪ Fin n))
-    (hexp : ∀ X : Module.End ℂ (TensV (q ^ n) 2),
-      (endVec.symm.conj (circuitMoment q 2 sites).toLinearMap) X =
-        ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-          (twoCopySectorKernel q (circuitMoment q 2 sites) a b *
-            LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b * X)) •
-            ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-              twoCopySector q a))
-    {ε : ℝ}
-    (hK : ∀ a b : Fin n → Bool,
-      |(twoCopySectorKernel q (circuitMoment q 2 sites) a b).re -
-          (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) a b).re| ≤
-        ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) a b).re) :
-    let C := (toEndMatrix (q ^ n) 2).conj
-      (endVec.symm.conj (circuitMoment q 2 sites).toLinearMap)
-    let H := (toEndMatrix (q ^ n) 2).conj
-      (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)).toLinearMap)
+theorem prod_momentOp_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
+    (sites : Fin length → (Fin s ↪ Fin n)) {ε : ℝ} :
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
+    let C := (List.ofFn fun i => Φ (sites i)).prod
+    let H := momentOp 2 (haarProb (q ^ n))
+    (∀ X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ,
+      C X = ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
+        (twoCopySectorKernel q C a b * (twoCopySector q b * X).trace) •
+          ((twoCopySector q a).trace⁻¹ • twoCopySector q a)) →
+    (∀ a b : Fin n → Bool,
+      |(twoCopySectorKernel q C a b).re - (twoCopySectorKernel q H a b).re| ≤
+        ε * (twoCopySectorKernel q H a b).re) →
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
   classical
-  let C := (toEndMatrix (q ^ n) 2).conj
-    (endVec.symm.conj (circuitMoment q 2 sites).toLinearMap)
-  let H := (toEndMatrix (q ^ n) 2).conj
-    (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)).toLinearMap)
-  let Q := fun a : Fin n → Bool => toEndMatrix (q ^ n) 2 (twoCopySector q a)
-  let P := fun a : Fin n → Bool =>
-    (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ • Q a
-  let c := twoCopySectorKernel q (circuitMoment q 2 sites)
-  let d := twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n))
+  intro Φ C H hexp hK
+  let Q := fun a : Fin n → Bool => twoCopySector q a
+  let P := fun a : Fin n → Bool => (twoCopySector q a).trace⁻¹ • Q a
+  let c := twoCopySectorKernel q C
+  let d := twoCopySectorKernel q H
   have hP (a : Fin n → Bool) : (P a).PosSemidef := normalized_sector_posSemidef hq a
   have hQ (a : Fin n → Bool) : (Q a).PosSemidef := twoCopySector_posSemidef q a
-  have hC (X) : C X = ∑ a, ∑ b, (c a b * (Q b * X).trace) • P a :=
-    matrix_sector_expansion _ hexp X
+  have hC (X) : C X = ∑ a, ∑ b, (c a b * (Q b * X).trace) • P a := hexp X
   have hH (X) : H X = ∑ a, ∑ b, (d a b * (Q b * X).trace) • P a :=
-    matrix_sector_expansion _ (haarMoment_sector_reduction hq hn) X
+    haarMoment_sector_reduction hq hn X
   have hc (a b : Fin n → Bool) : c a b = ((c a b).re : ℂ) :=
-    twoCopySectorKernel_circuitMoment_eq_re hq _ a b
-  have hd (a b : Fin n → Bool) : d a b = ((d a b).re : ℂ) := by
-    apply Complex.ext
-    · rfl
-    · exact (Complex.nonneg_iff.mp (twoCopySectorKernel_haarMoment_nonneg hq a b)).2.symm
+    twoCopySectorKernel_prod_momentOp_eq_re hq sites a b
+  have hd (a b : Fin n → Bool) : d a b = ((d a b).re : ℂ) :=
+    Complex.eq_re_of_ofReal_le (twoCopySectorKernel_haarMoment_nonneg hq a b)
   have hlo (a b : Fin n → Bool) :
       0 ≤ c a b - ((1 - ε : ℝ) : ℂ) * d a b := by
     rw [hc, hd, ← Complex.ofReal_mul, ← Complex.ofReal_sub, Complex.zero_le_real]
@@ -204,22 +149,19 @@ theorem circuitMoment_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 
     simpa only [one_smul] using hcp
 
 /-- The relative CP inequalities force every sector coefficient bound, for any
-two-copy superoperator. Testing each CP difference on a normalized sector and
+two-copy matrix map. Testing each CP difference on a normalized sector and
 taking its overlap with a positive sector projector proves the converse of
-`circuitMoment_cp_of_entrywise`, without any mixing hypothesis. -/
+`prod_momentOp_cp_of_entrywise`, without any mixing hypothesis. -/
 theorem twoCopySectorKernel_entrywise_of_cp {n q : ℕ} (hq : 2 ≤ q)
-    (T : EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ]
-      EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)))) {ε : ℝ}
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) {ε : ℝ}
     (hCP :
-      let C := (toEndMatrix (q ^ n) 2).conj (endVec.symm.conj T.toLinearMap)
-      let H := (toEndMatrix (q ^ n) 2).conj
-        (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)).toLinearMap)
-      MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
+      let H := momentOp 2 (haarProb (q ^ n))
+      MatrixMap.IsCompletelyPositive (T - ((1 - ε : ℝ) : ℂ) • H) ∧
+        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - T)) :
     ∀ a b : Fin n → Bool,
       |(twoCopySectorKernel q T a b).re -
-          (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) a b).re| ≤
-        ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) a b).re := by
+          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) a b).re| ≤
+        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) a b).re := by
   rcases hCP with ⟨hlo, hhi⟩
   intro a b
   have hlo' := (twoCopySector_posSemidef q a).trace_mul_nonneg
@@ -228,7 +170,7 @@ theorem twoCopySectorKernel_entrywise_of_cp {n q : ℕ} (hq : 2 ≤ q)
     (hhi.IsPositive (normalized_sector_posSemidef hq b))
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, Matrix.mul_sub,
     Matrix.mul_smul, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul,
-    ← matrix_sector_coefficient] at hlo' hhi'
+    ← twoCopySectorKernel_eq_trace] at hlo' hhi'
   have hl := (Complex.nonneg_iff.mp hlo').1
   have hh := (Complex.nonneg_iff.mp hhi').1
   simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
@@ -241,17 +183,15 @@ theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (depth : ℕ) {ε : ℝ}
     (hK : ∀ a b : Fin (2 * m) → Bool,
       |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
-          (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re| ≤
-        ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re) :
-    let C := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (brickworkMoment q 2 m (depth + 1)).toLinearMap)
-    let H := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
+          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re) :
+    let C := brickworkMoment q 2 m (depth + 1)
+    let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
   have hexp := brickworkMoment_sector_reduction hq m depth
-  rw [brickworkMoment_eq_circuitMoment] at hexp hK ⊢
-  exact circuitMoment_cp_of_entrywise hq (by omega) _ hexp hK
+  rw [brickworkMoment_eq_prod_momentOp] at hexp hK ⊢
+  exact prod_momentOp_cp_of_entrywise hq (by omega) _ hexp hK
 
 /-- The relative CP inequalities force every physical sector coefficient bound.
 Testing each CP difference on a normalized sector and taking its overlap with a
@@ -259,16 +199,14 @@ positive sector projector proves the converse, without any mixing hypothesis. -/
 theorem brickworkMoment_entrywise_of_cp {q m : ℕ} (hq : 2 ≤ q)
     (depth : ℕ) {ε : ℝ}
     (hCP :
-      let C := (toEndMatrix (q ^ (2 * m)) 2).conj
-        (endVec.symm.conj (brickworkMoment q 2 m (depth + 1)).toLinearMap)
-      let H := (toEndMatrix (q ^ (2 * m)) 2).conj
-        (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
+      let C := brickworkMoment q 2 m (depth + 1)
+      let H := momentOp 2 (haarProb (q ^ (2 * m)))
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
     ∀ a b : Fin (2 * m) → Bool,
       |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
-          (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re| ≤
-        ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re :=
+          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re :=
   twoCopySectorKernel_entrywise_of_cp hq _ hCP
 
 /-- For positive-depth brickwork, the manuscript's relative CP inequalities are
@@ -276,16 +214,14 @@ exactly the division-free bounds on all sector coefficients. Entries across
 parity vanish; no division by a zero Haar coefficient is used. -/
 theorem brickworkMoment_cp_iff_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (depth : ℕ) (ε : ℝ) :
-    (let C := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (brickworkMoment q 2 m (depth + 1)).toLinearMap)
-    let H := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
+    (let C := brickworkMoment q 2 m (depth + 1)
+    let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) ↔
       ∀ a b : Fin (2 * m) → Bool,
         |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
-            (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re| ≤
-          ε * (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) a b).re :=
+            (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+          ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re :=
   ⟨brickworkMoment_entrywise_of_cp hq depth, brickworkMoment_cp_of_entrywise hq hm depth⟩
 
 /-- A uniform physical half-word χ² estimate implies the manuscript's two
@@ -295,12 +231,10 @@ theorem brickworkMoment_cp_of_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (h : ℕ) {ε : ℝ}
     (hχ : ∀ b : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).adjoint x b).re)
-        (fun x => (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))) x b).re) ≤ ε) :
-    let C := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (brickworkMoment q 2 m (2 * h + 1)).toLinearMap)
-    let H := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
+        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual x b).re)
+        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε) :
+    let C := brickworkMoment q 2 m (2 * h + 1)
+    let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) :=
   brickworkMoment_cp_of_entrywise hq hm (2 * h)
