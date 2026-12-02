@@ -77,7 +77,7 @@ To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
 
 | Folder | Modules |
 |---|---|
-| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `SitePermutation`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
+| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
 | `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
 | `Parity/` (cumulative parities) | `OpenCoordinates` |
 | `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `PartialCopy`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |

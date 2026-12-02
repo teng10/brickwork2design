@@ -7,7 +7,6 @@ import BrickworkDesign.Circuit.OpenBrickwork
 import BrickworkDesign.Circuit.SectorDynamics
 import BrickworkDesign.Circuit.SectorKernel
 import BrickworkDesign.Circuit.SectorReduction
-import BrickworkDesign.Circuit.SitePermutation
 import BrickworkDesign.Circuit.TwoCopySectors
 import BrickworkDesign.Error.DesignBound
 import BrickworkDesign.Error.HalfWord

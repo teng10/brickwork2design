@@ -65,7 +65,7 @@ repository.
 | `openLayer m t` | open chain, last even gate `(n-2, n-1)`: l.136 | the gates of layer `t`: all `m` pairs for even `t`, the first `m - 1` for odd `t` |
 | `openBrickworkMoment q k m d` | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.139; moment channel: l.98-100 | product of the `d` layer moments, `d = 2L+1`; layer `t` is the product of the gate moments `Φ (openLayer m t g)` |
 | `brickworkMoment q k m d` | the same, periodic layers: l.139, l.658-661 | the same with the full periodic layers |
-| `twoCopySector q a` | `P_a`: l.120, l.419; notation table l.330 | `E_a = P_a / 2^n = ⊗_i (I + (-1)^{a_i} F) / 2` |
+| `twoCopySector q a` | `P_a`: l.120, l.419; notation table l.330 | `E_a = P_a / 2^n = ⊗_i ((I + (-1)^{a_i} F) / 2)` |
 | `twoCopySectorKernel q T a b` | `Λ`: l.170; `Φ(Π_a) = Σ_b Λ_ba Π_b`: l.582 (Lemma 1, l.470) | `Tr(E_a T(Π_b))` with `Π_b = E_b / Tr E_b`; rows are outputs |
 | `chiSquared μ ν` | `χ²(Λ e_a ‖ π)`: l.193; notation table l.335 | `Σ_x μ(x)² / ν(x) - 1` |
 | `pinnedSpins m p y` | `y_0 = 0`, `y_i = a_1 + … + a_i mod 2`: l.200-202, l.777-780 | `(0, y_1, …, y_{n-1}, p)` |
@@ -84,11 +84,13 @@ and a circuit with gates `sites` has moment `(List.ofFn fun i => Φ (sites i)).p
 Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
 `MatrixMap.IsCompletelyPositive`.
 
-The application owns `sitePerm` and its laws in `Circuit/SitePermutation`: they
-express the site-wise swaps used in the sector expansion. `sitePerm_piProd`
-identifies them with the reindexed tensor-product matrices in LeanHaar's covering
-formula. Vectorization uses LeanHaar's `matrixVec`, and Gram matrices use local
-bindings of Mathlib's `Matrix.gram`; there is no separate Gram definition here.
+The sector projector is defined directly as the tensor product
+`E_a = ⊗ᵢ ((I + (-1)^(aᵢ) F) / 2)`, reindexed from site coordinates to register
+coordinates. Its trace, orthogonality and swap identities follow from the local
+projectors. For arbitrary input matrices, the covering-layer Weingarten formula expresses
+the output in the sector span; full-matching coefficients specialize the disjoint-gate result.
+Vectorization uses LeanHaar's `matrixVec`, and Gram matrices use local bindings
+of Mathlib's `Matrix.gram`.
 
 ## How the proof goes
 
@@ -233,7 +235,6 @@ flowchart LR
 |---|---|
 | [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | `ringPairs`, `brickworkMoment`, palindrome `B(h+1) B(h+1).dual = B(2h+1)` |
 | [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and trace dual |
-| [SitePermutation](../BrickworkDesign/Circuit/SitePermutation.lean) | site-wise copy permutations, trace factorization and the bridge to the covering-layer formula |
 | [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | `twoCopySector`: traces, orthogonality, completeness |
 | [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | rank-one algebra for weighted orthogonal families |
 | [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | `twoCopySectorKernel`, full-input sector expansion, trace-dual formula |

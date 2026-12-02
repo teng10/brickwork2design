@@ -104,15 +104,13 @@ theorem sum_trace_twoCopySector_same_parity {n : ℕ} (q : ℕ) (b : Fin n → B
   have hall : (∑ a : Fin n → Bool, (twoCopySector q a).trace) = ((q ^ n : ℕ) : ℂ)^2 := by
     rw [← Matrix.trace_sum, sum_twoCopySector, Matrix.trace_one]
     simp only [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow]
-  have hswap : sitePerm q (fun _ : Fin n => Equiv.swap (0 : Fin 2) 1) = 𝔽 (q ^ n) :=
-    sitePerm_const _
-  have hsign := sitePerm_eq_sum_twoCopySector (n := n) q (fun _ => Equiv.swap 0 1)
-  simp only [hswap, decide_true, Bool.and_true] at hsign
   have hweight : (∑ a : Fin n → Bool,
       (∏ i, if a i then (-1 : ℂ) else 1) * (twoCopySector q a).trace) =
         ((q ^ n : ℕ) : ℂ) := by
-    have ht := congrArg Matrix.trace hsign
-    simpa only [Matrix.trace_sum, Matrix.trace_smul, smul_eq_mul, trace_k2_swap] using ht.symm
+    calc
+      _ = (∑ a : Fin n → Bool, twoCopySector q a * 𝔽 (q ^ n)).trace := by
+        simp only [Matrix.trace_sum, twoCopySector_mul_swap, Matrix.trace_smul, smul_eq_mul]
+      _ = _ := by rw [← Finset.sum_mul, sum_twoCopySector, Matrix.one_mul, trace_k2_swap]
   calc
     _ = (∑ a : Fin n → Bool,
         ((twoCopySector q a).trace +

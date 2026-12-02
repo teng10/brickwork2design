@@ -86,22 +86,100 @@ private abbrev sectorProjection {n : ℕ} (q : ℕ) :
   ∑ a : Fin n → Bool, (twoCopySector q a).trace⁻¹ •
     rankOne ℂ (matrixVec (twoCopySector q a)) (matrixVec (twoCopySector q a))
 
-private theorem sitePerm_mem_sector_span {n : ℕ} (q : ℕ)
-    (g : Fin n → Equiv.Perm (Fin 2)) :
-    matrixVec (sitePerm q g) ∈
+private theorem perm_two_spectral_entry (q : ℕ) (σ : Equiv.Perm (Fin 2))
+    (u v : Fin 2 → Fin q) :
+    (∑ b : Bool, (if b && decide (σ = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
+      ((1 + (if b then (-1 : ℂ) else 1) • 𝔽 q) u v / 2)) =
+      (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin q))) :
+        Matrix (Fin 2 → Fin q) (Fin 2 → Fin q) ℂ) u v := by
+  have h := Finset.mem_univ σ
+  rw [sum_perm_k2_eq_set_id_swap] at h
+  simp only [Finset.mem_insert, Finset.mem_singleton] at h
+  rcases h with rfl | rfl
+  · have hne : (Equiv.refl (Fin 2)) ≠ Equiv.swap 0 1 := by decide
+    simp only [hne, decide_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
+      Fintype.sum_bool, Matrix.add_apply, Matrix.smul_apply,
+      smul_eq_mul, neg_mul, one_mul]
+    have hP : (Matrix.permMatrixHom
+        ((Equiv.refl (Fin 2)).arrowCongr (Equiv.refl (Fin q))) :
+        Matrix (Fin 2 → Fin q) (Fin 2 → Fin q) ℂ) = 1 := map_one _
+    rw [hP]
+    ring
+  · simp only [decide_true, Bool.and_true, Fintype.sum_bool,
+      Bool.false_eq_true, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
+      smul_eq_mul, neg_mul, one_mul]
+    change _ = 𝔽 q u v
+    ring
+
+/-- A covering-layer permutation at two copies is a signed sum of tensor sectors. -/
+private theorem coveringPerm_eq_sum_twoCopySector {m s n : ℕ} (q : ℕ)
+    (e : Fin m × Fin s ≃ Fin n) (σ : Fin m → Equiv.Perm (Fin 2)) :
+    let restrict := fun (z : Fin 2 → Fin (q ^ n)) (g : Fin m) =>
+      fun c => finFunctionFinEquiv (fun a => finFunctionFinEquiv.symm (z c) (e (g, a)))
+    (Matrix.piProd fun g => (Matrix.permMatrixHom
+      ((σ g).arrowCongr (Equiv.refl (Fin (q ^ s)))) :
+        Matrix (Fin 2 → Fin (q ^ s)) (Fin 2 → Fin (q ^ s)) ℂ)).submatrix restrict restrict =
+      ∑ a : Fin n → Bool,
+        (∏ i, if a i && decide (σ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) •
+          twoCopySector q a := by
+  classical
+  intro restrict
+  ext I J
+  have hE (a : Fin n → Bool) : twoCopySector q a I J =
+      ∏ i, (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
+        (fun c => finFunctionFinEquiv.symm (I c) i)
+        (fun c => finFunctionFinEquiv.symm (J c) i) / 2 :=
+    matrixVec_twoCopySector_apply q a (I, J)
+  simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, hE,
+    ← Finset.prod_mul_distrib]
+  rw [← Fintype.prod_sum (fun i (b : Bool) =>
+    (if b && decide (σ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
+      ((1 + (if b then (-1 : ℂ) else 1) • 𝔽 q)
+        (fun c => finFunctionFinEquiv.symm (I c) i)
+        (fun c => finFunctionFinEquiv.symm (J c) i) / 2))]
+  simp only [perm_two_spectral_entry, Matrix.submatrix_apply, Matrix.piProd, Matrix.of_apply]
+  dsimp only [restrict]
+  simp only [Matrix.permMatrixHom_apply, Equiv.Perm.permMatrix,
+    PEquiv.toMatrix_toPEquiv_eq, Matrix.submatrix_apply, Matrix.one_apply,
+    Equiv.Perm.inv_def, Equiv.symm_apply_eq]
+  rw [Fintype.prod_boole, Fintype.prod_boole]
+  congr 1
+  apply propext
+  constructor
+  · intro h i
+    funext c
+    have hread := congrFun (h (e.symm i).1) c
+    have hh := congrFun (finFunctionFinEquiv.injective hread) (e.symm i).2
+    simpa only [e.apply_symm_apply, Function.comp_apply, Equiv.arrowCongr_apply,
+      Equiv.refl_apply, id_eq] using hh
+  · intro h g
+    funext c
+    apply congrArg finFunctionFinEquiv
+    funext a
+    simpa only [Equiv.symm_apply_apply, Function.comp_apply, Equiv.arrowCongr_apply,
+      Equiv.refl_apply, id_eq] using congrFun (h (e (g, a))) c
+
+
+private theorem matrixVec_mem_sector_span_of_eq_sum {n : ℕ} (q : ℕ)
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+    (c : (Fin n → Bool) → ℂ) (h : X = ∑ a, c a • twoCopySector q a) :
+    matrixVec X ∈
       Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (twoCopySector q a)) := by
-  rw [sitePerm_eq_sum_twoCopySector]
+  rw [h]
   simp only [map_sum, map_smul]
-  apply Submodule.sum_mem
-  intro a _
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
+  exact Submodule.sum_mem _ fun a _ =>
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
 
 private theorem sectorProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
-    (g h : Fin n → Equiv.Perm (Fin 2)) :
-    sectorProjection q * rankOne ℂ (matrixVec (sitePerm q g)) (matrixVec (sitePerm q h)) =
-        rankOne ℂ (matrixVec (sitePerm q g)) (matrixVec (sitePerm q h)) ∧
-      rankOne ℂ (matrixVec (sitePerm q g)) (matrixVec (sitePerm q h)) * sectorProjection q =
-        rankOne ℂ (matrixVec (sitePerm q g)) (matrixVec (sitePerm q h)) := by
+    (X Y : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+    (hX : matrixVec X ∈ Submodule.span ℂ
+      (Set.range fun a : Fin n → Bool => matrixVec (twoCopySector q a)))
+    (hY : matrixVec Y ∈ Submodule.span ℂ
+      (Set.range fun a : Fin n → Bool => matrixVec (twoCopySector q a))) :
+    sectorProjection q * rankOne ℂ (matrixVec X) (matrixVec Y) =
+        rankOne ℂ (matrixVec X) (matrixVec Y) ∧
+      rankOne ℂ (matrixVec X) (matrixVec Y) * sectorProjection q =
+        rankOne ℂ (matrixVec X) (matrixVec Y) := by
   let v := fun a : Fin n → Bool => matrixVec (twoCopySector q a)
   let w := fun a : Fin n → Bool => (twoCopySector q a).trace.re
   have hw (a) : w a ≠ 0 := (trace_twoCopySector_re_pos hq a).ne'
@@ -109,27 +187,9 @@ private theorem sectorProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
     simp only [v, w, inner_matrixVec_twoCopySector, ← sector_trace_real]
   constructor
   · simpa only [v, w, ← sector_trace_real] using
-      weighted_rankOne_sum_mul_rankOne v w hw hi _ _ (sitePerm_mem_sector_span q g)
+      weighted_rankOne_sum_mul_rankOne v w hw hi _ _ hX
   · simpa only [v, w, ← sector_trace_real] using
-      rankOne_mul_weighted_rankOne_sum v w hw hi _ _ (sitePerm_mem_sector_span q h)
-
-/-- A vectorized covering layer is the rank-one form of its Weingarten expansion. -/
-private theorem vec_covering {s n m : ℕ} (q : ℕ) (hs : 2 ≤ q ^ s)
-    (e : Fin m × Fin s ≃ Fin n) :
-    let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
-      matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ s))))))
-    vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
-      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod =
-      ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ π : Fin m → Equiv.Perm (Fin 2),
-        (∏ g, G⁻¹ (σ g) (π g)) •
-          rankOne ℂ (matrixVec (sitePerm q (fun i => σ (e.symm i).1)))
-            (matrixVec (sitePerm q (fun i => π (e.symm i).1))) := by
-  intro G
-  ext1 x
-  obtain ⟨X, rfl⟩ := matrixVec.surjective x
-  rw [vec_matrixVec, prod_momentOp_eq_weingarten_sum q hs e X]
-  simp only [G, ← sitePerm_piProd q e, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-    rankOne_apply, inner_matrixVec_matrixVec, smul_smul]
+      rankOne_mul_weighted_rankOne_sum v w hw hi _ _ hY
 
 private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) :
@@ -137,8 +197,27 @@ private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2
       (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod
     sectorProjection q * L = L ∧ L * sectorProjection q = L := by
   intro L
-  have hL := vec_covering q hs e
-  simp only [L, hL]
+  let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
+    matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ s))))))
+  let restrict := fun (z : Fin 2 → Fin (q ^ n)) (g : Fin m) =>
+    fun c => finFunctionFinEquiv (fun a => finFunctionFinEquiv.symm (z c) (e (g, a)))
+  let P := fun σ : Fin m → Equiv.Perm (Fin 2) =>
+    (Matrix.piProd fun g => (Matrix.permMatrixHom
+      ((σ g).arrowCongr (Equiv.refl (Fin (q ^ s)))) :
+        Matrix (Fin 2 → Fin (q ^ s)) (Fin 2 → Fin (q ^ s)) ℂ)).submatrix restrict restrict
+  have hP (σ) : matrixVec (P σ) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (twoCopySector q a)) :=
+    matrixVec_mem_sector_span_of_eq_sum q (P σ) _
+      (coveringPerm_eq_sum_twoCopySector q e σ)
+  have hL : L = ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ π : Fin m → Equiv.Perm (Fin 2),
+      (∏ g, G⁻¹ (σ g) (π g)) • rankOne ℂ (matrixVec (P σ)) (matrixVec (P π)) := by
+    dsimp only [L]
+    ext1 x
+    obtain ⟨X, rfl⟩ := matrixVec.surjective x
+    rw [vec_matrixVec, prod_momentOp_eq_weingarten_sum q hs e X]
+    simp only [G, P, restrict, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+      rankOne_apply, inner_matrixVec_matrixVec, smul_smul]
+  rw [hL]
   constructor
   · simp only [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -148,7 +227,7 @@ private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2
     change (sectorProjection q).comp (_ • _) = _
     rw [ContinuousLinearMap.comp_smul]
     exact congrArg (fun A => _ • A)
-      (sectorProjection_rankOne hq (fun i => σ (e.symm i).1) (fun i => τ (e.symm i).1)).1
+      (sectorProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).1
   · simp only [Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro σ _
@@ -157,7 +236,7 @@ private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2
     change ContinuousLinearMap.comp (_ • _) (sectorProjection q) = _
     rw [ContinuousLinearMap.smul_comp]
     exact congrArg (fun A => _ • A)
-      (sectorProjection_rankOne hq (fun i => σ (e.symm i).1) (fun i => τ (e.symm i).1)).2
+      (sectorProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).2
 
 private theorem sectorProjection_matching {q : ℕ} (hq : 2 ≤ q) (m t : ℕ) :
     let L := vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
@@ -194,22 +273,28 @@ private theorem sectorProjection_brickwork_dual {q : ℕ} (hq : 2 ≤ q) (m dept
       vec (brickworkMoment q 2 m (depth + 1)).dual := by
   rw [brickworkMoment_succ_dual, vec_mul, ← mul_assoc, (sectorProjection_matching hq m depth).1]
 
-/-- The vectorized global Haar moment is the rank-one form of its Weingarten expansion. -/
-private theorem vec_haar {n q : ℕ} (hd : 2 ≤ q ^ n) :
-    let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
-      matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ n))))))
-    vec (momentOp 2 (haarProb (q ^ n))) =
-      ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
-        G⁻¹ σ τ •
-          rankOne ℂ (matrixVec (sitePerm q (fun _ : Fin n => σ)))
-            (matrixVec (sitePerm q (fun _ : Fin n => τ))) := by
-  intro G
-  ext1 x
-  obtain ⟨X, rfl⟩ := matrixVec.surjective x
-  rw [vec_matrixVec, momentOp_haar_eq_sum hd]
-  simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-    rankOne_apply, inner_matrixVec_matrixVec, sitePerm_conjTranspose]
-  simp only [G, sitePerm_const, Matrix.mulVec, dotProduct, Finset.sum_smul, smul_smul]
+private theorem permMatrix_eq_sum_twoCopySector {n : ℕ} (q : ℕ)
+    (σ : Equiv.Perm (Fin 2)) :
+    (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ n)))) :
+      Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) =
+      ∑ a : Fin n → Bool,
+        (∏ i, if a i && decide (σ = Equiv.swap 0 1) then (-1 : ℂ) else 1) •
+          twoCopySector q a := by
+  have hσ := Finset.mem_univ σ
+  rw [sum_perm_k2_eq_set_id_swap] at hσ
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hσ
+  rcases hσ with rfl | rfl
+  · have hP : (Matrix.permMatrixHom ((Equiv.refl (Fin 2)).arrowCongr
+        (Equiv.refl (Fin (q ^ n)))) :
+        Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) = 1 :=
+      map_one Matrix.permMatrixHom
+    rw [hP]
+    simpa [show Equiv.refl (Fin 2) ≠ Equiv.swap 0 1 by decide] using
+      (sum_twoCopySector (n := n) q).symm
+  · change 𝔽 (q ^ n) = _
+    rw [show 𝔽 (q ^ n) = 𝔽 (q ^ n) * (∑ a : Fin n → Bool, twoCopySector q a) by
+      rw [sum_twoCopySector, Matrix.mul_one], Finset.mul_sum]
+    simp only [swap_mul_twoCopySector, decide_true, Bool.and_true]
 
 private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
     sectorProjection q * vec (momentOp 2 (haarProb (q ^ n))) =
@@ -217,7 +302,24 @@ private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
       vec (momentOp 2 (haarProb (q ^ n))) * sectorProjection q =
         vec (momentOp 2 (haarProb (q ^ n))) := by
   have hd : 2 ≤ q ^ n := hq.trans (le_self_pow (by omega) (by omega))
-  rw [vec_haar hd]
+  let P := fun σ : Equiv.Perm (Fin 2) => (Matrix.permMatrixHom
+    (σ.arrowCongr (Equiv.refl (Fin (q ^ n)))) :
+      Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+  let G := Matrix.gram ℂ (fun σ => matrixVec (P σ))
+  have hP (σ) : matrixVec (P σ) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (twoCopySector q a)) :=
+    matrixVec_mem_sector_span_of_eq_sum q (P σ) _ (permMatrix_eq_sum_twoCopySector q σ)
+  have hL : vec (momentOp 2 (haarProb (q ^ n))) =
+      ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
+        G⁻¹ σ τ • rankOne ℂ (matrixVec (P σ)) (matrixVec (P τ)) := by
+    ext1 x
+    obtain ⟨X, rfl⟩ := matrixVec.surjective x
+    rw [vec_matrixVec, momentOp_haar_eq_sum hd]
+    simp only [G, P, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+      rankOne_apply, inner_matrixVec_matrixVec, Matrix.permMatrixHom_apply,
+      Matrix.conjTranspose_permMatrix, inv_inv, Matrix.mulVec, dotProduct, Finset.sum_smul, smul_smul]
+    rfl
+  rw [hL]
   constructor
   · simp only [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -227,7 +329,7 @@ private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
     change (sectorProjection q).comp (_ • _) = _
     rw [ContinuousLinearMap.comp_smul]
     exact congrArg (fun A => _ • A)
-      (sectorProjection_rankOne hq (fun _ => σ) (fun _ => τ)).1
+      (sectorProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).1
   · simp only [Finset.sum_mul]
     apply Finset.sum_congr rfl
     intro σ _
@@ -236,7 +338,7 @@ private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
     change ContinuousLinearMap.comp (_ • _) (sectorProjection q) = _
     rw [ContinuousLinearMap.smul_comp]
     exact congrArg (fun A => _ • A)
-      (sectorProjection_rankOne hq (fun _ => σ) (fun _ => τ)).2
+      (sectorProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).2
 
 /-! ### Sector coefficients -/
 
