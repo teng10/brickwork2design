@@ -12,7 +12,7 @@ import Mathlib.Tactic
 
 `twoCopySector q a` is the genuine orthogonal sector projector `E_a = P_a / 2^n`,
 where the manuscript writes `P_a = tensor_i (I + (-1)^(a_i) F)`.
-The finite expansion uses the existing site-wise copy permutations and operator carrier.
+It is a matrix on two copies of the register, expanded over the site-wise copy permutations.
 -/
 
 noncomputable section
@@ -49,10 +49,20 @@ private theorem character_orthogonal {n : ℕ} (a b : Fin n → Bool) :
 
 private theorem gram_bitPerm (q : ℕ) (a b : Bool) :
     weingartenGram q 2 (bitPerm a) (bitPerm b) = if a = b then (q : ℂ)^2 else q := by
-  cases a <;> cases b <;>
-    simp only [bitPerm, Bool.false_eq_true, Bool.true_eq_false, ↓reduceIte, weingartenGram,
-      inv_one, Equiv.swap_inv, permOp_one, permOp_k2_swap, LinearMap.id_comp,
-      LinearMap.comp_id, swap_swap, trace_k2_id, trace_k2_swap]
+  have hone : (Matrix.permMatrixHom ((1 : Equiv.Perm (Fin 2)).arrowCongr (Equiv.refl (Fin q))) :
+      Matrix (Fin 2 → Fin q) (Fin 2 → Fin q) ℂ) = 1 := map_one Matrix.permMatrixHom
+  by_cases hab : a = b
+  · subst hab
+    rw [weingartenGram_apply_self, ite_eq_left rfl]
+  · rw [ite_eq_right hab, weingartenGram_eq_trace_permMatrix]
+    cases a <;> cases b
+    · exact absurd rfl hab
+    · rw [show bitPerm false = 1 from rfl, inv_one, hone, Matrix.one_mul]
+      exact trace_k2_swap
+    · rw [show bitPerm false = 1 from rfl, show bitPerm true = Equiv.swap 0 1 from rfl,
+        Equiv.swap_inv, hone, Matrix.mul_one]
+      exact trace_k2_swap
+    · exact absurd rfl hab
 
 private theorem local_overlap (q : ℕ) (g a : Bool) :
     (∑ h : Bool, bitSign a h * weingartenGram q 2 (bitPerm g) (bitPerm h)) =
@@ -63,7 +73,7 @@ private theorem local_overlap (q : ℕ) (g a : Bool) :
 /-- The genuine sector projector `E_a = P_a / 2^n` in the manuscript's notation.
 Its finite expansion is the tensor product of the local symmetric/antisymmetric projectors. -/
 def twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    Module.End ℂ (TensV (q ^ n) 2) :=
+    Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ :=
   ((2 : ℂ) ^ n)⁻¹ • ∑ g : Fin n → Bool,
     character a g • sitePerm q (fun i => bitPerm (g i))
 
@@ -77,7 +87,7 @@ private theorem inner_sitePerm_twoCopySector {n : ℕ} (q : ℕ)
     inner ℂ (endVec (sitePerm q (fun i => bitPerm (g i)))) (endVec (twoCopySector q a)) =
       ((2 : ℂ)^n)⁻¹ * character a g * ∏ i, (q : ℂ) * (q + if a i then -1 else 1) := by
   rw [endVec_twoCopySector, inner_smul_right, inner_sum]
-  simp_rw [inner_smul_right, inner_endVec_sitePerm]
+  simp_rw [inner_smul_right, inner_endVec_endVec, trace_sitePerm_conjTranspose_mul]
   simp only [character, ← Finset.prod_mul_distrib]
   rw [← Fintype.prod_sum (fun i (h : Bool) =>
     bitSign (a i) h * weingartenGram q 2 (bitPerm (g i)) (bitPerm h))]
@@ -86,18 +96,17 @@ private theorem inner_sitePerm_twoCopySector {n : ℕ} (q : ℕ)
   ring
 
 private theorem trace_twoCopySector_aux {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q^n) 2) (twoCopySector q a) =
+    (twoCopySector q a).trace =
       ((2 : ℂ)^n)⁻¹ * ∏ i, (q : ℂ) * (q + if a i then -1 else 1) := by
   have h := inner_sitePerm_twoCopySector q (fun _ => false) a
-  have htrace := inner_endVec_perm_eq_trace (d := q^n) (k := 2) 1 (twoCopySector q a)
-  simp only [inv_one, permOp_one, LinearMap.id_comp] at htrace
-  change inner ℂ (endVec (1 : Module.End ℂ (TensV (q^n) 2))) (endVec (twoCopySector q a)) = _ at htrace
-  simpa only [bitPerm, Bool.false_eq_true, ite_false, sitePerm_one, character,
-    Bool.and_false, bitSign, Finset.prod_const_one, mul_one, htrace] using h
+  rw [inner_endVec_endVec, show (fun _ : Fin n => bitPerm false) = fun _ => 1 from rfl,
+    sitePerm_one, Matrix.conjTranspose_one, Matrix.one_mul] at h
+  rw [h]
+  simp [character, bitSign]
 
 /-- The exact dimension of the symmetric/antisymmetric tensor sector. -/
 theorem trace_twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q^n) 2) (twoCopySector q a) =
+    (twoCopySector q a).trace =
       ∏ i, ((q : ℂ) * (q + if a i then -1 else 1) / 2) := by
   rw [trace_twoCopySector_aux, Finset.prod_div_distrib]
   simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -106,7 +115,7 @@ theorem trace_twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
 /-- Distinct sector kets are orthogonal; a sector's squared norm is its trace. -/
 theorem inner_endVec_twoCopySector {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
     inner ℂ (endVec (twoCopySector q a)) (endVec (twoCopySector q b)) =
-      if a = b then LinearMap.trace ℂ (TensV (q^n) 2) (twoCopySector q a) else 0 := by
+      if a = b then (twoCopySector q a).trace else 0 := by
   rw [endVec_twoCopySector, inner_smul_left, sum_inner]
   simp only [inner_smul_left, starRingEnd_apply, character_star, inner_sitePerm_twoCopySector]
   have hterm (g : Fin n → Bool) :
@@ -125,7 +134,7 @@ theorem inner_endVec_twoCopySector {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
 
 /-- The sector trace is the complex cast of its real product formula. -/
 theorem trace_twoCopySector_eq_ofReal {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q^n) 2) (twoCopySector q a) =
+    (twoCopySector q a).trace =
       ((∏ i, ((q : ℝ) * (q + if a i then -1 else 1) / 2) : ℝ) : ℂ) := by
   rw [trace_twoCopySector]
   push_cast
@@ -135,7 +144,7 @@ theorem trace_twoCopySector_eq_ofReal {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
 
 /-- Every sector is nonzero in the paper's regime `q ≥ 2`. -/
 theorem trace_twoCopySector_re_pos {n : ℕ} {q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
-    0 < (LinearMap.trace ℂ (TensV (q^n) 2) (twoCopySector q a)).re := by
+    0 < (twoCopySector q a).trace.re := by
   rw [trace_twoCopySector_eq_ofReal, Complex.ofReal_re]
   apply Finset.prod_pos
   intro i _
@@ -258,12 +267,11 @@ theorem sum_twoCopySector {n : ℕ} (q : ℕ) :
 
 private theorem signed_perm_entry (q : ℕ) (a : Bool) (u v : Fin 2 → Fin q) :
     (∑ b : Bool, bitSign a b * (if ∀ c, u c = v ((bitPerm b).symm c) then 1 else 0)) =
-      toEndMatrix q 2 (1 + (if a then (-1 : ℂ) else 1) • 𝔽 q) u v := by
+      (1 + (if a then (-1 : ℂ) else 1) • 𝔽 q) u v := by
   rw [Fintype.sum_bool]
   cases a <;>
-    simp [bitSign, bitPerm, map_add, map_smul, toEndMatrix_one,
-      Matrix.add_apply, toEndMatrix_swap,
-      Matrix.one_apply, funext_iff, Function.comp_apply, ← Equiv.Perm.inv_def] <;>
+    simp [bitSign, bitPerm, Matrix.add_apply, swap_apply, Matrix.one_apply, funext_iff,
+      Function.comp_apply, ← Equiv.Perm.inv_def] <;>
     split_ifs <;> ring
 
 /-- In the register's own coordinates, the sector is exactly the tensor product
@@ -271,13 +279,12 @@ of `(I + (-1)^a_i F) / 2`, matching the manuscript's projector normalization. -/
 theorem endVec_twoCopySector_apply {n : ℕ} (q : ℕ) (a : Fin n → Bool)
     (p : (Fin 2 → Fin (q^n)) × (Fin 2 → Fin (q^n))) :
     endVec (twoCopySector q a) p =
-      ∏ i, toEndMatrix q 2 (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
+      ∏ i, (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
         (fun c => finFunctionFinEquiv.symm (p.1 c) i)
         (fun c => finFunctionFinEquiv.symm (p.2 c) i) / 2 := by
   classical
-  rw [endVec_twoCopySector]
-  simp only [WithLp.ofLp_smul, WithLp.ofLp_sum, Finset.sum_apply, Pi.smul_apply,
-    smul_eq_mul, endVec_sitePerm_apply]
+  rw [endVec_apply, twoCopySector]
+  simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, sitePerm_apply]
   have hind (g : Fin n → Bool) :
       (if ∀ j c, finFunctionFinEquiv.symm (p.1 c) j =
         finFunctionFinEquiv.symm (p.2 ((bitPerm (g j)).symm c)) j then (1 : ℂ) else 0) =
@@ -293,7 +300,7 @@ theorem endVec_twoCopySector_apply {n : ℕ} (q : ℕ) (a : Fin n → Bool)
       (∑ b : Bool, bitSign (a i) b *
         (if ∀ c, finFunctionFinEquiv.symm (p.1 c) i =
           finFunctionFinEquiv.symm (p.2 ((bitPerm b).symm c)) i then (1 : ℂ) else 0)) =
-      toEndMatrix q 2 (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
+      (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
         (fun c => finFunctionFinEquiv.symm (p.1 c) i)
         (fun c => finFunctionFinEquiv.symm (p.2 c) i) :=
     signed_perm_entry q (a i) (fun c => finFunctionFinEquiv.symm (p.1 c) i)
@@ -304,43 +311,44 @@ theorem endVec_twoCopySector_apply {n : ℕ} (q : ℕ) (a : Fin n → Bool)
   ring
 
 
-/-- Each two-copy sector is Hermitian in the register's tensor basis. -/
+/-- Each two-copy sector is a Hermitian matrix. -/
 theorem twoCopySector_isHermitian {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    Matrix.IsHermitian (toEndMatrix (q^n) 2 (twoCopySector q a)) := by
+    (twoCopySector q a).IsHermitian := by
   classical
   unfold Matrix.IsHermitian
-  simp only [twoCopySector, map_smul, map_sum, Matrix.conjTranspose_smul,
-    Matrix.conjTranspose_sum, character_star, toEndMatrix_sitePerm_conjTranspose]
+  simp only [twoCopySector, Matrix.conjTranspose_smul, Matrix.conjTranspose_sum,
+    character_star, sitePerm_conjTranspose]
   have hbit (b : Bool) : (bitPerm b)⁻¹ = bitPerm b := by cases b <;> simp [bitPerm]
   simp only [hbit]
   simp
 
+
+/-- Swapping the copies at every site is the global two-copy swap. -/
+private theorem sitePerm_swap {n : ℕ} (q : ℕ) :
+    sitePerm q (fun _ : Fin n => Equiv.swap (0 : Fin 2) 1) = 𝔽 (q ^ n) :=
+  sitePerm_const _
 
 /-- The global two-copy swap acts on a sector by its parity sign. -/
 theorem twoCopySector_mul_swap {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
     twoCopySector q a * 𝔽 (q ^ n) =
       (∏ i, if a i then (-1 : ℂ) else 1) • twoCopySector q a := by
   have h := sector_mul_sitePerm q a (fun _ => true)
-  simpa only [bitPerm, ite_true, sitePerm_const, permOp_k2_swap, character,
-    bitSign, Bool.and_true] using h
+  simpa only [bitPerm, ite_true, sitePerm_swap, character, bitSign, Bool.and_true] using h
 
 /-- The same parity action holds when the global swap is applied on the left. -/
 theorem swap_mul_twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
     𝔽 (q ^ n) * twoCopySector q a =
       (∏ i, if a i then (-1 : ℂ) else 1) • twoCopySector q a := by
   classical
-  rw [← permOp_k2_swap, ← sitePerm_const (q := q) (n := n),
-    sitePerm_eq_sum_twoCopySector]
+  rw [← sitePerm_swap, sitePerm_eq_sum_twoCopySector]
   simp only [Finset.sum_mul, smul_mul_assoc, twoCopySector_mul]
   simp
 
 /-- The genuine two-copy sectors are positive semidefinite matrices. -/
 theorem twoCopySector_posSemidef {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    Matrix.PosSemidef (toEndMatrix (q ^ n) 2 (twoCopySector q a)) := by
-  have hp := Matrix.posSemidef_self_mul_conjTranspose
-    (toEndMatrix (q ^ n) 2 (twoCopySector q a))
-  simpa only [(twoCopySector_isHermitian q a).eq, ← toEndMatrix_mul,
-    twoCopySector_mul, ite_true] using hp
+    (twoCopySector q a).PosSemidef := by
+  have hp := Matrix.posSemidef_self_mul_conjTranspose (twoCopySector q a)
+  simpa only [(twoCopySector_isHermitian q a).eq, twoCopySector_mul, ite_true] using hp
 
 
 /-- A site permutation pairs with a two-copy sector through its character and trace. -/
@@ -348,7 +356,7 @@ theorem inner_endVec_sitePerm_twoCopySector {n : ℕ} (q : ℕ)
     (g : Fin n → Equiv.Perm (Fin 2)) (a : Fin n → Bool) :
     inner ℂ (endVec (sitePerm q g)) (endVec (twoCopySector q a)) =
       (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) := by
+        (twoCopySector q a).trace := by
   rw [sitePerm_eq_sum_twoCopySector]
   simp only [map_sum, map_smul, sum_inner, inner_smul_left,
     inner_endVec_twoCopySector]
@@ -359,7 +367,7 @@ theorem inner_endVec_twoCopySector_sitePerm {n : ℕ} (q : ℕ)
     (a : Fin n → Bool) (g : Fin n → Equiv.Perm (Fin 2)) :
     inner ℂ (endVec (twoCopySector q a)) (endVec (sitePerm q g)) =
       (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) := by
+        (twoCopySector q a).trace := by
   rw [← inner_conj_symm, inner_endVec_sitePerm_twoCopySector]
   simp [trace_twoCopySector_eq_ofReal, starRingEnd_apply, apply_ite]
 
