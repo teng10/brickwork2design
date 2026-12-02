@@ -10,13 +10,9 @@ namespace BrickworkDesignTest.OptimalError
 
 -- The minimum is attained at zero, so negative errors are excluded without
 -- putting nonnegativity into the set of admissible errors.
-set_option maxRecDepth 2048 in
 theorem twoSiteOptimalErrorZero :
-    let C := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj (brickworkMoment 2 2 1 1).toLinearMap)
-    let G : EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) →L[ℂ]
-        EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) :=
-      ∫ U, vecActOn (d := 2 ^ 2) (k := 2) U ∂haarProb (2 ^ 2)
-    let H := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj G.toLinearMap)
+    let C := brickworkMoment 2 2 1 1
+    let H := momentOp 2 (haarProb (2 ^ 2))
     IsLeast {ε : ℝ |
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} 0 := by
@@ -33,7 +29,7 @@ theorem twoSiteOptimalErrorZero :
 private theorem fourSiteFirstLayerCoefficients :
     (twoCopySectorKernel 2 (brickworkMoment 2 2 2 1)
       ![false, true, false, true] ![false, true, false, true]).re = 1 / 4 ∧
-    (twoCopySectorKernel 2 (∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4))
+    (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 4)))
       ![false, true, false, true] ![false, true, false, true]).re = 9 / 136 := by
   simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
     brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), one_mul,
@@ -46,14 +42,10 @@ private theorem fourSiteFirstLayerCoefficients :
 
 -- This exercises the necessity direction: a finite coefficient witness rules
 -- out every claimed CP error below 25/9 for the first four-site layer.
-set_option maxRecDepth 2048 in
 theorem fourSiteFirstLayerErrorLowerBound {ε : ℝ}
     (hCP :
-      let C := (toEndMatrix (2 ^ 4) 2).conj (endVec.symm.conj (brickworkMoment 2 2 2 1).toLinearMap)
-      let G : EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 4)) × (Fin 2 → Fin (2 ^ 4))) →L[ℂ]
-          EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 4)) × (Fin 2 → Fin (2 ^ 4))) :=
-        ∫ U, vecActOn (d := 2 ^ 4) (k := 2) U ∂haarProb (2 ^ 4)
-      let H := (toEndMatrix (2 ^ 4) 2).conj (endVec.symm.conj G.toLinearMap)
+      let C := brickworkMoment 2 2 2 1
+      let H := momentOp 2 (haarProb (2 ^ 4))
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
     25 / 9 ≤ ε := by

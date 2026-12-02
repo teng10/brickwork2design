@@ -19,17 +19,16 @@ private theorem sum_bool_vectors {α : Type*} [AddCommMonoid α] {n : ℕ}
   simpa [Fintype.sum_prod_type, Fintype.sum_bool, Fin.consEquiv, Matrix.vecCons, add_comm] using h
 
 -- A nonzero witness after two actual matching layers, in physical order. Unlike
--- the three-layer circuit, this chronological half-word is not self-adjoint.
-set_option maxHeartbeats 2000000 in
+-- the three-layer circuit, this chronological half-word is not its own trace dual.
 theorem fourSiteHalfWordChiSquaredWitness :
     chiSquared
-      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).adjoint
+      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).dual
         x ![false, true, false, true]).re)
-      (fun x => (twoCopySectorKernel 2 (∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 4))
+      (fun x => (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 4)))
         x ![false, true, false, true]).re) = 64 / 225 := by
-  simp_rw [brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 1,
-    brickworkMoment_adjoint_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
+  simp_rw [brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 1,
+    brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 0,
+    brickworkMoment_zero, MatrixMap.dual_one,
     twoCopySectorKernel_one (q := 2) (by decide), mul_one]
   simp only [chiSquared, Matrix.mul_apply]
   simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
@@ -40,14 +39,10 @@ theorem fourSiteHalfWordChiSquaredWitness :
     Matrix.cons_val_two, Matrix.cons_val_three]
 
 -- Eq. (6) rules out every CP-admissible error below this half-word witness.
-set_option maxRecDepth 2048 in
 theorem fourSiteThreeLayerErrorLowerBound {ε : ℝ}
     (hCP :
-      let C := (toEndMatrix (2 ^ 4) 2).conj (endVec.symm.conj (brickworkMoment 2 2 2 3).toLinearMap)
-      let G : EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 4)) × (Fin 2 → Fin (2 ^ 4))) →L[ℂ]
-          EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 4)) × (Fin 2 → Fin (2 ^ 4))) :=
-        ∫ U, vecActOn (d := 2 ^ 4) (k := 2) U ∂haarProb (2 ^ 4)
-      let H := (toEndMatrix (2 ^ 4) 2).conj (endVec.symm.conj G.toLinearMap)
+      let C := brickworkMoment 2 2 2 3
+      let H := momentOp 2 (haarProb (2 ^ 4))
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
     64 / 225 ≤ ε := by
@@ -57,11 +52,10 @@ theorem fourSiteThreeLayerErrorLowerBound {ε : ℝ}
   rwa [fourSiteHalfWordChiSquaredWitness] at h
 
 -- The new attained diagonal maximum agrees with the existing exact two-site CP result.
-set_option maxRecDepth 2048 in
 theorem twoSiteDiagonalErrorMaximumZero :
     IsGreatest (Set.range (fun a : Fin 2 → Bool =>
       |(twoCopySectorKernel 2 (brickworkMoment 2 2 1 1) a a).re /
-        (twoCopySectorKernel 2 (∫ U, vecActOn (k := 2) U ∂haarProb (2 ^ 2)) a a).re - 1|)) 0 := by
+        (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 2))) a a).re - 1|)) 0 := by
   have h := (brickworkMoment_optimal_error_eq_diagonal
     (q := 2) (m := 1) (by decide) (by decide) 0).2.2
   rw [BrickworkDesignTest.OptimalError.twoSiteOptimalErrorZero.csInf_eq] at h
@@ -69,13 +63,9 @@ theorem twoSiteDiagonalErrorMaximumZero :
 
 -- At q=2,L=0, the natural exponent gives 9 and the manuscript exponent gives 99.
 -- The actual two-site half-word is Haar, so its χ² premise is discharged at zero.
-set_option maxRecDepth 2048 in
 theorem twoSiteConditionalManuscriptBound :
-    let C := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj (brickworkMoment 2 2 1 1).toLinearMap)
-    let G : EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) →L[ℂ]
-        EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) :=
-      ∫ U, vecActOn (d := 2 ^ 2) (k := 2) U ∂haarProb (2 ^ 2)
-    let H := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj G.toLinearMap)
+    let C := brickworkMoment 2 2 1 1
+    let H := momentOp 2 (haarProb (2 ^ 2))
     MatrixMap.IsCompletelyPositive (C - ((1 - (99 : ℝ)) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + (99 : ℝ)) : ℂ) • H - C) := by
   have hχ := (brickworkMoment_cp_iff_chiSquared_le

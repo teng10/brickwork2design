@@ -7,7 +7,7 @@ circuit, the constants `r` and `c` and the main bound stay as they are.
 
 For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing`
 ([DesignBound](../BrickworkDesign/Error/DesignBound.lean)) assumes a χ² bound for every
-input column of the chronological half-word `(brickworkMoment q 2 m (L + 1)).adjoint`
+input column of the chronological half-word `(brickworkMoment q 2 m (L + 1)).dual`
 against the Haar column. The proposal below would prove that hypothesis.
 
 Sites below use the manuscript's numbering `1, ..., n` with `n = 2m`. Lean site
@@ -90,7 +90,7 @@ The work mirrors the open chain's `OpenCoordinates` and `OpenSpin`.
    ring: the gate's sector kernel at `(d_p y', d_p y)` is the sum of the lifted
    kernel over both lifts of the output. Assemble layers with
    `twoCopySectorKernel_ringPairs` and the half-word with
-   `brickworkMoment_adjoint_sectorKernel_succ`, and show that the Haar column is
+   `brickworkMoment_dual_sectorKernel_succ`, and show that the Haar column is
    the pushforward of `π̃_p`, as `twoCopySectorKernel_haarMoment_pinned` does
    for the open chain.
 2. Mixing. Prove stationarity of `π̃_p` under the lifted layers. A single spin

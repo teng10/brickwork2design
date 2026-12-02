@@ -14,10 +14,8 @@ and where each file sits. Sites are numbered `0, …, 2m-1` (the manuscript uses
 theorem openBrickworkMoment_cp_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
       (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ (2 * m) - 1
-    let C := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (openBrickworkMoment q 2 m (2 * L + 1)).toLinearMap)
-    let H := (toEndMatrix (q ^ (2 * m)) 2).conj
-      (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))).toLinearMap)
+    let C := openBrickworkMoment q 2 m (2 * L + 1)
+    let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)
 ```
@@ -26,31 +24,30 @@ This is the Theorem of `main.tex` (l.126-135), with the relative error of
 l.100-105. In words: `2L+1` layers of independent two-qudit Haar gates on `n = 2m`
 qudits satisfy `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^n - 1`,
 `r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the
-circuit and of global Haar, turned into maps on matrices.
+circuit and of global Haar, as Physlib `MatrixMap`s on matrices. The definitions to
+check are `openLayer`, `openBrickworkMoment`, LeanHaar's `momentOp`, `localGate` and
+`haarProb`, and Physlib's `MatrixMap.IsCompletelyPositive`.
 
-[`openBrickworkMoment_choi_bound`](../BrickworkDesign/Error/OpenDesignBound.lean)
-states the same bound with Mathlib matrices only:
+[`openHalfWord_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean) is the
+half-word estimate behind it, with the sharper exponent `m = n/2`:
 
 ```lean
-theorem openBrickworkMoment_choi_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
-    let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
-      (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ (2 * m) - 1
-    let Φ := openBrickworkMoment q 2 m (2 * L + 1)
-    let ΦH := ∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m))
-    let J := Matrix.of fun (j₁, i₁) (j₂, i₂) => Φ (EuclideanSpace.single (i₁, i₂) 1) (j₁, j₂)
-    let JH := Matrix.of fun (j₁, i₁) (j₂, i₂) => ΦH (EuclideanSpace.single (i₁, i₂) 1) (j₁, j₂)
-    (J - ((1 - ε : ℝ) : ℂ) • JH).PosSemidef ∧ (((1 + ε : ℝ) : ℂ) • JH - J).PosSemidef
+theorem openHalfWord_chiSquared_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ)
+    (a : Fin (2 * m) → Bool) :
+    chiSquared
+      (fun x => (twoCopySectorKernel q (openBrickworkMoment q 2 m (L + 1)).dual x a).re)
+      (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) ≤
+        (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
+          (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
 ```
 
-`J` and `JH` are the Choi matrices: entry `((j₁,i₁),(j₂,i₂))` is entry `(j₁,j₂)` of
-the moment applied to `E_{i₁i₂}`. By Choi's theorem this is the CP form above. Its
-statement needs no Physlib, `endVec` or `toEndMatrix`; the definitions to check are
-`openLayer`, `ringPairs`, `openBrickworkMoment`, `circuitMoment`, `localGate`,
-`vecActOn` and `haarProb`.
+`.dual` is Physlib's trace dual `MatrixMap.dual`. In the palindrome
+`B(2L+1) = B(L+1) B(L+1).dual` it is the moment of the last `L+1` layers, and its
+sector columns evolve an input sector forward in physical time. Each column is
+compared in χ² with the Haar column, in both parity sectors.
 
 Related results:
 
-- `openHalfWord_chiSquared_le`: the half-word χ² bound with the sharper exponent `m`.
 - `openBrickworkMoment_optimal_error_eq` and
   `openBrickworkMoment_optimal_error_eq_diagonal`: Eqs. (5) and (6).
 - `brickworkMoment_cp_bound_of_halfWord_mixing`: the periodic chain, with the
@@ -65,7 +62,7 @@ repository.
 |---|---|---|
 | `ringPairs m t` | `U_odd`, `U_even`: l.116-120; pairs `(2j-1, 2j)`, `(2j, 2j+1)`, `(n, 1)`: l.602-610 | gate `g` of layer `t` acts on sites `(2g + t%2, 2g + 1 + t%2)` mod `2m` |
 | `openLayer m t` | open chain, last even gate `(n-2, n-1)`: l.119 | the gates of layer `t`: all `m` pairs for even `t`, the first `m - 1` for odd `t` |
-| `openBrickworkMoment q k m d` | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.122; moment channel: l.95 | product of the `d` layer moments `circuitMoment q k (openLayer m t)`, `d = 2L+1` |
+| `openBrickworkMoment q k m d` | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.122; moment channel: l.95 | product of the `d` layer moments, `d = 2L+1`; layer `t` is the product of the gate moments `Φ (openLayer m t g)` |
 | `brickworkMoment q k m d` | the same, periodic layers: l.122, l.607-610 | the same with the full periodic layers |
 | `twoCopySector q a` | `P_a`: l.368, notation table l.281 | `E_a = P_a / 2^n = ⊗_i (I + (-1)^{a_i} F) / 2` |
 | `twoCopySectorKernel q T a b` | `Λ`: l.162; `Φ(Π_a) = Σ_b Λ_ba Π_b`: l.531 (Lemma 1, l.419) | `Tr(E_a T(Π_b))` with `Π_b = E_b / Tr E_b`; rows are outputs |
@@ -80,25 +77,29 @@ repository.
 | `layerAncestors A retain parent g S` | ancestors `A_G`: l.239, l.863 | one layer of `A_G`: `(S \ A) ∪ parent(retained part of S ∩ A)` |
 | `bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer` | the same objects for the periodic chain | ring versions of `π̂`, `Λ̂` and the sampler |
 
-LeanHaar supplies `circuitMoment`, `vecActOn`, `haarProb`, `endVec` and `toEndMatrix`.
+LeanHaar supplies `momentOp`, `localGate` and `haarProb`. The moment of the gate on
+sites `block` is `Φ block = momentOp k ((haarProb (q ^ 2)).map (localGate q block))`,
+and a circuit with gates `sites` has moment `(List.ofFn fun i => Φ (sites i)).prod`.
+Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
+`MatrixMap.IsCompletelyPositive`.
 
 ## How the proof goes
 
 1. The sector matrix of the circuit is a product of local `Γ`s (Lemma 1):
-   `twoCopySectorKernel_circuitMoment_disjoint`.
+   `twoCopySectorKernel_prod_momentOp_disjoint`.
 2. CP error = largest half-word χ² (Eqs. (5), (6), Lemma 4):
    `openBrickworkMoment_cp_of_chiSquared`.
 3. In cumulative parities the half-word is the pinned spin chain (Lemma 5):
    `twoCopySectorKernel_gate_pinned`, `chiSquared_openHalfWord_eq`.
 4. The pinned chain mixes (Lemmas 6 to 9): `openSpinLayers_chiSquared_le`.
-5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`, then
-   `openBrickworkMoment_choi_bound`.
+5. Assembly: `openHalfWord_chiSquared_le`, then `openBrickworkMoment_cp_bound`.
 
 ## Differences from main.tex
 
 - Order. The Lean moment multiplies layers with the first physical layer on the
   left. The odd-depth circuit is a palindrome, so the theorem is the same in
-  either order. The manuscript's half-word is `(openBrickworkMoment q 2 m (h+1)).adjoint`.
+  either order. The manuscript's half-word is the trace dual
+  `(openBrickworkMoment q 2 m (h+1)).dual`.
 - Depth. Lean counts single layers: depth `2L+1` with rate `r^L`, as in the main
   text. The appendix's `Φ^(2L)` (with `4L+1` layers) is not stated in Lean.
 - Exponent. The mixing bound is proved with exponent `m = n/2` and weakened to
@@ -132,11 +133,11 @@ flowchart LR
 
 | Module | Content |
 |---|---|
-| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | `ringPairs`, `brickworkMoment`, palindrome `B(h+1) B(h+1)† = B(2h+1)` |
-| [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and adjoint |
+| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | `ringPairs`, `brickworkMoment`, palindrome `B(h+1) B(h+1).dual = B(2h+1)` |
+| [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and trace dual |
 | [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | `twoCopySector`: traces, orthogonality, completeness |
 | [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | rank-one algebra for weighted orthogonal families |
-| [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | `twoCopySectorKernel`, full-input sector expansion, adjoint formula |
+| [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | `twoCopySectorKernel`, full-input sector expansion, trace-dual formula |
 | [HaarSectors](../BrickworkDesign/Circuit/HaarSectors.lean) | Haar column = parity law `π`; two-site Haar = `Γ` |
 | [GateSectors](../BrickworkDesign/Circuit/GateSectors.lean) | Lemma 1 for any disjoint gates; sector matrices compose |
 | [MatchingSectors](../BrickworkDesign/Circuit/MatchingSectors.lean) | Lemma 1 for full matchings (periodic chain) |

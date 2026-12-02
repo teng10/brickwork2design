@@ -9,12 +9,17 @@ namespace BrickworkDesignTest.PeriodicBoundary
 /-- The periodic even matching can flip sites 1 and 4 of 0000.
 Its pinned cumulative coordinates change at three interior sites, not one. -/
 theorem periodic_pinned_cumulative_counterexample :
-    twoCopySectorKernel 2 (circuitMoment 2 2 ((fun g : Fin 2 => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 1).toEmbedding)))
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let sites := fun g : Fin 2 =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 1).toEmbedding
+    twoCopySectorKernel 2 (List.ofFn fun g => Φ (sites g)).prod
         ![true, false, false, true] (fun _ => false) = (9 / 100 : ℂ) ∧
       List.scanl Bool.xor false [false, false, false, false] =
         [false, false, false, false, false] ∧
       List.scanl Bool.xor false [true, false, false, true] =
         [false, true, true, true, false] := by
+  dsimp only
   constructor
   · simp_rw [twoCopySectorKernel_ringPairs (q := 2) (by decide),
       twoCopySectorKernel_haar_two_sites (q := 2) (by decide)]

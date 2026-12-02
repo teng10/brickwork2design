@@ -42,13 +42,9 @@ theorem nonrealMeasurePrepareCoordinates :
 
 
 -- A single two-site Haar gate has zero relative error in both parity blocks.
-set_option maxRecDepth 2048 in
 theorem twoSiteExactCP :
-    let C := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj (brickworkMoment 2 2 1 1).toLinearMap)
-    let G : EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) →L[ℂ]
-        EuclideanSpace ℂ ((Fin 2 → Fin (2 ^ 2)) × (Fin 2 → Fin (2 ^ 2))) :=
-      ∫ U, vecActOn (d := 2 ^ 2) (k := 2) U ∂haarProb (2 ^ 2)
-    let H := (toEndMatrix (2 ^ 2) 2).conj (endVec.symm.conj G.toLinearMap)
+    let C := brickworkMoment 2 2 1 1
+    let H := momentOp 2 (haarProb (2 ^ 2))
     MatrixMap.IsCompletelyPositive (C - H) ∧ MatrixMap.IsCompletelyPositive (H - C) := by
   have h := brickworkMoment_cp_of_entrywise (q := 2) (m := 1)
     (by decide) (by decide) 0 (ε := 0) (by
