@@ -167,7 +167,7 @@ private theorem gamma_pinned {q m : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin (2 * 
       pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩)
     (hR : pinnedSpins m p y ⟨k.val + 2, by have := k.isLt; omega⟩ =
       pinnedSpins m p x ⟨k.val + 2, by have := k.isLt; omega⟩) :
-    twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ 2))
+    twoCopySectorKernel q (momentOp 2 (haarProb (q ^ 2)))
         (pinnedBits m p y ∘ e) (pinnedBits m p x ∘ e) =
       ((copyRefresh (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1))
         (pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩)
@@ -195,11 +195,15 @@ private theorem kernel_pinned_of_fixed {q m len : ℕ} (hq : 2 ≤ q)
     (p : Bool) (y x : Fin (2 * m - 1) → Bool)
     (hfix : ∀ j : Fin (2 * m + 1), (∀ g, j.val ≠ (start g).val + 1) →
       pinnedSpins m p y j = pinnedSpins m p x j) :
-    twoCopySectorKernel q (circuitMoment q 2 sites) (pinnedBits m p y) (pinnedBits m p x) =
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod
+        (pinnedBits m p y) (pinnedBits m p x) =
       ((∏ g, copyRefresh (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1))
         (pinnedSpins m p x ⟨(start g).val, by have := (start g).isLt; omega⟩)
         (pinnedSpins m p x ⟨(start g).val + 2, by have := (start g).isLt; omega⟩)
         (y (start g)) : ℝ) : ℂ) := by
+  dsimp only
   have hss : ∀ g g', (start g).val ≠ (start g').val + 1 := by
     intro g g' heq
     have hne : g ≠ g' := by
@@ -216,7 +220,7 @@ private theorem kernel_pinned_of_fixed {q m len : ℕ} (hq : 2 ≤ q)
       exact hi g ⟨0, Fin.ext (by simp only [Fin.val_succ] at h; rw [h0]; omega)⟩
     · intro g h
       exact hi g ⟨1, Fin.ext (by simp only [Fin.val_castSucc] at h; rw [h1]; omega)⟩
-  rw [twoCopySectorKernel_circuitMoment_disjoint hq sites hdisj, Complex.ofReal_prod,
+  rw [twoCopySectorKernel_prod_momentOp_disjoint hq sites hdisj, Complex.ofReal_prod,
     ite_eq_left hidle, mul_one]
   refine Finset.prod_congr rfl fun g _ =>
     gamma_pinned hq (sites g) (start g) (h0 g) (h1 g) p y x ?_ ?_
@@ -229,22 +233,28 @@ private theorem re_kernel_pinned_eq {q m len : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (sites : Fin len → (Fin 2 ↪ Fin (2 * m))) (p : Bool) (x : Fin (2 * m - 1) → Bool)
     (R : (Fin (2 * m - 1) → Bool) → ℝ) (F : (Fin (2 * m - 1) → Bool) → Prop)
     [DecidablePred F]
-    (hR : ∑ y, R y = 1) (hRF : ∀ y, ¬F y → R y = 0)
-    (hKF : ∀ y, F y → (twoCopySectorKernel q (circuitMoment q 2 sites)
-      (pinnedBits m p y) (pinnedBits m p x)).re = R y)
-    (y : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (circuitMoment q 2 sites) (pinnedBits m p y)
+    (hR : ∑ y, R y = 1) (hRF : ∀ y, ¬F y → R y = 0) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    (∀ y, F y → (twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod
+      (pinnedBits m p y) (pinnedBits m p x)).re = R y) →
+    ∀ y, (twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod (pinnedBits m p y)
       (pinnedBits m p x)).re = R y := by
   classical
-  have hst := twoCopySectorKernel_circuitMoment_mem_colStochastic hq sites
+  dsimp only
+  intro hKF y
+  have hst := twoCopySectorKernel_prod_momentOp_mem_colStochastic hq sites
+  dsimp only at hst
   rw [Matrix.mem_colStochastic_iff_sum] at hst
   simp only [Matrix.of_apply] at hst
   let K : (Fin (2 * m - 1) → Bool) → ℝ := fun z =>
-    (twoCopySectorKernel q (circuitMoment q 2 sites) (pinnedBits m p z) (pinnedBits m p x)).re
+    (twoCopySectorKernel q (List.ofFn fun i =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q (sites i)))).prod
+        (pinnedBits m p z) (pinnedBits m p x)).re
   have hK1 : ∑ z, K z = 1 := by
     rw [← hst.2 (pinnedBits m p x), sum_eq_sum_pinnedBits hm p]
     intro c hc
-    rw [twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q sites c _
+    rw [twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne q sites c _
       (by rwa [parity_pinnedBits hm]), Complex.zero_re]
   have hsplit : ∑ z, K z = 1 + ∑ z, if F z then 0 else K z := by
     rw [← hR, ← Finset.sum_add_distrib]
@@ -269,13 +279,18 @@ theorem twoCopySectorKernel_gate_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (sites : Fin 2 ↪ Fin (2 * m)) (k : Fin (2 * m - 1))
     (h0 : (sites 0).val = k.val) (h1 : (sites 1).val = k.val + 1) (p : Bool)
     (y x : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (circuitMoment q 2 (fun _ : Fin 1 => sites))
+    (twoCopySectorKernel q (momentOp 2 ((haarProb (q ^ 2)).map (localGate q sites)))
       (pinnedBits m p y) (pinnedBits m p x)).re =
       copyRefresh (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1))
           (pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩)
           (pinnedSpins m p x ⟨k.val + 2, by have := k.isLt; omega⟩) (y k) *
         ∏ k' : Fin (2 * m - 1), if k' = k then 1 else if y k' = x k' then 1 else 0 := by
   classical
+  have hone : momentOp 2 ((haarProb (q ^ 2)).map (localGate q sites)) =
+      (List.ofFn fun _ : Fin 1 =>
+        momentOp 2 ((haarProb (q ^ 2)).map (localGate q sites))).prod := by
+    rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
+  rw [hone]
   refine re_kernel_pinned_eq hq hm (fun _ : Fin 1 => sites) p x (fun z =>
     copyRefresh (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1))
       (pinnedSpins m p x ⟨k.val, by have := k.isLt; omega⟩)
@@ -381,10 +396,13 @@ private theorem bodd_openLayer_start (t g : ℕ) : (2 * g + t % 2).bodd = t.bodd
 the coordinates `k` with `k.bodd = t.bodd`. -/
 theorem twoCopySectorKernel_openLayer_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (t : ℕ) (p : Bool) (y x : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (circuitMoment q 2 (openLayer m t))
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    (twoCopySectorKernel q (List.ofFn fun g => Φ (openLayer m t g)).prod
       (pinnedBits m p y) (pinnedBits m p x)).re =
       openSpinLayer (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) m p t.bodd y x := by
   classical
+  dsimp only
   let start : Fin (if t % 2 = 0 then m else m - 1) → Fin (2 * m - 1) := fun g =>
     ⟨2 * g.val + t % 2, openLayer_start_lt g⟩
   refine re_kernel_pinned_eq hq hm (openLayer m t) p x
@@ -419,43 +437,44 @@ theorem twoCopySectorKernel_openLayer_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 
 alternating open layers; the last physical layer `h` is the leftmost factor. -/
 theorem twoCopySectorKernel_openHalfWord_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (h : ℕ) (p : Bool) (y x : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).adjoint
+    (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual
       (pinnedBits m p y) (pinnedBits m p x)).re =
       (List.ofFn fun t : Fin (h + 1) =>
         openSpinLayer (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) m p
           (h.bodd ^^ t.val.bodd)).prod y x := by
   induction h generalizing y with
   | zero =>
-    have hA : (openBrickworkMoment q 2 m (0 + 1)).adjoint =
-        circuitMoment q 2 (openLayer m 0) := by
+    have hA : (openBrickworkMoment q 2 m (0 + 1)).dual =
+        (List.ofFn fun g => momentOp 2 ((haarProb (q ^ 2)).map
+          (localGate q (openLayer m 0 g)))).prod := by
       rw [openBrickworkMoment_succ, openBrickworkMoment_zero, one_mul,
-        circuitMoment_adjoint_of_disjoint q _ (openLayer_pairwise_disjoint m 0)]
+        dual_prod_momentOp_of_disjoint q 2 _ (openLayer_pairwise_disjoint m 0)]
     rw [hA, twoCopySectorKernel_openLayer_pinned hq hm]
     simp
   | succ h ih =>
-    have hA : (openBrickworkMoment q 2 m (h + 1 + 1)).adjoint =
-        circuitMoment q 2 (openLayer m (h + 1)) * (openBrickworkMoment q 2 m (h + 1)).adjoint := by
-      rw [openBrickworkMoment_succ q 2 m (h + 1), ContinuousLinearMap.mul_def,
-        ContinuousLinearMap.adjoint_comp,
-        circuitMoment_adjoint_of_disjoint q _ (openLayer_pairwise_disjoint m (h + 1))]
-      rfl
+    have hA : (openBrickworkMoment q 2 m (h + 1 + 1)).dual =
+        (List.ofFn fun g => momentOp 2 ((haarProb (q ^ 2)).map
+          (localGate q (openLayer m (h + 1) g)))).prod *
+          (openBrickworkMoment q 2 m (h + 1)).dual := by
+      rw [openBrickworkMoment_succ q 2 m (h + 1), MatrixMap.dual_mul,
+        dual_prod_momentOp_of_disjoint q 2 _ (openLayer_pairwise_disjoint m (h + 1))]
     have hre (a b : Fin (2 * m) → Bool) :
-        twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).adjoint a b =
-          ((twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).adjoint a b).re : ℂ) := by
-      rw [openBrickworkMoment_adjoint]
-      exact twoCopySectorKernel_circuitMoment_eq_re hq _ a b
+        twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual a b =
+          ((twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual a b).re : ℂ) := by
+      rw [openBrickworkMoment_dual]
+      exact twoCopySectorKernel_prod_momentOp_eq_re hq _ a b
     rw [hA, twoCopySectorKernel_mul_of_mem_span hq _ _ fun b => by
-        rw [openBrickworkMoment_adjoint]
-        exact circuitMoment_twoCopySector_mem_span hq _ b,
+        rw [openBrickworkMoment_dual]
+        exact prod_momentOp_twoCopySector_mem_span hq _ b,
       Matrix.mul_apply, sum_eq_sum_pinnedBits hm p, Complex.re_sum, List.ofFn_succ,
       List.prod_cons, Matrix.mul_apply]
     · refine Finset.sum_congr rfl fun z _ => ?_
-      rw [twoCopySectorKernel_circuitMoment_eq_re hq _ (pinnedBits m p y), hre,
+      rw [twoCopySectorKernel_prod_momentOp_eq_re hq _ (pinnedBits m p y), hre,
         ← Complex.ofReal_mul, Complex.ofReal_re, twoCopySectorKernel_openLayer_pinned hq hm, ih]
       simp only [Fin.val_zero, Nat.bodd_zero, Bool.xor_false, Fin.val_succ, Nat.bodd_succ,
         Bool.not_xor_not]
     · intro c hc
-      rw [twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q _ _ c
+      rw [twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne q _ _ c
         (by rwa [parity_pinnedBits hm, ne_comm]), zero_mul]
 
 /-! ### The Haar column and the χ² transfer -/
@@ -463,7 +482,7 @@ theorem twoCopySectorKernel_openHalfWord_pinned {q m : ℕ} (hq : 2 ≤ q) (hm :
 /-- In cumulative parities the Haar column is the normalized pinned law `π̂`. -/
 theorem twoCopySectorKernel_haarMoment_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (p : Bool) (y x : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m)))
+    (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m))))
       (pinnedBits m p y) (pinnedBits m p x)).re =
       openSpinWeight (q : ℝ) m p y / ∑ z, openSpinWeight (q : ℝ) m p z := by
   classical
@@ -492,9 +511,9 @@ divergence of the pinned spin process from its cumulative parities. -/
 theorem chiSquared_openHalfWord_eq {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (h : ℕ)
     (p : Bool) (x : Fin (2 * m - 1) → Bool) :
     chiSquared
-      (fun b => (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).adjoint
+      (fun b => (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual
         b (pinnedBits m p x)).re)
-      (fun b => (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ (2 * m)))
+      (fun b => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m))))
         b (pinnedBits m p x)).re) =
     chiSquared
       (fun y => (List.ofFn fun t : Fin (h + 1) =>
