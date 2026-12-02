@@ -10,14 +10,18 @@ import BrickworkDesign.Circuit.Brickwork
 # Exact two-copy sector reduction
 
 `twoCopySectorKernel` is the coefficient matrix in the manuscript's normalized
-sector states `Π_a = E_a / Tr(E_a)`, where `E_a = P_a / 2^n` is `twoCopySector`.
-The existing covering-layer formula supplies both input and output compression,
-so the brickwork expansion below holds for arbitrary input operators.
+sector states `Π_a = E_a / Tr(E_a)`, where `E_a = P_a / 2^n` is `twoCopySector`:
+its `(a, b)` entry is `Tr(E_a T(Π_b))`. The covering-layer formula supplies both
+input and output compression, so the brickwork expansion below holds for arbitrary
+input matrices.
 
-The adjoint identity includes complex conjugation and makes no reversibility
-assumption. These are exact complex coefficient identities. `CircuitStochastic`
-proves realness and stochasticity for physical circuits; `HaarSectors` identifies
-the local four-state formula. The CP comparison remains a separate step.
+The trace-dual identity has no complex conjugation, since the trace pairing is
+bilinear, and it makes no reversibility assumption. These are exact complex
+coefficient identities. `CircuitStochastic` proves realness and stochasticity for
+physical circuits; `HaarSectors` identifies the local four-state formula. The CP
+comparison remains a separate step. The proofs vectorize matrix maps with
+`transfer_endVec` and use the inner-product algebra of `SectorKernel`; no statement
+mentions the vectorization.
 -/
 
 noncomputable section
@@ -27,23 +31,60 @@ open InnerProductSpace
 
 namespace SchurWeyl.Circuits
 
-/-- Coefficients of a two-copy superoperator in the paper's normalized sector states.
-Rows label output sectors and columns label input sectors. -/
-def twoCopySectorKernel {n : ℕ} (q : ℕ) (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) :
+/-- Coefficients `Tr(E_a T(Π_b))` of a two-copy matrix map in the paper's normalized
+sector states `Π_b = E_b / Tr(E_b)`. Rows label output sectors and columns label input
+sectors. -/
+def twoCopySectorKernel {n : ℕ} (q : ℕ)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
     Matrix (Fin n → Bool) (Fin n → Bool) ℂ :=
-  Matrix.of fun a b => inner ℂ (endVec (twoCopySector q a))
-    (T ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b))⁻¹ •
-      endVec (twoCopySector q b)))
+  Matrix.of fun a b =>
+    (twoCopySector q a * T ((twoCopySector q b).trace⁻¹ • twoCopySector q b)).trace
 
 private theorem sector_trace_real {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) =
-      ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re : ℂ) := by
+    (twoCopySector q a).trace = ((twoCopySector q a).trace.re : ℂ) := by
   rw [trace_twoCopySector_eq_ofReal, Complex.ofReal_re]
 
-private abbrev sectorProjection {n : ℕ} (q : ℕ) : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)))) :=
-  ∑ a : Fin n → Bool,
-    (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-      rankOne ℂ (endVec (twoCopySector q a)) (endVec (twoCopySector q a))
+private theorem trace_twoCopySector_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
+    (twoCopySector q a).trace ≠ 0 := fun h => by
+  simpa [h] using trace_twoCopySector_re_pos hq a
+
+/-! ### Vectorization bridge -/
+
+/-- Row–column vectorization of a matrix map, used only inside proofs. -/
+private abbrev vec {ι : Type*} [Fintype ι] [DecidableEq ι] (T : MatrixMap ι ι ℂ) :
+    EuclideanSpace ℂ (ι × ι) →L[ℂ] EuclideanSpace ℂ (ι × ι) :=
+  Matrix.toEuclideanCLM (𝕜 := ℂ) (n := ι × ι) (MatrixMap.toMatrix T)
+
+private theorem vec_endVec {ι : Type*} [Fintype ι] [DecidableEq ι] (T : MatrixMap ι ι ℂ)
+    (X : Matrix ι ι ℂ) : vec T (endVec X) = endVec (T X) :=
+  transfer_endVec T X
+
+private theorem vec_mul {ι : Type*} [Fintype ι] [DecidableEq ι] (S T : MatrixMap ι ι ℂ) :
+    vec (S * T) = vec S * vec T := by
+  ext1 x
+  obtain ⟨X, rfl⟩ := endVec.surjective x
+  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, vec_endVec, vec_endVec,
+    vec_endVec, Module.End.mul_apply]
+
+/-- Pairing a sector projector with a matrix is its sector trace. -/
+theorem inner_endVec_twoCopySector_eq_trace {n : ℕ} (q : ℕ) (a : Fin n → Bool)
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
+    inner ℂ (endVec (twoCopySector q a)) (endVec X) = (twoCopySector q a * X).trace := by
+  rw [inner_endVec_endVec, (twoCopySector_isHermitian q a).eq]
+
+/-- The trace-form coefficient is the vectorized inner-product coefficient. -/
+private theorem twoCopySectorKernel_eq_inner {n : ℕ} (q : ℕ)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
+    twoCopySectorKernel q T a b = inner ℂ (endVec (twoCopySector q a))
+      (vec T ((twoCopySector q b).trace⁻¹ • endVec (twoCopySector q b))) := by
+  rw [← map_smul, vec_endVec, inner_endVec_twoCopySector_eq_trace]
+  rfl
+
+private abbrev sectorProjection {n : ℕ} (q : ℕ) :
+    EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ]
+      EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) :=
+  ∑ a : Fin n → Bool, (twoCopySector q a).trace⁻¹ •
+    rankOne ℂ (endVec (twoCopySector q a)) (endVec (twoCopySector q a))
 
 private theorem sitePerm_mem_sector_span {n : ℕ} (q : ℕ)
     (g : Fin n → Equiv.Perm (Fin 2)) :
@@ -62,8 +103,7 @@ private theorem sectorProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
       rankOne ℂ (endVec (sitePerm q g)) (endVec (sitePerm q h)) * sectorProjection q =
         rankOne ℂ (endVec (sitePerm q g)) (endVec (sitePerm q h)) := by
   let v := fun a : Fin n → Bool => endVec (twoCopySector q a)
-  let w := fun a : Fin n → Bool =>
-    (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re
+  let w := fun a : Fin n → Bool => (twoCopySector q a).trace.re
   have hw (a) : w a ≠ 0 := (trace_twoCopySector_re_pos hq a).ne'
   have hi (a b) : inner ℂ (v a) (v b) = if a = b then (w a : ℂ) else 0 := by
     simp only [v, w, inner_endVec_twoCopySector, ← sector_trace_real]
@@ -73,11 +113,29 @@ private theorem sectorProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
   · simpa only [v, w, ← sector_trace_real] using
       rankOne_mul_weighted_rankOne_sum v w hw hi _ _ (sitePerm_mem_sector_span q h)
 
+/-- A vectorized covering layer is the rank-one form of its Weingarten expansion. -/
+private theorem vec_covering {s n m : ℕ} (q : ℕ) (hs : 2 ≤ q ^ s)
+    (e : Fin m × Fin s ≃ Fin n) :
+    vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
+      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod =
+      ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ π : Fin m → Equiv.Perm (Fin 2),
+        (∏ g, (weingartenGram (q ^ s) 2)⁻¹ (σ g) (π g)) •
+          rankOne ℂ (endVec (sitePerm q (fun i => σ (e.symm i).1)))
+            (endVec (sitePerm q (fun i => π (e.symm i).1))) := by
+  ext1 x
+  obtain ⟨X, rfl⟩ := endVec.surjective x
+  rw [vec_endVec, prod_momentOp_eq_weingarten_sum q hs e X]
+  simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+    rankOne_apply, inner_endVec_endVec, smul_smul]
+
 private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) :
-    sectorProjection q * circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding) = circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding) ∧
-      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding) * sectorProjection q = circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding) := by
-  rw [circuitMoment_eq_weingarten_sum q hs e]
+    let L := vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
+      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod
+    sectorProjection q * L = L ∧ L * sectorProjection q = L := by
+  intro L
+  have hL := vec_covering q hs e
+  simp only [L, hL]
   constructor
   · simp only [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -99,42 +157,61 @@ private theorem sectorProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2
       (sectorProjection_rankOne hq (fun i => σ (e.symm i).1) (fun i => τ (e.symm i).1)).2
 
 private theorem sectorProjection_matching {q : ℕ} (hq : 2 ≤ q) (m t : ℕ) :
-    sectorProjection q * circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding) =
-        circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding) ∧
-      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding) * sectorProjection q =
-        circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding) :=
+    let L := vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
+      (localGate q ((Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding)))).prod
+    sectorProjection q * L = L ∧ L * sectorProjection q = L :=
   sectorProjection_covering hq (by nlinarith) (ringPairs m t)
 
 private theorem sectorProjection_brickwork {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    sectorProjection q * brickworkMoment q 2 m (depth + 1) =
-        brickworkMoment q 2 m (depth + 1) ∧
-      brickworkMoment q 2 m (depth + 1) * sectorProjection q =
-        brickworkMoment q 2 m (depth + 1) := by
+    sectorProjection q * vec (brickworkMoment q 2 m (depth + 1)) =
+        vec (brickworkMoment q 2 m (depth + 1)) ∧
+      vec (brickworkMoment q 2 m (depth + 1)) * sectorProjection q =
+        vec (brickworkMoment q 2 m (depth + 1)) := by
   constructor
   · induction depth with
     | zero =>
       simpa only [brickworkMoment_succ, brickworkMoment_zero, one_mul] using
         (sectorProjection_matching hq m 0).1
-    | succ depth ih => rw [brickworkMoment_succ (depth := depth + 1), ← mul_assoc, ih]
-  · rw [brickworkMoment_succ, mul_assoc, (sectorProjection_matching hq m depth).2]
+    | succ depth ih =>
+      rw [brickworkMoment_succ (depth := depth + 1), vec_mul, ← mul_assoc, ih]
+  · rw [brickworkMoment_succ, vec_mul, mul_assoc, (sectorProjection_matching hq m depth).2]
 
-private theorem sectorProjection_brickwork_adjoint {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    sectorProjection q * (brickworkMoment q 2 m (depth + 1)).adjoint =
-      (brickworkMoment q 2 m (depth + 1)).adjoint := by
-  have hadj : (brickworkMoment q 2 m (depth + 1)).adjoint =
-      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding) *
-        (brickworkMoment q 2 m depth).adjoint := by
-    rw [brickworkMoment_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
-      circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m depth))]
-    rfl
-  rw [hadj, ← mul_assoc, (sectorProjection_matching hq m depth).1]
+/-- The trace dual of a brickwork moment has its last, self-dual, layer as the left factor. -/
+private theorem brickworkMoment_succ_dual (q m depth : ℕ) :
+    (brickworkMoment q 2 m (depth + 1)).dual =
+      (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
+        (localGate q ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m depth).toEmbedding)))).prod *
+        (brickworkMoment q 2 m depth).dual := by
+  rw [brickworkMoment_succ, MatrixMap.dual_mul,
+    dual_prod_momentOp_of_disjoint q 2 _ (pairwise_disjoint_sites (ringPairs m depth))]
+
+private theorem sectorProjection_brickwork_dual {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
+    sectorProjection q * vec (brickworkMoment q 2 m (depth + 1)).dual =
+      vec (brickworkMoment q 2 m (depth + 1)).dual := by
+  rw [brickworkMoment_succ_dual, vec_mul, ← mul_assoc, (sectorProjection_matching hq m depth).1]
+
+/-- The vectorized global Haar moment is the rank-one form of its Weingarten expansion. -/
+private theorem vec_haar {n q : ℕ} (hd : 2 ≤ q ^ n) :
+    vec (momentOp 2 (haarProb (q ^ n))) =
+      ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
+        (weingartenGram (q ^ n) 2)⁻¹ σ τ •
+          rankOne ℂ (endVec (sitePerm q (fun _ : Fin n => σ)))
+            (endVec (sitePerm q (fun _ : Fin n => τ))) := by
+  ext1 x
+  obtain ⟨X, rfl⟩ := endVec.surjective x
+  rw [vec_endVec, momentOp_haar_eq_sum hd]
+  simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+    rankOne_apply, inner_endVec_endVec, sitePerm_conjTranspose]
+  simp only [sitePerm_const, Matrix.mulVec, dotProduct, Finset.sum_smul, smul_smul]
 
 private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
-    sectorProjection q * (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) = (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) ∧
-      (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) * sectorProjection q = (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) := by
+    sectorProjection q * vec (momentOp 2 (haarProb (q ^ n))) =
+        vec (momentOp 2 (haarProb (q ^ n))) ∧
+      vec (momentOp 2 (haarProb (q ^ n))) * sectorProjection q =
+        vec (momentOp 2 (haarProb (q ^ n))) := by
   have hd : 2 ≤ q ^ n := hq.trans (le_self_pow (by omega) (by omega))
-  rw [integral_vecActOn_eq_weingarten_sum hd]
-  simp_rw [← sitePerm_const (n := n) (q := q)]
+  rw [vec_haar hd]
   constructor
   · simp only [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -155,179 +232,151 @@ private theorem sectorProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
     exact congrArg (fun A => (weingartenGram (q ^ n) 2)⁻¹ σ τ • A)
       (sectorProjection_rankOne hq (fun _ => σ) (fun _ => τ)).2
 
-/-- Pairing a sector projector with an operator is its sector trace. -/
-theorem inner_endVec_twoCopySector_eq_trace {n : ℕ} (q : ℕ) (a : Fin n → Bool)
-    (X : Module.End ℂ (TensV (q ^ n) 2)) :
-    inner ℂ (endVec (twoCopySector q a)) (endVec X) =
-      LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a * X) := by
-  rw [inner_endVec_endVec, (twoCopySector_isHermitian q a).eq, ← toEndMatrix_mul]
-  exact (LinearMap.trace_eq_matrix_trace ℂ (tensorBasis (q ^ n) 2) _).symm
+/-! ### Sector coefficients -/
 
-/-- The existing sector coefficient is the trace of the output in that sector.
+/-- A sector coefficient is the trace of the output in that sector.
 This uses the paper's normalized input state `Π_b = E_b / Tr(E_b)`. -/
 theorem twoCopySectorKernel_eq_trace {n : ℕ} (q : ℕ)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) (a b : Fin n → Bool) :
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
     twoCopySectorKernel q T a b =
-      LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a *
-        (endVec.symm.conj T.toLinearMap) ((LinearMap.trace ℂ (TensV (q ^ n) 2)
-          (twoCopySector q b))⁻¹ • twoCopySector q b)) := by
-  rw [← inner_endVec_twoCopySector_eq_trace]
-  simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, ContinuousLinearMap.coe_coe]
-  simp only [map_smul, twoCopySectorKernel, Matrix.of_apply]
+      (twoCopySector q a * T ((twoCopySector q b).trace⁻¹ • twoCopySector q b)).trace :=
+  rfl
 
 /-- Undo the normalized input sector in the coefficient matrix. This trace
 identity makes the paper's projector-normalization factors cancel explicitly. -/
 theorem twoCopySectorKernel_mul_trace {n q : ℕ} (hq : 2 ≤ q)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) (a b : Fin n → Bool) :
-    twoCopySectorKernel q T a b *
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b) =
-      LinearMap.trace ℂ (TensV (q ^ n) 2)
-        (twoCopySector q a * (endVec.symm.conj T.toLinearMap) (twoCopySector q b)) := by
-  have hw : LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b) ≠ 0 := by
-    intro h
-    have hp := trace_twoCopySector_re_pos hq b
-    simp only [h, Complex.zero_re, lt_self_iff_false] at hp
-  rw [twoCopySectorKernel_eq_trace]
-  simp only [map_smul, mul_smul_comm, smul_eq_mul]
-  field_simp
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
+    twoCopySectorKernel q T a b * (twoCopySector q b).trace =
+      (twoCopySector q a * T (twoCopySector q b)).trace := by
+  rw [twoCopySectorKernel_eq_trace, map_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
+    mul_right_comm, inv_mul_cancel₀ (trace_twoCopySector_ne_zero hq b), one_mul]
 
 private theorem sector_expansion {n : ℕ} (q : ℕ)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)))))
-    (hc : sectorProjection q * T = T ∧ T * sectorProjection q = T)
-    (X : Module.End ℂ (TensV (q ^ n) 2)) :
-    (endVec.symm.conj T.toLinearMap) X =
-      ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-        (twoCopySectorKernel q T a b *
-          LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b * X)) •
-          ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-            twoCopySector q a) := by
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+    (hc : sectorProjection q * vec T = vec T ∧ vec T * sectorProjection q = vec T)
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
+    T X = ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
+      (twoCopySectorKernel q T a b * (twoCopySector q b * X).trace) •
+        ((twoCopySector q a).trace⁻¹ • twoCopySector q a) := by
   let v := fun a : Fin n → Bool => endVec (twoCopySector q a)
-  let w := fun a : Fin n → Bool =>
-    (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re
-  have hleft : (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) *
-      T = T := by
+  let w := fun a : Fin n → Bool => (twoCopySector q a).trace.re
+  have hleft : (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) * vec T = vec T := by
     simpa only [v, w, ← sector_trace_real] using hc.1
-  have hright : T *
-      (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) =
-        T := by
+  have hright : vec T * (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) = vec T := by
     simpa only [v, w, ← sector_trace_real] using hc.2
   have he := sector_expansion_of_compressed v w _ hleft hright (endVec X)
   simp only [v, w, ← sector_trace_real, inner_endVec_twoCopySector_eq_trace] at he
   apply endVec.injective
-  simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, ContinuousLinearMap.coe_coe]
-  rw [he]
-  simp only [map_sum, map_smul, twoCopySectorKernel, Matrix.of_apply]
+  rw [← vec_endVec, he]
+  simp only [map_sum, map_smul, twoCopySectorKernel_eq_inner]
 
 /-- Exact full-input reduction of every nonempty brickwork circuit to the paper's
 normalized two-copy sectors. Input coefficients are `Tr(E_b * X)`; no assumption
 that `X` already lies in the sector span is made. -/
 theorem brickworkMoment_sector_reduction {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)
-    (X : Module.End ℂ (TensV (q ^ (2 * m)) 2)) :
-    (endVec.symm.conj (brickworkMoment q 2 m (depth + 1)).toLinearMap) X =
+    (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
+    brickworkMoment q 2 m (depth + 1) X =
       ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
         (twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b *
-          LinearMap.trace ℂ (TensV (q ^ (2 * m)) 2) (twoCopySector q b * X)) •
-          ((LinearMap.trace ℂ (TensV (q ^ (2 * m)) 2) (twoCopySector q a))⁻¹ •
-            twoCopySector q a) :=
+          (twoCopySector q b * X).trace) •
+          ((twoCopySector q a).trace⁻¹ • twoCopySector q a) :=
   sector_expansion q _ (sectorProjection_brickwork hq m depth) X
 
 /-- Global Haar averaging has the same full-input sector expansion as a covering
 circuit. This holds for any positive number of sites, including odd registers. -/
 theorem haarMoment_sector_reduction {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
-    (X : Module.End ℂ (TensV (q ^ n) 2)) :
-    (endVec.symm.conj (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)).toLinearMap) X =
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
+    momentOp 2 (haarProb (q ^ n)) X =
       ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-        (twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) a b *
-          LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b * X)) •
-          ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a))⁻¹ •
-            twoCopySector q a) :=
+        (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) a b *
+          (twoCopySector q b * X).trace) •
+          ((twoCopySector q a).trace⁻¹ • twoCopySector q a) :=
   sector_expansion q _ (sectorProjection_haar hq hn) X
 
-/-- The physical Hilbert--Schmidt adjoint has the weighted conjugate-transpose
-sector coefficient matrix. The input superoperator need not be self-adjoint. -/
-theorem twoCopySectorKernel_adjoint {n q : ℕ} (hq : 2 ≤ q)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) (a b : Fin n → Bool) :
-    twoCopySectorKernel q T.adjoint a b =
-      (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) /
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)) *
-          star (twoCopySectorKernel q T b a) := by
-  simpa only [twoCopySectorKernel, Matrix.of_apply, ← sector_trace_real] using
-    weighted_sector_inner_adjoint (fun a => endVec (twoCopySector q a))
-      (fun a => (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re)
-      T a b (trace_twoCopySector_re_pos hq a).ne'
+/-- The trace dual has the weighted transposed sector coefficient matrix. The trace
+pairing is bilinear, so no complex conjugation appears, and the map need not be
+self-dual. -/
+theorem twoCopySectorKernel_dual {n q : ℕ} (hq : 2 ≤ q)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
+    twoCopySectorKernel q T.dual a b =
+      ((twoCopySector q a).trace / (twoCopySector q b).trace) *
+        twoCopySectorKernel q T b a := by
+  have ha := trace_twoCopySector_ne_zero hq a
+  have hb := trace_twoCopySector_ne_zero hq b
+  simp only [twoCopySectorKernel_eq_trace, map_smul, Matrix.mul_smul, Matrix.trace_smul,
+    smul_eq_mul]
+  rw [← MatrixMap.Dual.trace_eq, Matrix.trace_mul_comm]
+  field_simp
 
-
-/-- The identity superoperator has the identity sector coefficient matrix. -/
+/-- The identity map has the identity sector coefficient matrix. -/
 @[simp] theorem twoCopySectorKernel_one {n q : ℕ} (hq : 2 ≤ q) :
     twoCopySectorKernel (n := n) q 1 = 1 := by
   ext a b
-  rw [Matrix.one_apply]
-  change inner ℂ (endVec (twoCopySector q a))
-    ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b))⁻¹ •
-      endVec (twoCopySector q b)) = _
-  rw [inner_smul_right, inner_endVec_twoCopySector]
+  rw [twoCopySectorKernel_eq_trace, Module.End.one_apply, Matrix.mul_smul, twoCopySector_mul,
+    Matrix.trace_smul, Matrix.one_apply]
   by_cases hab : a = b
   · subst b
-    have hw : LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) ≠ 0 := by
-      intro h
-      have hp := trace_twoCopySector_re_pos hq a
-      simp only [h, Complex.zero_re, lt_self_iff_false] at hp
-    simp [hw]
+    simp [trace_twoCopySector_ne_zero hq a]
   · simp [hab]
 
 private theorem sectorKernel_mul_of_compressed {n : ℕ} (q : ℕ)
-    (S T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))))) (hc : sectorProjection q * T = T) :
+    (S T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+    (hc : sectorProjection q * vec T = vec T) :
     twoCopySectorKernel q (S * T) = twoCopySectorKernel q S * twoCopySectorKernel q T := by
   ext a b
   rw [Matrix.mul_apply]
-  have hleft : (∑ a : Fin n → Bool,
-      ((LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re : ℂ)⁻¹ •
-        rankOne ℂ (endVec (twoCopySector q a)) (endVec (twoCopySector q a))) * T = T := by
+  have hleft : (∑ a : Fin n → Bool, ((twoCopySector q a).trace.re : ℂ)⁻¹ •
+      rankOne ℂ (endVec (twoCopySector q a)) (endVec (twoCopySector q a))) * vec T =
+        vec T := by
     simpa only [← sector_trace_real] using hc
-  simpa only [twoCopySectorKernel, Matrix.of_apply, ← sector_trace_real] using
-    weighted_sector_inner_mul (fun a => endVec (twoCopySector q a))
-      (fun a => (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a)).re)
-      S T hleft a b
+  have h := weighted_sector_inner_mul (fun a => endVec (twoCopySector q a))
+    (fun a => (twoCopySector q a).trace.re) (vec S) (vec T) hleft a b
+  simp only [← sector_trace_real] at h
+  simp only [twoCopySectorKernel_eq_inner, vec_mul]
+  exact h
 
 /-- Appending one later matching multiplies its sector matrix on the right,
 consistently with the Heisenberg circuit order. -/
 theorem brickworkMoment_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let sites := fun g : Fin m =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding
     twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) =
       twoCopySectorKernel q (brickworkMoment q 2 m depth) *
-        twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding)) := by
+        twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod := by
+  dsimp only
   rw [brickworkMoment_succ]
   exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_matching hq m depth).1
 
-/-- The chronological sector evolution: the adjoint of the Heisenberg moment
+/-- The chronological sector evolution: the trace dual of the Heisenberg moment
 applies a newly appended matching last, so its sector matrix is the left factor. -/
-theorem brickworkMoment_adjoint_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)).adjoint =
-      twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding)) *
-        twoCopySectorKernel q (brickworkMoment q 2 m depth).adjoint := by
-  have hadj : (brickworkMoment q 2 m (depth + 1)).adjoint =
-      circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding) *
-        (brickworkMoment q 2 m depth).adjoint := by
-    rw [brickworkMoment_succ, ContinuousLinearMap.mul_def, ContinuousLinearMap.adjoint_comp,
-      circuitMoment_adjoint_of_disjoint q _ (pairwise_disjoint_sites (ringPairs m depth))]
-    rfl
-  rw [hadj]
+theorem brickworkMoment_dual_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let sites := fun g : Fin m =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding
+    twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)).dual =
+      twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod *
+        twoCopySectorKernel q (brickworkMoment q 2 m depth).dual := by
+  dsimp only
+  rw [brickworkMoment_succ_dual]
   cases depth with
-  | zero => simp only [brickworkMoment_zero, ContinuousLinearMap.adjoint_one,
-      twoCopySectorKernel_one hq, mul_one]
+  | zero => simp only [brickworkMoment_zero, MatrixMap.dual_one, twoCopySectorKernel_one hq,
+      mul_one]
   | succ depth =>
-    exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_adjoint hq m depth)
+    exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_dual hq m depth)
 
 /-- The exact quantum half-word factorization becomes an ordinary product of
 sector coefficient matrices. The right factor is the chronological half-word
-`(brickworkMoment q 2 m (h+1)).adjoint`, the Heisenberg moment of the last `h+1`
-layers. Combined with `twoCopySectorKernel_adjoint`, this identifies the complex
-weighted-conjugate product. `CircuitStochastic` proves that physical circuit
-coefficients are real and removes the conjugation. -/
+`(brickworkMoment q 2 m (h+1)).dual`, the Heisenberg moment of the last `h+1`
+layers. Combined with `twoCopySectorKernel_dual`, this identifies the weighted
+transposed product. -/
 theorem brickworkMoment_sectorKernel_halfWord {q : ℕ} (hq : 2 ≤ q) (m h : ℕ) :
     twoCopySectorKernel q (brickworkMoment q 2 m (2 * h + 1)) =
       twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)) *
-        twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).adjoint := by
-  rw [← brickworkMoment_mul_adjoint_self]
-  exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_adjoint hq m h)
+        twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual := by
+  rw [← brickworkMoment_mul_dual_self]
+  exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_dual hq m h)
 
 end SchurWeyl.Circuits
