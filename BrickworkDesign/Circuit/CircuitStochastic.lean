@@ -20,8 +20,9 @@ themselves identify the local four-state update or assert that kernels compose
 for schedules that fail to preserve the sector span.
 
 A circuit is read as the moment of its product-Haar ensemble (`momentOp_circuit`).
-The proofs use only that moments of unitary ensembles are completely positive and
-trace preserving, and introduce no new definitions.
+The proofs use that moments of unitary ensembles are completely positive and trace
+preserving; `twoCopySectorKernel_integral` also uses the trace pairing of a moment.
+They introduce no new definitions.
 -/
 
 noncomputable section
@@ -103,16 +104,6 @@ theorem twoCopySectorKernel_prod_momentOp_eq_re {s n length q : ℕ} (hq : 2 ≤
     twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b =
       ((twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b).re : ℂ) :=
   Complex.eq_re_of_ofReal_le (twoCopySectorKernel_prod_momentOp_nonneg hq sites a b)
-
-/-- The trace dual of a physical circuit has the trace-weighted transpose of its sector
-kernel. This is `twoCopySectorKernel_dual` for circuit moments. -/
-theorem twoCopySectorKernel_prod_momentOp_dual {s n length q : ℕ} (hq : 2 ≤ q)
-    (sites : Fin length → (Fin s ↪ Fin n)) (a b : Fin n → Bool) :
-    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
-    twoCopySectorKernel q (MatrixMap.dual (List.ofFn fun i => Φ (sites i)).prod) a b =
-      ((twoCopySector q a).trace / (twoCopySector q b).trace) *
-        twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod b a :=
-  twoCopySectorKernel_dual hq _ a b
 
 /-- The sector coefficients of an arbitrary local-Haar circuit have unit column sums. -/
 theorem sum_twoCopySectorKernel_prod_momentOp {s n length q : ℕ} (hq : 2 ≤ q)

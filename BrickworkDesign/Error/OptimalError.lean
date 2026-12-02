@@ -16,7 +16,7 @@ both kernels vanish on the complementary pairs.
 At odd depth `2*L+1`, this optimum also equals the attained maximum diagonal
 relative error and the maximum χ² of the `L+1`-layer half-word. These are the
 manuscript's equations (5) and (6) and its following half-word reduction. The
-diagonal reduction uses the half-word factorization, not self-adjointness alone.
+diagonal reduction uses the half-word factorization, not self-duality alone.
 The trace identities use exactly the paper's `P_a` and trace-one `Π_a`.
 All results use the physical circuit and Haar kernels, with no new definitions.
 They are proved for any physical circuit with a full-input sector expansion
@@ -297,7 +297,7 @@ theorem prod_momentOp_chiSquared_max_isLeast_of_halfWord {n q s s' length length
 /-- Equation (6) and the half-word reduction for a half-word circuit as in
 `prod_momentOp_cp_iff_chiSquared_le_of_halfWord`: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum column χ² of
-`W*`. The proof uses the half-word factorization, not self-adjointness alone. -/
+`W*`. The proof uses the half-word factorization, not self-duality alone. -/
 theorem prod_momentOp_optimal_error_eq_diagonal_of_halfWord {n q s s' length length' : ℕ}
     (hq : 2 ≤ q) (hn : 0 < n) (sites : Fin length → (Fin s ↪ Fin n))
     {W : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ}
@@ -455,7 +455,7 @@ theorem brickworkMoment_chiSquared_max_isLeast {q m : ℕ}
 
 /-- Equation (6) and the half-word reduction: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum half-word χ².
-The proof uses the circuit's half-word factorization, not self-adjointness alone. -/
+The proof uses the circuit's half-word factorization, not self-duality alone. -/
 theorem brickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let C := brickworkMoment q 2 m (2 * L + 1)

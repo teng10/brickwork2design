@@ -339,7 +339,7 @@ theorem openBrickworkMoment_chiSquared_max_isLeast {q m : ℕ}
 
 /-- Equation (6) and the half-word reduction: the optimal error is both the
 attained maximum absolute diagonal relative error and the maximum half-word χ².
-The proof uses the circuit's half-word factorization, not self-adjointness alone. -/
+The proof uses the circuit's half-word factorization, not self-duality alone. -/
 theorem openBrickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let C := openBrickworkMoment q 2 m (2 * L + 1)

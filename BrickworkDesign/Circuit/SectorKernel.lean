@@ -15,7 +15,6 @@ and `w a = Tr(E_a)`. The normalized sector vector is `(w a)⁻¹ • v a`.
 These lemmas use existing rank-one maps and inner products directly: no new
 projection, kernel, or channel carrier is introduced. Compression on both sides
 gives the full-input formula; output compression suffices for composition.
-The adjoint formula retains complex conjugation and needs no reversibility.
 -/
 
 noncomputable section
@@ -130,19 +129,5 @@ theorem weighted_sector_inner_mul (v : I → E) (w : I → ℝ) (S T : E →L[�
   apply Finset.sum_congr rfl
   intro c _
   ring
-
-omit [Fintype I] in
-/-- The sector coefficient of an adjoint is the weighted conjugate transpose.
-This identity does not require a compression or self-adjointness assumption on `T`. -/
-theorem weighted_sector_inner_adjoint (v : I → E) (w : I → ℝ)
-    (T : E →L[ℂ] E) (a b : I) (hwa : w a ≠ 0) :
-    inner ℂ (v a) (T.adjoint ((w b : ℂ)⁻¹ • v b)) =
-      ((w a : ℂ) / (w b : ℂ)) *
-        star (inner ℂ (v b) (T ((w a : ℂ)⁻¹ • v a))) := by
-  simp only [map_smul, inner_smul_right, star_mul, Complex.star_def,
-    map_inv₀, Complex.conj_ofReal, ContinuousLinearMap.adjoint_inner_right,
-    inner_conj_symm]
-  have hwa' : (w a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hwa
-  field_simp [hwa']
 
 end SchurWeyl.Circuits

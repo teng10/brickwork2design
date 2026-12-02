@@ -20,8 +20,8 @@ bilinear, and it makes no reversibility assumption. These are exact complex
 coefficient identities. `CircuitStochastic` proves realness and stochasticity for
 physical circuits; `HaarSectors` identifies the local four-state formula. The CP
 comparison remains a separate step. The proofs vectorize matrix maps with
-`transfer_endVec` and use the inner-product algebra of `SectorKernel`; no statement
-mentions the vectorization.
+`transfer_endVec` and use the inner-product algebra of `SectorKernel`. Only
+`inner_endVec_twoCopySector_eq_trace` states the link to the vectorization.
 -/
 
 noncomputable section

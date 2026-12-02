@@ -219,9 +219,6 @@ end BrickworkDesignTest.TwoCopySectors
 /-- info: 'SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_mem_colStochastic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_mem_colStochastic
 
-/-- info: 'SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_dual' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_dual
-
 /-- info: 'SchurWeyl.Circuits.sum_trace_twoCopySector_same_parity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.sum_trace_twoCopySector_same_parity
 

@@ -44,7 +44,7 @@ theorem dual_mul (Φ Ψ : MatrixMap ι ι ℂ) : (Φ * Ψ).dual = Ψ.dual * Φ.d
 theorem dual_one : (1 : MatrixMap ι ι ℂ).dual = 1 :=
   dual_unique _ _ fun _ _ => rfl
 
-/-- The trace dual is additive. -/
+/-- The trace dual commutes with subtraction. -/
 theorem dual_sub (Φ Ψ : MatrixMap ι ι ℂ) : (Φ - Ψ).dual = Φ.dual - Ψ.dual := by
   apply dual_unique
   intro A B

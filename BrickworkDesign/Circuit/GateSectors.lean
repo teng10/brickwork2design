@@ -84,7 +84,8 @@ private theorem apply_eq_sum_single {ι : Type*} [Fintype ι] [DecidableEq ι]
 private theorem piProd_conj_single_apply {d : ℕ} (U : Matrix.unitaryGroup (Fin d) ℂ)
     (I J R S : Fin 2 → Fin d) :
     ((Matrix.piProd fun _ : Fin 2 => star (U : Matrix (Fin d) (Fin d) ℂ)) *
-        Matrix.single R S (1 : ℂ) * Matrix.piProd (fun _ : Fin 2 => (U : Matrix (Fin d) (Fin d) ℂ)))
+        Matrix.single R S (1 : ℂ) *
+          Matrix.piProd (fun _ : Fin 2 => (U : Matrix (Fin d) (Fin d) ℂ)))
         I J = star (∏ c, U (R c) (I c)) * ∏ c, U (S c) (J c) := by
   simp [Matrix.mul_apply, Matrix.single, Matrix.piProd, ite_and]
 

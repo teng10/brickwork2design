@@ -25,7 +25,7 @@ l.100-105. In words: `2L+1` layers of independent two-qudit Haar gates on `n = 2
 qudits satisfy `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^n - 1`,
 `r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the
 circuit and of global Haar, as Physlib `MatrixMap`s on matrices. The definitions to
-check are `openLayer`, `openBrickworkMoment`, LeanHaar's `momentOp`, `localGate` and
+check are `ringPairs`, `openLayer`, `openBrickworkMoment`, LeanHaar's `momentOp`, `localGate` and
 `haarProb`, and Physlib's `MatrixMap.IsCompletelyPositive`.
 
 [`openHalfWord_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean) is the

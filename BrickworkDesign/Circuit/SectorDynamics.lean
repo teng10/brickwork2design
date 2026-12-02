@@ -181,8 +181,7 @@ theorem twoCopySectorKernel_detailedBalance_of_disjoint {s n length q : ℕ}
       ((twoCopySector q a).trace / (twoCopySector q b).trace) *
         twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod b a := by
   intro Φ
-  have h := twoCopySectorKernel_prod_momentOp_dual hq sites a b
-  dsimp only at h
+  have h := twoCopySectorKernel_dual hq (List.ofFn fun i => Φ (sites i)).prod a b
   rwa [dual_prod_momentOp_of_disjoint q 2 sites hdisj] at h
 
 end SchurWeyl.Circuits
