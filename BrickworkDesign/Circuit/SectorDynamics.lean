@@ -21,142 +21,121 @@ requires disjoint supports, because a general circuit need not be reversible.
 
 noncomputable section
 open scoped BigOperators Matrix
-open MeasureTheory InnerProductSpace
+open MeasureTheory
 namespace SchurWeyl.Circuits
 
-private theorem swap_actOn {d : ℕ} (X : Module.End ℂ (TensV d 2))
+/-- The copy swap commutes with conjugation by a tensor-square unitary. -/
+private theorem swap_conj {d : ℕ} (X : Matrix (Fin 2 → Fin d) (Fin 2 → Fin d) ℂ)
     (U : Matrix.unitaryGroup (Fin d) ℂ) :
-    𝔽 d * actOn X U = actOn (𝔽 d * X) U := by
-  have hc := permAction_diagAction_comm (d := d) (Equiv.swap (0 : Fin 2) 1)
-    (Matrix.toLin' (star (U : Matrix (Fin d) (Fin d) ℂ)))
-  change 𝔽 d * diagAction d 2 _ = diagAction d 2 _ * 𝔽 d at hc
-  change 𝔽 d * (_ * (X * _)) = _ * ((𝔽 d * X) * _)
-  rw [← mul_assoc, hc, mul_assoc, mul_assoc]
-
-private theorem actOn_smul {d k : ℕ} (c : ℂ) (X : Module.End ℂ (TensV d k))
-    (U : Matrix.unitaryGroup (Fin d) ℂ) : actOn (c • X) U = c • actOn X U := by
-  change _ * ((c • X) * _) = c • (_ * (X * _))
-  rw [smul_mul_assoc, mul_smul_comm]
+    let V := Matrix.piProd fun _ : Fin 2 => (U : Matrix (Fin d) (Fin d) ℂ)
+    𝔽 d * (Vᴴ * X * V) = Vᴴ * (𝔽 d * X) * V := by
+  intro V
+  have hc : Commute (𝔽 d) Vᴴ := by
+    simp only [V, Matrix.conjTranspose_piProd]
+    exact permMatrix_commute_piProd _ _
+  rw [← mul_assoc, ← mul_assoc, hc.eq, mul_assoc (Vᴴ) (𝔽 d) X]
 
 /-- Tensor-square unitary conjugation cannot change the sector parity. -/
-theorem twoCopySectorKernel_vecActOn_eq_zero_of_parity_ne {n : ℕ} (q : ℕ)
+theorem twoCopySectorKernel_momentOp_dirac_eq_zero_of_parity_ne {n : ℕ} (q : ℕ)
     (U : Matrix.unitaryGroup (Fin (q ^ n)) ℂ) (a b : Fin n → Bool)
     (hab : (∏ i, if a i then (-1 : ℂ) else 1) ≠
       (∏ i, if b i then (-1 : ℂ) else 1)) :
-    twoCopySectorKernel q (vecActOn (k := 2) U) a b = 0 := by
-  have htrace : LinearMap.trace ℂ (TensV (q ^ n) 2)
-      (twoCopySector q a * actOn (twoCopySector q b) U) = 0 := by
-    have hs := congrArg (fun X => LinearMap.trace ℂ (TensV (q ^ n) 2)
-      (twoCopySector q a * X)) (swap_actOn (twoCopySector q b) U)
-    rw [← mul_assoc, twoCopySector_mul_swap, swap_mul_twoCopySector,
-      actOn_smul, smul_mul_assoc, mul_smul_comm] at hs
-    simp only [map_smul, smul_eq_mul] at hs
+    twoCopySectorKernel q (momentOp 2 (Measure.dirac U)) a b = 0 := by
+  let V := Matrix.piProd fun _ : Fin 2 => (U : Matrix (Fin (q ^ n)) (Fin (q ^ n)) ℂ)
+  have htrace : (twoCopySector q a * (Vᴴ * twoCopySector q b * V)).trace = 0 := by
+    have hs := congrArg (fun X => (twoCopySector q a * X).trace)
+      (swap_conj (twoCopySector q b) U)
+    rw [← mul_assoc, twoCopySector_mul_swap, swap_mul_twoCopySector, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.trace_smul, Matrix.trace_smul,
+      smul_eq_mul, smul_eq_mul] at hs
     exact (mul_eq_mul_right_iff.mp hs).resolve_left hab
-  simp only [twoCopySectorKernel, Matrix.of_apply, map_smul, vecActOn_endVec,
-    inner_smul_right, inner_endVec_twoCopySector_eq_trace, htrace, mul_zero]
+  rw [twoCopySectorKernel_eq_trace, momentOp_dirac, map_smul, MatrixMap.conj_apply,
+    Matrix.conjTranspose_conjTranspose, Matrix.mul_smul, Matrix.trace_smul, htrace, smul_zero]
 
-private theorem circuitMoment_one {s n length : ℕ} (q : ℕ)
-    (sites : Fin length → (Fin s ↪ Fin n)) :
-    circuitMoment q 2 sites (endVec (1 : Module.End ℂ (TensV (q ^ n) 2))) = endVec 1 := by
-  rw [← integral_vecActOn_circuit, ContinuousLinearMap.integral_apply
-    (integrable_vecActOn_circuit q 2 sites)]
-  have hu (U : Matrix.unitaryGroup (Fin (q ^ n)) ℂ) :
-      vecActOn (k := 2) U (endVec (1 : Module.End ℂ (TensV (q ^ n) 2))) = endVec 1 := by
-    rw [vecActOn_endVec]
-    congr 1
-    change _ ∘ₗ LinearMap.id ∘ₗ _ = _
-    rw [LinearMap.id_comp, diagAction_unitary_left]
-    rfl
-  simp only [hu]
-  simp
-
+/-- A unital map has the sector traces as invariant weights. -/
 private theorem weighted_sector_sum {n q : ℕ} (hq : 2 ≤ q)
-    (T : (EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ] EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)))))
-    (hT : T (endVec (1 : Module.End ℂ (TensV (q ^ n) 2))) = endVec 1)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (hT : T 1 = 1)
     (a : Fin n → Bool) :
-    (∑ b, twoCopySectorKernel q T a b *
-      LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)) =
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) := by
-  have hw (b : Fin n → Bool) : LinearMap.trace ℂ (TensV (q ^ n) 2)
-      (twoCopySector q b) ≠ 0 := by
-    intro h
-    have hp := trace_twoCopySector_re_pos hq b
-    simp only [h, Complex.zero_re, lt_self_iff_false] at hp
-  have he : (∑ b : Fin n → Bool, endVec (twoCopySector q b)) = endVec 1 := by
-    rw [← map_sum endVec, sum_twoCopySector]
-  simp only [twoCopySectorKernel, Matrix.of_apply, map_smul, inner_smul_right]
-  simp_rw [mul_right_comm _ _ (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q _)),
-    inv_mul_cancel₀ (hw _), one_mul]
-  rw [← inner_sum, ← map_sum, he, hT, inner_endVec_twoCopySector_eq_trace, mul_one]
-
+    (∑ b, twoCopySectorKernel q T a b * (twoCopySector q b).trace) =
+      (twoCopySector q a).trace := by
+  simp_rw [twoCopySectorKernel_mul_trace hq]
+  rw [← Matrix.trace_sum, ← Matrix.mul_sum, ← map_sum, sum_twoCopySector, hT, Matrix.mul_one]
 
 /-- Independent local-Haar circuits preserve the global two-copy sector parity,
 including schedules with overlapping gates or uncovered sites. -/
-theorem twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne {s n length : ℕ}
+theorem twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne {s n length : ℕ}
     (q : ℕ) (sites : Fin length → (Fin s ↪ Fin n)) (a b : Fin n → Bool)
     (hab : (∏ i, if a i then (-1 : ℂ) else 1) ≠
       (∏ i, if b i then (-1 : ℂ) else 1)) :
-    twoCopySectorKernel q (circuitMoment q 2 sites) a b = 0 := by
-  rw [← integral_vecActOn_circuit, twoCopySectorKernel_integral q _
-    (integrable_vecActOn_circuit q 2 sites)]
-  simp only [twoCopySectorKernel_vecActOn_eq_zero_of_parity_ne q _ a b hab,
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
+    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b = 0 := by
+  intro Φ
+  rw [← momentOp_circuit q 2 sites, twoCopySectorKernel_integral q]
+  simp only [twoCopySectorKernel_momentOp_dirac_eq_zero_of_parity_ne q _ a b hab,
     integral_zero]
 
 /-- The sector dimensions are invariant weights for every physical circuit.
 This is unitality expressed in the existing normalized sector coordinates. -/
-theorem sum_twoCopySectorKernel_circuitMoment_mul_trace {s n length q : ℕ}
+theorem sum_twoCopySectorKernel_prod_momentOp_mul_trace {s n length q : ℕ}
     (hq : 2 ≤ q) (sites : Fin length → (Fin s ↪ Fin n)) (a : Fin n → Bool) :
-    (∑ b, twoCopySectorKernel q (circuitMoment q 2 sites) a b *
-      LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)) =
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) :=
-  weighted_sector_sum hq _ (circuitMoment_one q sites) a
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
+    (∑ b, twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b *
+      (twoCopySector q b).trace) = (twoCopySector q a).trace := by
+  intro Φ
+  refine weighted_sector_sum hq _ ?_ a
+  rw [← momentOp_circuit q 2 sites]
+  exact momentOp_one 2 _
 
 private theorem same_parity_weighted_sum {s n length q : ℕ}
     (hq : 2 ≤ q) (sites : Fin length → (Fin s ↪ Fin n)) (a c : Fin n → Bool) :
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
     (∑ b : Fin n → Bool with
         (∏ i, if b i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1),
-      twoCopySectorKernel q (circuitMoment q 2 sites) a b *
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)) =
+      twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b *
+        (twoCopySector q b).trace) =
       if (∏ i, if a i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1)
-      then LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) else 0 := by
+      then (twoCopySector q a).trace else 0 := by
+  intro Φ
   classical
   rw [Finset.sum_filter]
   by_cases hac : (∏ i, if a i then (-1 : ℂ) else 1) =
       (∏ i, if c i then (-1 : ℂ) else 1)
   · rw [ite_eq_left hac]
-    rw [← sum_twoCopySectorKernel_circuitMoment_mul_trace hq sites a]
+    rw [← sum_twoCopySectorKernel_prod_momentOp_mul_trace hq sites a]
     apply Finset.sum_congr rfl
     intro b _
     split_ifs with hbc
     · rfl
     · have hab : (∏ i, if a i then (-1 : ℂ) else 1) ≠
           (∏ i, if b i then (-1 : ℂ) else 1) := fun h => hbc (h.symm.trans hac)
-      rw [twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q sites a b hab, zero_mul]
+      rw [twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne q sites a b hab, zero_mul]
   · rw [ite_eq_right hac]
     apply Finset.sum_eq_zero
     intro b _
     split_ifs with hbc
     · have hab : (∏ i, if a i then (-1 : ℂ) else 1) ≠
           (∏ i, if b i then (-1 : ℂ) else 1) := fun h => hac (h.trans hbc)
-      rw [twoCopySectorKernel_circuitMoment_eq_zero_of_parity_ne q sites a b hab, zero_mul]
+      rw [twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne q sites a b hab, zero_mul]
     · rfl
 
 /-- Each parity-conditioned trace law is stationary for every local-Haar circuit.
 The law is written explicitly so no second probability or parity carrier is introduced. -/
-theorem twoCopySectorKernel_circuitMoment_stationary_parity {s n length q : ℕ}
+theorem twoCopySectorKernel_prod_momentOp_stationary_parity {s n length q : ℕ}
     (hq : 2 ≤ q) (sites : Fin length → (Fin s ↪ Fin n)) (a c : Fin n → Bool) :
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
     (∑ b : Fin n → Bool,
-      twoCopySectorKernel q (circuitMoment q 2 sites) a b *
+      twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b *
         (if (∏ i, if b i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1)
-        then LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b) /
+        then (twoCopySector q b).trace /
           (∑ d : Fin n → Bool with
             (∏ i, if d i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1),
-            LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q d)) else 0)) =
+            (twoCopySector q d).trace) else 0)) =
       if (∏ i, if a i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1)
-      then LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) /
+      then (twoCopySector q a).trace /
         (∑ d : Fin n → Bool with
           (∏ i, if d i then (-1 : ℂ) else 1) = (∏ i, if c i then (-1 : ℂ) else 1),
-          LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q d)) else 0 := by
+          (twoCopySector q d).trace) else 0 := by
+  intro Φ
   classical
   simp_rw [mul_ite, ← mul_div_assoc, mul_zero]
   rw [← Finset.sum_filter]
@@ -166,22 +145,25 @@ theorem twoCopySectorKernel_circuitMoment_stationary_parity {s n length q : ℕ}
 /-- Haar equilibrium columns are fixed by the actual circuit sector matrix.
 This is matrix multiplication of the existing coefficient matrices, not an
 assumption that arbitrary reduced circuit kernels compose. -/
-theorem twoCopySectorKernel_circuitMoment_mul_integral_vecActOn {s n length q : ℕ}
+theorem twoCopySectorKernel_prod_momentOp_mul_haarMoment {s n length q : ℕ}
     (hq : 2 ≤ q) (sites : Fin length → (Fin s ↪ Fin n)) :
-    twoCopySectorKernel q (circuitMoment q 2 sites) *
-      twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) =
-        twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ n)) := by
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
+    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod *
+      twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) =
+        twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) := by
+  intro Φ
   by_cases hn : 0 < n
   · ext a c
     rw [Matrix.mul_apply]
     simp_rw [twoCopySectorKernel_haarMoment_eq_parityWeight hq hn]
-    exact twoCopySectorKernel_circuitMoment_stationary_parity hq sites a c
+    exact twoCopySectorKernel_prod_momentOp_stationary_parity hq sites a c
   · have hn0 : n = 0 := by omega
     subst n
     ext a c
     have h (b c : Fin 0 → Bool) :
-        twoCopySectorKernel q (circuitMoment q 2 sites) b c = 1 := by
-      have hs := sum_twoCopySectorKernel_circuitMoment hq sites c
+        twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod b c = 1 := by
+      have hs := sum_twoCopySectorKernel_prod_momentOp hq sites c
+      dsimp only at hs
       rw [Fintype.sum_unique] at hs
       rwa [Subsingleton.elim b default]
     simp only [Matrix.mul_apply, Fintype.sum_unique, h, one_mul]
@@ -194,11 +176,13 @@ theorem twoCopySectorKernel_detailedBalance_of_disjoint {s n length q : ℕ}
     (hq : 2 ≤ q) (sites : Fin length → (Fin s ↪ Fin n))
     (hdisj : Pairwise fun g h => Disjoint (Set.range (sites g)) (Set.range (sites h)))
     (a b : Fin n → Bool) :
-    twoCopySectorKernel q (circuitMoment q 2 sites) a b =
-      (LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) /
-        LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b)) *
-          twoCopySectorKernel q (circuitMoment q 2 sites) b a := by
-  have h := twoCopySectorKernel_circuitMoment_adjoint hq sites a b
-  rwa [circuitMoment_adjoint_of_disjoint q sites hdisj] at h
+    let Φ := fun block : Fin s ↪ Fin n => momentOp 2 ((haarProb (q ^ s)).map (localGate q block))
+    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b =
+      ((twoCopySector q a).trace / (twoCopySector q b).trace) *
+        twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod b a := by
+  intro Φ
+  have h := twoCopySectorKernel_prod_momentOp_dual hq sites a b
+  dsimp only at h
+  rwa [dual_prod_momentOp_of_disjoint q 2 sites hdisj] at h
 
 end SchurWeyl.Circuits

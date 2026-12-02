@@ -21,7 +21,6 @@ are introduced.
 noncomputable section
 open MeasureTheory
 open scoped BigOperators Matrix
-open InnerProductSpace
 namespace SchurWeyl.Circuits
 
 private theorem prod_partition {s n m : ℕ} (e : Fin m × Fin s ≃ Fin n)
@@ -29,31 +28,45 @@ private theorem prod_partition {s n m : ℕ} (e : Fin m × Fin s ≃ Fin n)
   simpa only [Fintype.prod_prod_type] using (Equiv.prod_comp e f).symm
 
 private theorem sector_trace_ne_zero {n q : ℕ} (hq : 2 ≤ q) (b : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q b) ≠ 0 := by
+    (twoCopySector q b).trace ≠ 0 := by
   intro h
   have hp := trace_twoCopySector_re_pos hq b
   simp only [h, Complex.zero_re, lt_self_iff_false] at hp
 
 private theorem trace_partition {s n m : ℕ} (q : ℕ)
     (e : Fin m × Fin s ≃ Fin n) (a : Fin n → Bool) :
-    LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) =
-      ∏ g, LinearMap.trace ℂ (TensV (q ^ s) 2)
-        (twoCopySector q (fun i => a (e (g, i)))) := by
+    (twoCopySector q a).trace = ∏ g, (twoCopySector q (fun i => a (e (g, i)))).trace := by
   simp only [trace_twoCopySector]
   exact prod_partition e _
 
+/-- A sector sees a site permutation through the signs of its swapped sites. -/
+private theorem trace_twoCopySector_mul_sitePerm {n : ℕ} (q : ℕ) (a : Fin n → Bool)
+    (g : Fin n → Equiv.Perm (Fin 2)) :
+    (twoCopySector q a * sitePerm q g).trace =
+      (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
+        (twoCopySector q a).trace := by
+  rw [← inner_endVec_twoCopySector_eq_trace, inner_endVec_twoCopySector_sitePerm]
+
+private theorem trace_sitePerm_conjTranspose_mul_twoCopySector {n : ℕ} (q : ℕ)
+    (g : Fin n → Equiv.Perm (Fin 2)) (a : Fin n → Bool) :
+    ((sitePerm q g)ᴴ * twoCopySector q a).trace =
+      (∏ i, if a i && decide (g i = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
+        (twoCopySector q a).trace := by
+  rw [← inner_endVec_endVec, inner_endVec_sitePerm_twoCopySector]
+
 private theorem local_kernel_weingarten {s q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (a b : Fin s → Bool) :
-    twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ s)) a b =
-      LinearMap.trace ℂ (TensV (q ^ s) 2) (twoCopySector q a) *
+    twoCopySectorKernel q (momentOp 2 (haarProb (q ^ s))) a b =
+      (twoCopySector q a).trace *
         ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
           (weingartenGram (q ^ s) 2)⁻¹ σ τ *
             (∏ i, if a i && decide (σ = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
-  rw [integral_vecActOn_eq_weingarten_sum hs]
-  simp only [twoCopySectorKernel, Matrix.of_apply, _root_.sum_apply,
-    _root_.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
-  simp_rw [← sitePerm_const (n := s) (q := q), inner_endVec_sitePerm_twoCopySector, inner_endVec_twoCopySector_sitePerm]
+  rw [twoCopySectorKernel_eq_trace, momentOp_haar_eq_sum hs]
+  simp only [← sitePerm_const (n := s) (q := q), ← sitePerm_conjTranspose, Matrix.mulVec,
+    dotProduct, Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+    smul_eq_mul, Finset.sum_mul, trace_twoCopySector_mul_sitePerm,
+    trace_sitePerm_conjTranspose_mul_twoCopySector]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro σ _
@@ -62,19 +75,19 @@ private theorem local_kernel_weingarten {s q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q
   intro τ _
   field_simp [sector_trace_ne_zero hq b]
 
-
 private theorem layer_kernel_weingarten {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) (a b : Fin n → Bool) :
-    twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)) a b =
-      LinearMap.trace ℂ (TensV (q ^ n) 2) (twoCopySector q a) *
+    twoCopySectorKernel q (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
+      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod a b =
+      (twoCopySector q a).trace *
         ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ τ : Fin m → Equiv.Perm (Fin 2),
           (∏ g, (weingartenGram (q ^ s) 2)⁻¹ (σ g) (τ g)) *
             (∏ i, if a i && decide (σ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) *
             (∏ i, if b i && decide (τ (e.symm i).1 = Equiv.swap 0 1) then (-1 : ℂ) else 1) := by
-  rw [circuitMoment_eq_weingarten_sum q hs e]
-  simp only [twoCopySectorKernel, Matrix.of_apply, _root_.sum_apply,
-    _root_.smul_apply, inner_sum, inner_smul_right, rankOne_apply]
-  simp_rw [inner_endVec_sitePerm_twoCopySector, inner_endVec_twoCopySector_sitePerm]
+  rw [twoCopySectorKernel_eq_trace, prod_momentOp_eq_weingarten_sum q hs e]
+  simp only [Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+    smul_eq_mul, trace_twoCopySector_mul_sitePerm,
+    trace_sitePerm_conjTranspose_mul_twoCopySector]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro σ _
@@ -85,8 +98,9 @@ private theorem layer_kernel_weingarten {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 �
 
 private theorem kernel_cover_product {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) (a b : Fin n → Bool) :
-    twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)) a b =
-      ∏ g, twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ s))
+    twoCopySectorKernel q (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
+      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod a b =
+      ∏ g, twoCopySectorKernel q (momentOp 2 (haarProb (q ^ s)))
         (fun i => a (e (g, i))) (fun i => b (e (g, i))) := by
   rw [layer_kernel_weingarten hq hs e]
   simp_rw [prod_partition e, Equiv.symm_apply_apply]
@@ -98,10 +112,12 @@ private theorem kernel_cover_product {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ 
 
 /-- A full matching's physical sector coefficient is the product of the local
 Haar coefficients on its ordered pairs. Rows are outputs and columns are inputs. -/
-theorem twoCopySectorKernel_circuitMoment_matching {n m q : ℕ} (hq : 2 ≤ q)
+theorem twoCopySectorKernel_prod_momentOp_matching {n m q : ℕ} (hq : 2 ≤ q)
     (e : Fin m × Fin 2 ≃ Fin n) (a b : Fin n → Bool) :
-    twoCopySectorKernel q (circuitMoment q 2 (fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans e.toEmbedding)) a b =
-      ∏ g, twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ 2))
+    let Φ := fun block : Fin 2 ↪ Fin n => momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let sites := fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans e.toEmbedding
+    twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod a b =
+      ∏ g, twoCopySectorKernel q (momentOp 2 (haarProb (q ^ 2)))
         (fun i => a (e (g, i))) (fun i => b (e (g, i))) :=
   kernel_cover_product hq (by nlinarith) e a b
 
@@ -109,11 +125,13 @@ theorem twoCopySectorKernel_circuitMoment_matching {n m q : ℕ} (hq : 2 ≤ q)
 The even matching includes the ordered wrap pair; the empty register is allowed. -/
 theorem twoCopySectorKernel_ringPairs {q : ℕ} (hq : 2 ≤ q)
     (m t : ℕ) (a b : Fin (2 * m) → Bool) :
-    twoCopySectorKernel q
-      (circuitMoment q 2 (fun g : Fin m =>
-        (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding)) a b =
-      ∏ g, twoCopySectorKernel q (∫ U, vecActOn (k := 2) U ∂haarProb (q ^ 2))
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let sites := fun g : Fin m =>
+      (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding
+    twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod a b =
+      ∏ g, twoCopySectorKernel q (momentOp 2 (haarProb (q ^ 2)))
         (fun i => a (ringPairs m t (g, i))) (fun i => b (ringPairs m t (g, i))) :=
-  twoCopySectorKernel_circuitMoment_matching hq (ringPairs m t) a b
+  twoCopySectorKernel_prod_momentOp_matching hq (ringPairs m t) a b
 
 end SchurWeyl.Circuits
