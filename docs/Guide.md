@@ -78,7 +78,8 @@ repository.
 | `layerAncestors A retain parent g S` | ancestors `A_G`: l.240, l.927 | one layer of `A_G`: `(S \ A) ∪ parent(retained part of S ∩ A)` |
 | `bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer` | the same objects for the periodic chain; compare the closed-chain section, l.1175-1184 | ring versions of `π̂`, `Λ̂` and the sampler |
 
-LeanHaar supplies `momentOp`, `localGate` and `haarProb`. The moment of the gate on
+LeanHaar supplies `momentOp`, `localGate`, `haarProb`, `ringPairs` and
+`brickworkMoment`. The moment of the gate on
 sites `block` is `Φ block = momentOp k ((haarProb (q ^ 2)).map (localGate q block))`,
 and a circuit with gates `sites` has moment `(List.ofFn fun i => Φ (sites i)).prod`.
 Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
@@ -235,7 +236,7 @@ flowchart LR
 
 | Module | Content |
 |---|---|
-| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | `ringPairs`, `brickworkMoment`, palindrome `B(h+1) B(h+1).dual = B(2h+1)` |
+| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | Periodic half-word and centered-error identities; imports `ringPairs` and `brickworkMoment` from LeanHaar |
 | [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and trace dual |
 | [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | `twoCopySector`: traces, orthogonality, completeness |
 | [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | rank-one algebra for weighted orthogonal families |
