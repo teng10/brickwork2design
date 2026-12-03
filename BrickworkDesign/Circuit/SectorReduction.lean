@@ -124,6 +124,7 @@ private theorem coveringPerm_eq_sum_twoCopySector {m s n : ℕ} (q : ℕ)
           twoCopySector q a := by
   classical
   intro restrict
+  rw [layerPerm_eq_sitePiProd q e σ]
   ext I J
   have hE (a : Fin n → Bool) : twoCopySector q a I J =
       ∏ i, (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
@@ -138,26 +139,7 @@ private theorem coveringPerm_eq_sum_twoCopySector {m s n : ℕ} (q : ℕ)
         (fun c => finFunctionFinEquiv.symm (I c) i)
         (fun c => finFunctionFinEquiv.symm (J c) i) / 2))]
   simp only [perm_two_spectral_entry, Matrix.submatrix_apply, Matrix.piProd, Matrix.of_apply]
-  dsimp only [restrict]
-  simp only [Matrix.permMatrixHom_apply, Equiv.Perm.permMatrix,
-    PEquiv.toMatrix_toPEquiv_eq, Matrix.submatrix_apply, Matrix.one_apply,
-    Equiv.Perm.inv_def, Equiv.symm_apply_eq]
-  rw [Fintype.prod_boole, Fintype.prod_boole]
-  congr 1
-  apply propext
-  constructor
-  · intro h i
-    funext c
-    have hread := congrFun (h (e.symm i).1) c
-    have hh := congrFun (finFunctionFinEquiv.injective hread) (e.symm i).2
-    simpa only [e.apply_symm_apply, Function.comp_apply, Equiv.arrowCongr_apply,
-      Equiv.refl_apply, id_eq] using hh
-  · intro h g
-    funext c
-    apply congrArg finFunctionFinEquiv
-    funext a
-    simpa only [Equiv.symm_apply_apply, Function.comp_apply, Equiv.arrowCongr_apply,
-      Equiv.refl_apply, id_eq] using congrFun (h (e (g, a))) c
+  rfl
 
 
 private theorem matrixVec_mem_sector_span_of_eq_sum {n : ℕ} (q : ℕ)

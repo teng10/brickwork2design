@@ -87,8 +87,10 @@ Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
 The sector projector is defined directly as the tensor product
 `E_a = ⊗ᵢ ((I + (-1)^(aᵢ) F) / 2)`, reindexed from site coordinates to register
 coordinates. Its trace, orthogonality and swap identities follow from the local
-projectors. For arbitrary input matrices, the covering-layer Weingarten formula expresses
-the output in the sector span; full-matching coefficients specialize the disjoint-gate result.
+projectors. LeanHaar's `layerPerm_eq_sitePiProd` factors gate copy permutations
+over sites; the two-copy spectral expansion is proved here. For arbitrary input
+matrices, the covering-layer Weingarten formula expresses the output in the sector
+span; full-matching coefficients specialize the disjoint-gate result.
 Vectorization uses LeanHaar's `matrixVec`, and Gram matrices use local bindings
 of Mathlib's `Matrix.gram`.
 
