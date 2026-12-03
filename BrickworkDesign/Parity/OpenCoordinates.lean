@@ -437,34 +437,48 @@ theorem twoCopySectorKernel_openLayer_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 
 alternating open layers; the last physical layer `h` is the leftmost factor. -/
 theorem twoCopySectorKernel_openHalfWord_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (h : ℕ) (p : Bool) (y x : Fin (2 * m - 1) → Bool) :
-    (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g => Φ (openLayer m t.val g)).prod).prod
+    (twoCopySectorKernel q (circuit (h + 1)).dual
       (pinnedBits m p y) (pinnedBits m p x)).re =
       (List.ofFn fun t : Fin (h + 1) =>
         openSpinLayer (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) m p
           (h.bodd ^^ t.val.bodd)).prod y x := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   induction h generalizing y with
   | zero =>
-    have hA : (openBrickworkMoment q 2 m (0 + 1)).dual =
+    have hA : (circuit (0 + 1)).dual =
         (List.ofFn fun g => momentOp 2 ((haarProb (q ^ 2)).map
           (localGate q (openLayer m 0 g)))).prod := by
-      rw [openBrickworkMoment_succ, openBrickworkMoment_zero, one_mul,
+      dsimp only [circuit, Φ]
+      have hs := openBrickworkMoment_succ q 2 m 0
+      dsimp only at hs
+      rw [hs, List.ofFn_zero, List.prod_nil, one_mul,
         dual_prod_momentOp_of_disjoint q 2 _ (openLayer_pairwise_disjoint m 0)]
     rw [hA, twoCopySectorKernel_openLayer_pinned hq hm]
     simp
   | succ h ih =>
-    have hA : (openBrickworkMoment q 2 m (h + 1 + 1)).dual =
+    have hA : (circuit (h + 1 + 1)).dual =
         (List.ofFn fun g => momentOp 2 ((haarProb (q ^ 2)).map
           (localGate q (openLayer m (h + 1) g)))).prod *
-          (openBrickworkMoment q 2 m (h + 1)).dual := by
-      rw [openBrickworkMoment_succ q 2 m (h + 1), MatrixMap.dual_mul,
+          (circuit (h + 1)).dual := by
+      dsimp only [circuit, Φ]
+      have hs := openBrickworkMoment_succ q 2 m (h + 1)
+      dsimp only at hs
+      rw [hs, MatrixMap.dual_mul,
         dual_prod_momentOp_of_disjoint q 2 _ (openLayer_pairwise_disjoint m (h + 1))]
     have hre (a b : Fin (2 * m) → Bool) :
-        twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual a b =
-          ((twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual a b).re : ℂ) := by
-      rw [openBrickworkMoment_dual]
+        twoCopySectorKernel q (circuit (h + 1)).dual a b =
+          ((twoCopySectorKernel q (circuit (h + 1)).dual a b).re : ℂ) := by
+      dsimp only [circuit, Φ]
+      rw [openBrickworkMoment_dual q 2 m (h + 1)]
       exact twoCopySectorKernel_prod_momentOp_eq_re hq _ a b
     rw [hA, twoCopySectorKernel_mul_of_mem_span hq _ _ fun b => by
-        rw [openBrickworkMoment_dual]
+        rw [openBrickworkMoment_dual q 2 m (h + 1)]
         exact prod_momentOp_twoCopySector_mem_span hq _ b,
       Matrix.mul_apply, sum_eq_sum_pinnedBits hm p, Complex.re_sum, List.ofFn_succ,
       List.prod_cons, Matrix.mul_apply]
@@ -510,8 +524,13 @@ theorem twoCopySectorKernel_haarMoment_pinned {q m : ℕ} (hq : 2 ≤ q) (hm : 0
 divergence of the pinned spin process from its cumulative parities. -/
 theorem chiSquared_openHalfWord_eq {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (h : ℕ)
     (p : Bool) (x : Fin (2 * m - 1) → Bool) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g => Φ (openLayer m t.val g)).prod).prod
     chiSquared
-      (fun b => (twoCopySectorKernel q (openBrickworkMoment q 2 m (h + 1)).dual
+      (fun b => (twoCopySectorKernel q (circuit (h + 1)).dual
         b (pinnedBits m p x)).re)
       (fun b => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m))))
         b (pinnedBits m p x)).re) =
@@ -519,6 +538,8 @@ theorem chiSquared_openHalfWord_eq {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (h : 
       (fun y => (List.ofFn fun t : Fin (h + 1) =>
         openSpinLayer (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) m p (h.bodd ^^ t.val.bodd)).prod y x)
       (fun z => openSpinWeight (q : ℝ) m p z / ∑ w, openSpinWeight (q : ℝ) m p w) := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   unfold chiSquared
   rw [sum_eq_sum_pinnedBits hm p]
   · simp only [twoCopySectorKernel_openHalfWord_pinned hq hm,

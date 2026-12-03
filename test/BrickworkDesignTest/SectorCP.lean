@@ -43,9 +43,16 @@ theorem nonrealMeasurePrepareCoordinates :
 
 -- A single two-site Haar gate has zero relative error in both parity blocks.
 theorem twoSiteExactCP :
-    let C := brickworkMoment 2 2 1 1
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 1) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 1 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 1 t.val).toEmbedding)).prod).prod
+    let C := circuit 1
     let H := momentOp 2 (haarProb (2 ^ 2))
     MatrixMap.IsCompletelyPositive (C - H) ∧ MatrixMap.IsCompletelyPositive (H - C) := by
+  intro Φ circuit
   have h := brickworkMoment_cp_of_entrywise (q := 2) (m := 1)
     (by decide) (by decide) 0 (ε := 0) (by
       intro a b

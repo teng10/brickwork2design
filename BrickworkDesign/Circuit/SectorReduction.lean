@@ -227,32 +227,62 @@ private theorem sectorProjection_matching {q : ℕ} (hq : 2 ≤ q) (m t : ℕ) :
   sectorProjection_covering hq (by nlinarith) (ringPairs m t)
 
 private theorem sectorProjection_brickwork {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    sectorProjection q * vec (brickworkMoment q 2 m (depth + 1)) =
-        vec (brickworkMoment q 2 m (depth + 1)) ∧
-      vec (brickworkMoment q 2 m (depth + 1)) * sectorProjection q =
-        vec (brickworkMoment q 2 m (depth + 1)) := by
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    sectorProjection q * vec (circuit (depth + 1)) =
+        vec (circuit (depth + 1)) ∧
+      vec (circuit (depth + 1)) * sectorProjection q =
+        vec (circuit (depth + 1)) := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   constructor
   · induction depth with
     | zero =>
       simpa only [brickworkMoment_succ, brickworkMoment_zero, one_mul] using
         (sectorProjection_matching hq m 0).1
     | succ depth ih =>
-      rw [brickworkMoment_succ (depth := depth + 1), vec_mul, ← mul_assoc, ih]
-  · rw [brickworkMoment_succ, vec_mul, mul_assoc, (sectorProjection_matching hq m depth).2]
+      have hs := brickworkMoment_succ q 2 m (depth + 1)
+      dsimp only at hs
+      rw [hs, vec_mul, ← mul_assoc, ih]
+  · have hs := brickworkMoment_succ q 2 m depth
+    dsimp only at hs
+    rw [hs, vec_mul, mul_assoc, (sectorProjection_matching hq m depth).2]
 
 /-- The trace dual of a brickwork moment has its last, self-dual, layer as the left factor. -/
 private theorem brickworkMoment_succ_dual (q m depth : ℕ) :
-    (brickworkMoment q 2 m (depth + 1)).dual =
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    (circuit (depth + 1)).dual =
       (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
         (localGate q ((Function.Embedding.sectR g (Fin 2)).trans
           (ringPairs m depth).toEmbedding)))).prod *
-        (brickworkMoment q 2 m depth).dual := by
-  rw [brickworkMoment_succ, MatrixMap.dual_mul,
+        (circuit depth).dual := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  have hs := brickworkMoment_succ q 2 m depth
+  dsimp only at hs
+  rw [hs, MatrixMap.dual_mul,
     dual_prod_momentOp_of_disjoint q 2 _ (pairwise_disjoint_sites (ringPairs m depth))]
 
 private theorem sectorProjection_brickwork_dual {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    sectorProjection q * vec (brickworkMoment q 2 m (depth + 1)).dual =
-      vec (brickworkMoment q 2 m (depth + 1)).dual := by
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    sectorProjection q * vec (circuit (depth + 1)).dual =
+      vec (circuit (depth + 1)).dual := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   rw [brickworkMoment_succ_dual, vec_mul, ← mul_assoc, (sectorProjection_matching hq m depth).1]
 
 private theorem permMatrix_eq_sum_twoCopySector {n : ℕ} (q : ℕ)
@@ -365,12 +395,20 @@ normalized two-copy sectors. Input coefficients are `Tr(E_b * X)`; no assumption
 that `X` already lies in the sector span is made. -/
 theorem brickworkMoment_sector_reduction {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)
     (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
-    brickworkMoment q 2 m (depth + 1) X =
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    circuit (depth + 1) X =
       ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
-        (twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b *
+        (twoCopySectorKernel q (circuit (depth + 1)) a b *
           (twoCopySector q b * X).trace) •
-          ((twoCopySector q a).trace⁻¹ • twoCopySector q a) :=
-  sector_expansion q _ (sectorProjection_brickwork hq m depth) X
+          ((twoCopySector q a).trace⁻¹ • twoCopySector q a) := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  exact sector_expansion q _ (sectorProjection_brickwork hq m depth) X
 
 /-- Global Haar averaging has the same full-input sector expansion as a covering
 circuit. This holds for any positive number of sites, including odd registers. -/
@@ -430,13 +468,20 @@ consistently with the Heisenberg circuit order. -/
 theorem brickworkMoment_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
     let sites := fun g : Fin m =>
       (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding
-    twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) =
-      twoCopySectorKernel q (brickworkMoment q 2 m depth) *
+    twoCopySectorKernel q (circuit (depth + 1)) =
+      twoCopySectorKernel q (circuit depth) *
         twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod := by
-  dsimp only
-  rw [brickworkMoment_succ]
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  have hs := brickworkMoment_succ q 2 m depth
+  dsimp only at hs
+  rw [hs]
   exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_matching hq m depth).1
 
 /-- The chronological sector evolution: the trace dual of the Heisenberg moment
@@ -444,12 +489,17 @@ applies a newly appended matching last, so its sector matrix is the left factor.
 theorem brickworkMoment_dual_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
     let sites := fun g : Fin m =>
       (Function.Embedding.sectR g (Fin 2)).trans (ringPairs m depth).toEmbedding
-    twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)).dual =
+    twoCopySectorKernel q (circuit (depth + 1)).dual =
       twoCopySectorKernel q (List.ofFn fun g => Φ (sites g)).prod *
-        twoCopySectorKernel q (brickworkMoment q 2 m depth).dual := by
-  dsimp only
+        twoCopySectorKernel q (circuit depth).dual := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   rw [brickworkMoment_succ_dual]
   cases depth with
   | zero => simp only [brickworkMoment_zero, MatrixMap.dual_one, twoCopySectorKernel_one hq,
@@ -458,15 +508,25 @@ theorem brickworkMoment_dual_sectorKernel_succ {q : ℕ} (hq : 2 ≤ q) (m depth
     exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_dual hq m depth)
 
 /-- The exact quantum half-word factorization becomes an ordinary product of
-sector coefficient matrices. The right factor is the chronological half-word
-`(brickworkMoment q 2 m (h+1)).dual`, the Heisenberg moment of the last `h+1`
-layers. Combined with `twoCopySectorKernel_dual`, this identifies the weighted
+sector coefficient matrices. The right factor is the trace dual of the local
+`(h+1)`-layer product, the Heisenberg moment of the last `h+1` layers.
+Combined with `twoCopySectorKernel_dual`, this identifies the weighted
 transposed product. -/
 theorem brickworkMoment_sectorKernel_halfWord {q : ℕ} (hq : 2 ≤ q) (m h : ℕ) :
-    twoCopySectorKernel q (brickworkMoment q 2 m (2 * h + 1)) =
-      twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)) *
-        twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual := by
-  rw [← brickworkMoment_mul_dual_self]
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    twoCopySectorKernel q (circuit (2 * h + 1)) =
+      twoCopySectorKernel q (circuit (h + 1)) *
+        twoCopySectorKernel q (circuit (h + 1)).dual := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  have hw := brickworkMoment_mul_dual_self q 2 m h
+  dsimp only at hw
+  rw [← hw]
   exact sectorKernel_mul_of_compressed q _ _ (sectorProjection_brickwork_dual hq m h)
 
 end SchurWeyl.Circuits

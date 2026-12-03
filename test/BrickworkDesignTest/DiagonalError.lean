@@ -21,11 +21,19 @@ private theorem sum_bool_vectors {α : Type*} [AddCommMonoid α] {n : ℕ}
 -- A nonzero witness after two actual matching layers, in physical order. Unlike
 -- the three-layer circuit, this chronological half-word is not its own trace dual.
 theorem fourSiteHalfWordChiSquaredWitness :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
     chiSquared
-      (fun x => (twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).dual
+      (fun x => (twoCopySectorKernel 2 (circuit 2).dual
         x ![false, true, false, true]).re)
       (fun x => (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 4)))
         x ![false, true, false, true]).re) = 64 / 225 := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
   simp_rw [brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 1,
     brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 0,
     brickworkMoment_zero, MatrixMap.dual_one,
@@ -41,7 +49,13 @@ theorem fourSiteHalfWordChiSquaredWitness :
 -- Eq. (5) rules out every CP-admissible error below this half-word witness.
 theorem fourSiteThreeLayerErrorLowerBound {ε : ℝ}
     (hCP :
-      let C := brickworkMoment 2 2 2 3
+      let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+        momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+      let circuit := fun depth : ℕ =>
+        (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+          Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs 2 t.val).toEmbedding)).prod).prod
+      let C := circuit 3
       let H := momentOp 2 (haarProb (2 ^ 4))
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
@@ -53,9 +67,16 @@ theorem fourSiteThreeLayerErrorLowerBound {ε : ℝ}
 
 -- The new attained diagonal maximum agrees with the existing exact two-site CP result.
 theorem twoSiteDiagonalErrorMaximumZero :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 1) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 1 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 1 t.val).toEmbedding)).prod).prod
     IsGreatest (Set.range (fun a : Fin 2 → Bool =>
-      |(twoCopySectorKernel 2 (brickworkMoment 2 2 1 1) a a).re /
+      |(twoCopySectorKernel 2 (circuit 1) a a).re /
         (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 2))) a a).re - 1|)) 0 := by
+  intro Φ circuit
   have h := (brickworkMoment_optimal_error_eq_diagonal
     (q := 2) (m := 1) (by decide) (by decide) 0).2.2
   rw [BrickworkDesignTest.OptimalError.twoSiteOptimalErrorZero.csInf_eq] at h
@@ -65,10 +86,17 @@ theorem twoSiteDiagonalErrorMaximumZero :
 -- of the appendix would give 99. The actual two-site half-word is Haar, so its
 -- χ² premise is discharged at zero.
 theorem twoSiteConditionalBound :
-    let C := brickworkMoment 2 2 1 1
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 1) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 1 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 1 t.val).toEmbedding)).prod).prod
+    let C := circuit 1
     let H := momentOp 2 (haarProb (2 ^ 2))
     MatrixMap.IsCompletelyPositive (C - ((1 - (9 : ℝ)) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + (9 : ℝ)) : ℂ) • H - C) := by
+  intro Φ circuit
   have hχ := (brickworkMoment_cp_iff_chiSquared_le
     (q := 2) (m := 1) (by decide) (by decide) 0 0).mp
       BrickworkDesignTest.OptimalError.twoSiteOptimalErrorZero.1

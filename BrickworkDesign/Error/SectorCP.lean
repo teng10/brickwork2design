@@ -180,64 +180,102 @@ theorem twoCopySectorKernel_entrywise_of_cp {n q : ℕ} (hq : 2 ≤ q)
 /-- Entrywise relative bounds on the actual sector matrix imply both CP-order
 inequalities for every positive brickwork depth and arbitrary ancillas. -/
 theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
-    (depth : ℕ) {ε : ℝ}
-    (hK : ∀ a b : Fin (2 * m) → Bool,
-      |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
+    (depth : ℕ) {ε : ℝ} :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    ∀ (_hK : ∀ a b : Fin (2 * m) → Bool,
+      |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
           (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re) :
-    let C := brickworkMoment q 2 m (depth + 1)
+        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re),
+    let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
-  have hexp := brickworkMoment_sector_reduction hq m depth
-  rw [brickworkMoment_eq_prod_momentOp] at hexp hK ⊢
-  exact prod_momentOp_cp_of_entrywise hq (by omega) _ hexp hK
+  intro Φ circuit hK
+  let sites := (List.ofFn fun t : Fin (depth + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (depth + 1)
+  change circuit (depth + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  have hcp := prod_momentOp_cp_of_entrywise hq (by omega) sites (ε := ε)
+  dsimp only [Φ] at hflat
+  dsimp only at hcp
+  rw [← hflat] at hcp
+  exact hcp (brickworkMoment_sector_reduction hq m depth) hK
 
 /-- The relative CP inequalities force every physical sector coefficient bound.
 Testing each CP difference on a normalized sector and taking its overlap with a
 positive sector projector proves the converse, without any mixing hypothesis. -/
 theorem brickworkMoment_entrywise_of_cp {q m : ℕ} (hq : 2 ≤ q)
-    (depth : ℕ) {ε : ℝ}
-    (hCP :
-      let C := brickworkMoment q 2 m (depth + 1)
+    (depth : ℕ) {ε : ℝ} :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    ∀ (_hCP :
+      let C := circuit (depth + 1)
       let H := momentOp 2 (haarProb (q ^ (2 * m)))
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) :
+        MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)),
     ∀ a b : Fin (2 * m) → Bool,
-      |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
+      |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
           (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re :=
-  twoCopySectorKernel_entrywise_of_cp hq _ hCP
+        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
+  intro Φ circuit hCP
+  exact
+    twoCopySectorKernel_entrywise_of_cp hq _ hCP
 
 /-- For positive-depth brickwork, the manuscript's relative CP inequalities are
 exactly the division-free bounds on all sector coefficients. Entries across
 parity vanish; no division by a zero Haar coefficient is used. -/
 theorem brickworkMoment_cp_iff_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (depth : ℕ) (ε : ℝ) :
-    (let C := brickworkMoment q 2 m (depth + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    (let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) ↔
       ∀ a b : Fin (2 * m) → Bool,
-        |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
+        |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
             (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-          ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re :=
-  ⟨brickworkMoment_entrywise_of_cp hq depth, brickworkMoment_cp_of_entrywise hq hm depth⟩
+          ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
+  intro Φ circuit
+  exact
+    ⟨brickworkMoment_entrywise_of_cp hq depth, brickworkMoment_cp_of_entrywise hq hm depth⟩
 
 /-- A uniform physical half-word χ² estimate implies the manuscript's two
 relative CP bounds at literal depth `2*h+1`. The mixing estimate remains the
 only probabilistic premise; the sector and CP bridges are discharged here. -/
 theorem brickworkMoment_cp_of_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
-    (h : ℕ) {ε : ℝ}
-    (hχ : ∀ b : Fin (2 * m) → Bool,
+    (h : ℕ) {ε : ℝ} :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    ∀ (_hχ : ∀ b : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual x b).re)
-        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε) :
-    let C := brickworkMoment q 2 m (2 * h + 1)
+        (fun x => (twoCopySectorKernel q (circuit (h + 1)).dual x b).re)
+        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε),
+    let C := circuit (2 * h + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
-      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) :=
-  brickworkMoment_cp_of_entrywise hq hm (2 * h)
-    (brickworkMoment_entrywise_le_of_chiSquared hq hm h hχ)
+      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
+  intro Φ circuit hχ
+  exact
+    brickworkMoment_cp_of_entrywise hq hm (2 * h)
+      (brickworkMoment_entrywise_le_of_chiSquared hq hm h hχ)
 
 end SchurWeyl.BrickworkDesign

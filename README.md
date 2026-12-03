@@ -45,11 +45,11 @@ parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
 - Moments are Physlib `MatrixMap`s and follow LeanHaar's Heisenberg convention
   `O ↦ U† O U`. A gate on sites `block` has moment
   `momentOp k ((haarProb (q ^ 2)).map (localGate q block))`, and a layer is the
-  product of its gate moments. `brickworkMoment q k m d` is the product of the `d`
-  layer moments with the first physical layer on the left. Odd-depth palindromes
+  product of its gate moments. The circuit channel is bound locally as the product
+  of the layer moments, with the first physical layer on the left. Odd-depth palindromes
   equal their own trace dual, so the main theorem does not depend on this choice.
-- The chronological half-word is `(brickworkMoment q 2 m (L + 1)).dual`, the trace
-  dual `MatrixMap.dual`: its sector columns evolve an input sector forward in
+- The chronological half-word is the trace dual (`MatrixMap.dual`) of the local
+  `(L + 1)`-layer product: its sector columns evolve an input sector forward in
   physical time.
 - Bitstrings are `Fin n → Bool`, with `true` for the factor `I - F`.
   `twoCopySectorKernel q T a b = Tr(E_a T(Π_b))`: rows are outputs, columns inputs.
@@ -57,7 +57,7 @@ parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
 
 ## Build
 
-`lakefile.toml` pins LeanHaar to commit `0b77245` of
+`lakefile.toml` pins LeanHaar to commit `832bd03` of
 [teng10/Lean-Haar](https://github.com/teng10/Lean-Haar). On this branch that
 commit is local and not yet pushed, so a fresh clone cannot fetch it; push
 LeanHaar before publishing the branch. Once it is pushed, Lake fetches it with

@@ -19,7 +19,7 @@ rev = "v4.35.0"
 [[require]]
 name = "LeanHaar"
 git = "https://github.com/teng10/Lean-Haar.git"
-rev = "6e2eedc71bb34ca582e9afe017800513db792631"
+rev = "832bd031bc3964b965820bc35bc43c99a805245b"
 
 [[lean_lib]]
 name = "BrickworkDesign"

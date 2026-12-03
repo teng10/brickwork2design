@@ -22,86 +22,74 @@ layer is the leftmost factor. The Schrödinger direction is the trace dual
 
 namespace SchurWeyl.Circuits
 
-/-- The gates of matching layer `t` in the open chain, as a prefix of the
-periodic matching: all `m` pairs when `t` is even, and the first `m - 1` pairs,
-without the wrap pair, when `t` is odd. -/
-def openLayer (m t : ℕ) : Fin (if t % 2 = 0 then m else m - 1) → (Fin 2 ↪ Fin (2 * m)) :=
-  fun g => (Function.Embedding.sectR (Fin.castLE (by split_ifs <;> omega) g) (Fin 2)).trans
-    (ringPairs m t).toEmbedding
-
 noncomputable section
 open MeasureTheory
 
-/-- The `k`-copy Heisenberg moment of the open-chain brickwork with `depth` matching
-layers: the product of the layer moments, first physical layer leftmost. Each layer
-moment is the product of the per-gate Haar moments `Φ` over its pairs. -/
-def openBrickworkMoment (q k m depth : ℕ) :
-    MatrixMap (Fin k → Fin (q ^ (2 * m))) (Fin k → Fin (q ^ (2 * m))) ℂ :=
-  let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
-    momentOp k ((haarProb (q ^ 2)).map (localGate q block))
-  (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
-
-/-- The gates of one open layer have pairwise disjoint supports. -/
-theorem openLayer_pairwise_disjoint (m t : ℕ) :
-    Pairwise fun g h => Disjoint (Set.range (openLayer m t g)) (Set.range (openLayer m t h)) :=
-  fun _ _ hgh => pairwise_disjoint_sites (ringPairs m t) ((Fin.castLE_injective _).ne hgh)
-
-/-- The open-chain moment is the moment of the single circuit that lists every gate
-occurrence, layer by layer in physical order. -/
+/-- Flattening the actual layer gates gives the same product of local moments. -/
 theorem openBrickworkMoment_eq_prod_momentOp (q k m depth : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     let sites := (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get
-    openBrickworkMoment q k m depth = (List.ofFn fun i => Φ (sites i)).prod := by
-  intro Φ sites
-  have hget (L : List (Fin 2 ↪ Fin (2 * m))) :
-      (List.ofFn fun i => Φ (L.get i)).prod = (L.map Φ).prod := by
-    conv_rhs => rw [← List.ofFn_get L, List.map_ofFn]
-    rfl
-  rw [hget, List.map_flatten, List.prod_flatten, List.map_ofFn, List.map_ofFn]
-  simp only [openBrickworkMoment, List.map_ofFn, Function.comp_def, Φ]
+    circuit depth = (List.ofFn fun i => Φ (sites i)).prod := by
+  intro Φ circuit sites
+  change _ = (List.ofFn (Φ ∘ (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get)).prod
+  rw [← List.map_ofFn, List.ofFn_get]
+  simp only [List.map_flatten, List.prod_flatten, List.map_ofFn,
+    Function.comp_def, circuit]
 
-/-- The physical ensemble: independent Haar gates at every gate occurrence of the
-open circuit give the open-chain moment. -/
+/-- The independently sampled gates have the product channel. -/
 theorem momentOp_openBrickwork (q k m depth : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     let sites := (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get
     momentOp k ((Measure.pi (fun _ => haarProb (q ^ 2))).map
       (fun samples => (List.ofFn fun i => localGate q (sites i) (samples i)).reverse.prod)) =
-      openBrickworkMoment q k m depth := by
-  intro sites
-  rw [openBrickworkMoment_eq_prod_momentOp]
+      circuit depth := by
+  intro Φ circuit sites
+  have h := openBrickworkMoment_eq_prod_momentOp q k m depth
+  change circuit depth = (List.ofFn fun i => Φ (sites i)).prod at h
+  rw [h]
   exact momentOp_circuit q k sites
 
-@[simp] theorem openBrickworkMoment_zero (q k m : ℕ) : openBrickworkMoment q k m 0 = 1 := by
-  simp [openBrickworkMoment]
-
-/-- The open-chain moment is the product of its layer moments, first layer leftmost. -/
-theorem openBrickworkMoment_layers (q k m depth : ℕ) :
+@[simp] theorem openBrickworkMoment_zero (q k m : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
-    openBrickworkMoment q k m depth =
-      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod :=
-  rfl
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
+    circuit 0 = 1 := by
+  intro Φ circuit
+  simp [circuit]
 
-/-- Adding one later layer composes its Heisenberg moment on the right. -/
+/-- Adding a later layer composes its Heisenberg moment on the right. -/
 theorem openBrickworkMoment_succ (q k m depth : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
-    openBrickworkMoment q k m (depth + 1) =
-      openBrickworkMoment q k m depth * (List.ofFn fun g => Φ (openLayer m depth g)).prod := by
-  dsimp only
-  rw [openBrickworkMoment_layers, List.ofFn_succ', openBrickworkMoment_layers,
-    List.concat_eq_append, List.prod_append, List.prod_singleton]
-  rfl
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
+    circuit (depth + 1) = circuit depth *
+      (List.ofFn fun g => Φ (openLayer m depth g)).prod := by
+  intro Φ circuit
+  dsimp only [circuit]
+  rw [List.ofFn_succ']
+  simp only [List.concat_eq_append, List.prod_append, List.prod_singleton,
+    Fin.val_last, Fin.val_castSucc]
 
-/-- The trace dual of the open-chain moment is the circuit with the reversed gate list. -/
+/-- The trace dual is the product for the reversed gate list. -/
 theorem openBrickworkMoment_dual (q k m depth : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     let sites := (List.ofFn fun t : Fin depth => List.ofFn (openLayer m t)).flatten.get
-    (openBrickworkMoment q k m depth).dual = (List.ofFn fun i => Φ (sites i.rev)).prod := by
-  intro Φ sites
-  rw [openBrickworkMoment_eq_prod_momentOp]
+    (circuit depth).dual = (List.ofFn fun i => Φ (sites i.rev)).prod := by
+  intro Φ circuit sites
+  have h := openBrickworkMoment_eq_prod_momentOp q k m depth
+  change circuit depth = (List.ofFn fun i => Φ (sites i)).prod at h
+  rw [h]
   exact dual_prod_momentOp q k sites
 
 /-- An open layer moment depends only on the parity of the layer index. -/
@@ -119,76 +107,44 @@ private theorem prod_momentOp_openLayer_congr (q k m : ℕ) {t t' : ℕ} (h : t 
   simp only [openLayer, hpairs]
   rfl
 
-/-- The trace dual of a product of matrix maps is the reversed product of the duals. -/
-private theorem dual_prod_ofFn {ι : Type*} [Fintype ι] [DecidableEq ι] {d : ℕ}
-    (g : Fin d → MatrixMap ι ι ℂ) :
-    MatrixMap.dual (List.ofFn g).prod = (List.ofFn fun i => MatrixMap.dual (g i.rev)).prod := by
-  induction d with
-  | zero => exact MatrixMap.dual_one
-  | succ d ih =>
-    rw [List.ofFn_succ, List.prod_cons, MatrixMap.dual_mul, ih, List.ofFn_succ',
-      List.concat_eq_append, List.prod_append, List.prod_singleton]
-    simp only [Fin.rev_last, Fin.rev_castSucc]
-
-/-- A word in trace self-dual idempotent letters that depend only on parity: the
-first `h+1` letters followed by their trace dual give the word of length `2*h+1`. -/
-private theorem prod_ofFn_mul_dual_self {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (f : ℕ → MatrixMap ι ι ℂ) (hdual : ∀ t, MatrixMap.dual (f t) = f t)
-    (hmul : ∀ t, f t * f t = f t) (hpar : ∀ t t', t % 2 = t' % 2 → f t = f t') (h : ℕ) :
-    (List.ofFn fun t : Fin (h + 1) => f t).prod *
-        MatrixMap.dual (List.ofFn fun t : Fin (h + 1) => f t).prod =
-      (List.ofFn fun t : Fin (2 * h + 1) => f t).prod := by
-  have hsucc : (List.ofFn fun t : Fin (h + 1) => f t).prod =
-      (List.ofFn fun t : Fin h => f t).prod * f h := by
-    rw [List.ofFn_succ', List.concat_eq_append, List.prod_append, List.prod_singleton]
-    rfl
-  have hrev : MatrixMap.dual (List.ofFn fun t : Fin h => f t).prod =
-      (List.ofFn fun i : Fin h => f (h + 1 + i)).prod := by
-    rw [dual_prod_ofFn]
-    refine congrArg (fun g : Fin h → MatrixMap ι ι ℂ => (List.ofFn g).prod)
-      (funext fun i => ?_)
-    rw [hdual]
-    apply hpar
-    have := i.isLt
-    simp only [Fin.val_rev]
-    omega
-  have hlong : (List.ofFn fun t : Fin (2 * h + 1) => f t).prod =
-      (List.ofFn fun t : Fin (h + 1) => f t).prod *
-        (List.ofFn fun i : Fin h => f (h + 1 + i)).prod := by
-    rw [show 2 * h + 1 = (h + 1) + h by omega, List.ofFn_add, List.prod_append]
-    rfl
-  rw [hlong, ← hrev, hsucc, MatrixMap.dual_mul, hdual, mul_assoc, ← mul_assoc (f h), hmul,
-    ← mul_assoc]
-
-/-- The first `h+1` layers form an exact half-word for depth `2*h+1`: the
-palindrome is the half-word's Heisenberg moment followed by its trace dual. -/
+/-- The first half-word and its trace dual give the full odd-depth channel. -/
 theorem openBrickworkMoment_mul_dual_self (q k m h : ℕ) :
-    openBrickworkMoment q k m (h + 1) * (openBrickworkMoment q k m (h + 1)).dual =
-      openBrickworkMoment q k m (2 * h + 1) := by
-  let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
-    momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
+    circuit (h + 1) * (circuit (h + 1)).dual = circuit (2 * h + 1) := by
+  intro Φ circuit
   exact prod_ofFn_mul_dual_self (fun t => (List.ofFn fun g => Φ (openLayer m t g)).prod)
     (fun t => dual_prod_momentOp_of_disjoint q k _ (openLayer_pairwise_disjoint m t))
     (fun t => prod_momentOp_mul_self_of_disjoint q k _ (openLayer_pairwise_disjoint m t))
     (fun _ _ ht => prod_momentOp_openLayer_congr q k m ht) h
 
-/-- The centered half-word square, as for the periodic chain. -/
+/-- The centered half-word identity. The trace dual agrees with the Hilbert–Schmidt
+adjoint here, so the right-hand side is Hilbert–Schmidt positive. This identity
+alone does not assert complete positivity. -/
 theorem openBrickworkMoment_sub_haarMoment (q k m h : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     let H := momentOp k (haarProb (q ^ (2 * m)))
-    openBrickworkMoment q k m (2 * h + 1) - H =
-      (openBrickworkMoment q k m (h + 1) - H) *
-        (openBrickworkMoment q k m (h + 1) - H).dual := by
-  intro H
-  have hright : openBrickworkMoment q k m (h + 1) * H = H := by
-    rw [← momentOp_openBrickwork]
+    circuit (2 * h + 1) - H =
+      (circuit (h + 1) - H) * (circuit (h + 1) - H).dual := by
+  intro Φ circuit H
+  have hmoment := momentOp_openBrickwork q k m (h + 1)
+  change _ = circuit (h + 1) at hmoment
+  have hword : circuit (h + 1) * (circuit (h + 1)).dual = circuit (2 * h + 1) :=
+    openBrickworkMoment_mul_dual_self q k m h
+  have hright : circuit (h + 1) * H = H := by
+    rw [← hmoment]
     exact momentOp_mul_haar k _
-  have hleft : H * (openBrickworkMoment q k m (h + 1)).dual = H := by
-    rw [← momentOp_openBrickwork, dual_momentOp]
+  have hleft : H * (circuit (h + 1)).dual = H := by
+    rw [← hmoment, dual_momentOp]
     exact momentOp_haar_mul k _
   symm
   rw [MatrixMap.dual_sub, dual_momentOp_haar, sub_mul, mul_sub, mul_sub,
-    openBrickworkMoment_mul_dual_self, hright, hleft, momentOp_haar_idempotent, sub_self,
-    sub_zero]
+    hword, hright, hleft, momentOp_haar_idempotent, sub_self, sub_zero]
 
 end
 

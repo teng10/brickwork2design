@@ -12,9 +12,14 @@ and where each file sits. Sites are numbered `0, …, 2m-1` (the manuscript uses
 
 ```lean
 theorem openBrickworkMoment_cp_bound {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
       (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
-    let C := openBrickworkMoment q 2 m (2 * L + 1)
+    let C := circuit (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)
@@ -26,7 +31,7 @@ words: `2L+1` layers of independent two-qudit Haar gates on `n = 2m` qudits sati
 `(1-ε) Φ_H ⪯_CP Φ ⪯_CP (1+ε) Φ_H` with `ε = (1 + c r^L)^(n/2) - 1`,
 `r = 2q/(q²+1)`, `c = (q+1)²/(q-1)²`. `C` and `H` are the two-copy moments of the circuit and of global Haar, as Physlib
 `MatrixMap`s on matrices. The definitions to check are `ringPairs`, `openLayer`,
-`openBrickworkMoment`, LeanHaar's `momentOp`, `localGate` and `haarProb`, and
+LeanHaar's `momentOp`, `localGate` and `haarProb`, and
 Physlib's `MatrixMap.IsCompletelyPositive`.
 
 [`openHalfWord_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean) is the
@@ -35,8 +40,13 @@ half-word estimate behind it, with the same exponent `m = n/2`:
 ```lean
 theorem openHalfWord_chiSquared_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ)
     (a : Fin (2 * m) → Bool) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
     chiSquared
-      (fun x => (twoCopySectorKernel q (openBrickworkMoment q 2 m (L + 1)).dual x a).re)
+      (fun x => (twoCopySectorKernel q (circuit (L + 1)).dual x a).re)
       (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) ≤
         (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
           (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
@@ -63,8 +73,8 @@ repository.
 |---|---|---|
 | `ringPairs m t` | `U_odd`, `U_even`: l.133-137; pairs `(2j-1, 2j)`, `(2j, 2j+1)`, `(n, 1)`: l.653-661 | gate `g` of layer `t` acts on sites `(2g + t%2, 2g + 1 + t%2)` mod `2m` |
 | `openLayer m t` | open chain, last even gate `(n-2, n-1)`: l.136 | the gates of layer `t`: all `m` pairs for even `t`, the first `m - 1` for odd `t` |
-| `openBrickworkMoment q k m d` | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.139; moment channel: l.98-100 | product of the `d` layer moments, `d = 2L+1`; layer `t` is the product of the gate moments `Φ (openLayer m t g)` |
-| `brickworkMoment q k m d` | the same, periodic layers: l.139, l.658-661 | the same with the full periodic layers |
+| Local open-layer channel product | `Φ^(L) = (Φ_odd ∘ Φ_even)^L ∘ Φ_odd`: l.139; moment channel: l.98-100 | product of the `d` layer moments, `d = 2L+1`; layer `t` is the product of the gate moments `Φ (openLayer m t g)` |
+| Local periodic-layer channel product | the same, periodic layers: l.139, l.658-661 | the same with the full periodic layers |
 | `twoCopySector q a` | `P_a`: l.120, l.419; notation table l.330 | `E_a = P_a / 2^n = ⊗_i ((I + (-1)^{a_i} F) / 2)` |
 | `twoCopySectorKernel q T a b` | `Λ`: l.170; `Φ(Π_a) = Σ_b Λ_ba Π_b`: l.582 (Lemma 1, l.470) | `Tr(E_a T(Π_b))` with `Π_b = E_b / Tr E_b`; rows are outputs |
 | `chiSquared μ ν` | `χ²(Λ e_a ‖ π)`: l.193; notation table l.335 | `Σ_x μ(x)² / ν(x) - 1` |
@@ -79,7 +89,7 @@ repository.
 | `bipartiteSpinWeight`, `spinLayer`, `sampleSpinLayer` | the same objects for the periodic chain; compare the closed-chain section, l.1175-1184 | ring versions of `π̂`, `Λ̂` and the sampler |
 
 LeanHaar supplies `momentOp`, `localGate`, `haarProb`, `ringPairs` and
-`brickworkMoment`. The moment of the gate on
+`openLayer`. Channel products are local bindings in the theorem statements. The moment of the gate on
 sites `block` is `Φ block = momentOp k ((haarProb (q ^ 2)).map (localGate q block))`,
 and a circuit with gates `sites` has moment `(List.ofFn fun i => Φ (sites i)).prod`.
 Physlib supplies `MatrixMap`, its trace dual `MatrixMap.dual` and
@@ -179,8 +189,7 @@ Conventions:
 
 - Order. Lean is Heisenberg with the first physical layer on the left, as in l.99
   and l.139. The notation table (l.323) and l.371 still write `U (·) U†`; for the
-  palindrome `Φ^(L)` this changes nothing. The half-word is the trace dual
-  `(openBrickworkMoment q 2 m (h+1)).dual`; for even `h` it is the palindrome that
+  palindrome `Φ^(L)` this changes nothing. The half-word is the trace dual of the local `(h+1)`-layer product; for even `h` it is the palindrome that
   `main.tex` uses.
 - Sectors. `twoCopySector` is `E_a = P_a / 2^n`, a projector; `main.tex` calls
   `P_a` a projector although `P_a² = 2^n P_a` (l.430). The ratios of Eq. (4) are
@@ -198,7 +207,7 @@ Conventions:
   [BoundaryCorrection.md](BoundaryCorrection.md) proposes a fix. The new
   closed-chain section of `main.tex` (l.1175-1184) starts the same idea,
   `h_i = h_0 ⊕ y_i`, and stops at the gate `(n, 1)`. Lean's ring model
-  (`spinLayers_chiSquared_le`) is not connected to `brickworkMoment`.
+  (`spinLayers_chiSquared_le`) is not connected to the periodic circuit channel.
 
 Slips in `main.tex` found in the comparison (no Lean counterpart):
 
@@ -236,8 +245,8 @@ flowchart LR
 
 | Module | Content |
 |---|---|
-| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | Periodic half-word and centered-error identities; imports `ringPairs` and `brickworkMoment` from LeanHaar |
-| [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | `openLayer`, `openBrickworkMoment`, its palindrome and trace dual |
+| [Brickwork](../BrickworkDesign/Circuit/Brickwork.lean) | Periodic half-word and centered-error identities; uses `ringPairs` from LeanHaar and local channel products |
+| [OpenBrickwork](../BrickworkDesign/Circuit/OpenBrickwork.lean) | Uses LeanHaar’s `openLayer`; proves the local channel product’s palindrome and trace dual |
 | [TwoCopySectors](../BrickworkDesign/Circuit/TwoCopySectors.lean) | `twoCopySector`: traces, orthogonality, completeness |
 | [SectorKernel](../BrickworkDesign/Circuit/SectorKernel.lean) | rank-one algebra for weighted orthogonal families |
 | [SectorReduction](../BrickworkDesign/Circuit/SectorReduction.lean) | `twoCopySectorKernel`, full-input sector expansion, trace-dual formula |

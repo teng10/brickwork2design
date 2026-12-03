@@ -10,7 +10,7 @@ import BrickworkDesign.Circuit.SectorDynamics
 
 In LeanHaar's Heisenberg convention the physical `2*h+1` matching circuit is
 the moment of its first `h+1` layers times that moment's trace dual. The dual
-`(brickworkMoment q 2 m (h+1)).dual` is the chronological half-word: the
+`(circuit (h+1)).dual` is the chronological half-word: the
 Heisenberg moment of the last `h+1` layers, whose sector columns evolve an input
 sector forward in physical time. Its sector coefficients are real and preserve
 parity. Restricting the existing finite weighted-reverse identities to the
@@ -270,28 +270,44 @@ moment of the first `h+1` layers. The reference is a Haar column, hence zero in
 the other parity. -/
 theorem brickworkMoment_diagonal_eq_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (h : ℕ) (a : Fin (2 * m) → Bool) :
-    (twoCopySectorKernel q (brickworkMoment q 2 m (2 * h + 1)) a a).re /
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    (twoCopySectorKernel q (circuit (2 * h + 1)) a a).re /
         (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a a).re - 1 =
       chiSquared
-        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual x a).re)
-        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) :=
-  twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord hq (by omega)
-    (brickworkMoment_dual q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) a
+        (fun x => (twoCopySectorKernel q (circuit (h + 1)).dual x a).re)
+        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) := by
+  intro Φ circuit
+  exact
+    twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord hq (by omega)
+      (brickworkMoment_dual q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) a
 
 /-- Uniform chronological half-word χ² bounds imply entrywise relative bounds for
 the actual odd-depth brickwork circuit. Both parity sectors are included;
 cross-parity entries vanish exactly. No reversibility of the half-word is assumed. -/
 theorem brickworkMoment_entrywise_le_of_chiSquared {q m : ℕ}
-    (hq : 2 ≤ q) (hm : 0 < m) (h : ℕ) {ε : ℝ}
-    (hχ : ∀ b : Fin (2 * m) → Bool,
+    (hq : 2 ≤ q) (hm : 0 < m) (h : ℕ) {ε : ℝ} :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    ∀ (_hχ : ∀ b : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (h + 1)).dual x b).re)
+        (fun x => (twoCopySectorKernel q (circuit (h + 1)).dual x b).re)
         (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε)
-    (a b : Fin (2 * m) → Bool) :
-    |(twoCopySectorKernel q (brickworkMoment q 2 m (2 * h + 1)) a b).re -
+    (a b : Fin (2 * m) → Bool),
+    |(twoCopySectorKernel q (circuit (2 * h + 1)) a b).re -
         (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-      ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re :=
-  twoCopySectorKernel_entrywise_le_of_halfWord hq (by omega)
-    (brickworkMoment_dual q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) hχ a b
+      ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
+  intro Φ circuit hχ a b
+  exact
+    twoCopySectorKernel_entrywise_le_of_halfWord hq (by omega)
+      (brickworkMoment_dual q 2 m (h + 1)) (brickworkMoment_sectorKernel_halfWord hq m h) hχ a b
 
 end SchurWeyl.BrickworkDesign

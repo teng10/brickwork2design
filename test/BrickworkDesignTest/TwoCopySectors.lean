@@ -48,21 +48,33 @@ theorem imaginarySectorDualCoefficient :
 -- The public reduction accepts arbitrary matrices, with no sector-span premise.
 theorem qubitBrickworkFullInput
     (X : Matrix (Fin 2 → Fin (2 ^ (2 * 2))) (Fin 2 → Fin (2 ^ (2 * 2))) ℂ) :
-    brickworkMoment 2 2 2 3 X =
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
+    circuit 3 X =
       ∑ a : Fin (2 * 2) → Bool, ∑ b : Fin (2 * 2) → Bool,
-        (twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) a b *
+        (twoCopySectorKernel 2 (circuit 3) a b *
           (twoCopySector 2 b * X).trace) •
           ((twoCopySector 2 a).trace⁻¹ • twoCopySector 2 a) :=
   brickworkMoment_sector_reduction (by decide) 2 2 X
 
 -- Consecutive half-word lengths exercise both possible endpoint matchings.
 theorem qubitBrickworkSectorHalfWords :
-    twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) =
-        twoCopySectorKernel 2 (brickworkMoment 2 2 2 2) *
-          twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).dual ∧
-      twoCopySectorKernel 2 (brickworkMoment 2 2 2 5) =
-        twoCopySectorKernel 2 (brickworkMoment 2 2 2 3) *
-          twoCopySectorKernel 2 (brickworkMoment 2 2 2 3).dual :=
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
+    twoCopySectorKernel 2 (circuit 3) =
+        twoCopySectorKernel 2 (circuit 2) *
+          twoCopySectorKernel 2 (circuit 2).dual ∧
+      twoCopySectorKernel 2 (circuit 5) =
+        twoCopySectorKernel 2 (circuit 3) *
+          twoCopySectorKernel 2 (circuit 3).dual :=
   ⟨brickworkMoment_sectorKernel_halfWord (by decide) 2 1,
     brickworkMoment_sectorKernel_halfWord (by decide) 2 2⟩
 
@@ -157,8 +169,15 @@ private theorem sum_bool_vectors {n : ℕ} (f : (Fin (n + 1) → Bool) → ℂ) 
 -- trace dual of the Heisenberg moment, gives 369/5000. The Heisenberg moment itself
 -- composes the layers in the other order and gives 9/200.
 theorem qubitTwoLayerSectorCoefficient :
-    twoCopySectorKernel 2 (brickworkMoment 2 2 2 2).dual
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
+    twoCopySectorKernel 2 (circuit 2).dual
       ![true, false, false, true] (fun _ => false) = (369 / 5000 : ℂ) := by
+  intro Φ circuit
   rw [brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 1]
   rw [brickworkMoment_dual_sectorKernel_succ (q := 2) (by decide) 2 0, brickworkMoment_zero,
     MatrixMap.dual_one, twoCopySectorKernel_one (by decide), mul_one,
@@ -171,8 +190,15 @@ theorem qubitTwoLayerSectorCoefficient :
     Matrix.cons_val_two, Matrix.cons_val_three]
 
 theorem qubitTwoLayerHeisenbergCoefficient :
-    twoCopySectorKernel 2 (brickworkMoment 2 2 2 2)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
+    twoCopySectorKernel 2 (circuit 2)
       ![true, false, false, true] (fun _ => false) = (9 / 200 : ℂ) := by
+  intro Φ circuit
   rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 1]
   rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0, brickworkMoment_zero,
     twoCopySectorKernel_one (by decide), one_mul, Matrix.mul_apply]

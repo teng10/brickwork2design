@@ -24,7 +24,13 @@ theorem fourSiteChronology :
 theorem brickworkMatrixEntries
     (X : Matrix (Fin 2 → Fin (2 ^ (2 * 2))) (Fin 2 → Fin (2 ^ (2 * 2))) ℂ)
     (i j : Fin 2 → Fin (2 ^ (2 * 2))) :
-    brickworkMoment 2 2 2 3 X i j =
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 2 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
+    circuit 3 X i j =
       ∫ samples : Fin (3 * 2) → Matrix.unitaryGroup (Fin (2 ^ 2)) ℂ,
         let U := (List.ofFn (fun i => localGate 2
           ((List.ofFn fun t : Fin 3 => List.ofFn fun g : Fin 2 =>
@@ -37,21 +43,42 @@ theorem brickworkMatrixEntries
 
 -- Zero copies are permitted; the sample type is definitionally `Fin 6`, without casts.
 theorem zeroCopyEnsemble :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * 2) =>
+      momentOp 0 ((haarProb (2 ^ 2)).map (localGate 2 block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs 2 t.val).toEmbedding)).prod).prod
     momentOp 0 ((Measure.pi (fun _ : Fin 6 => haarProb 4)).map fun samples =>
       (List.ofFn (fun i => localGate 2
         ((List.ofFn fun t : Fin 3 => List.ofFn fun g : Fin 2 =>
           (Function.Embedding.sectR g (Fin 2)).trans (ringPairs 2 t).toEmbedding).flatten.get i)
-        (samples i))).reverse.prod) = brickworkMoment 2 0 2 3 :=
+        (samples i))).reverse.prod) = circuit 3 :=
   momentOp_brickwork 2 0 2 3
 
-theorem emptyBrickwork (q m : ℕ) : brickworkMoment q 0 m 0 = 1 := by simp
+theorem emptyBrickwork (q m : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 0 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t.val).toEmbedding)).prod).prod
+    circuit 0 = 1 := by
+  intro Φ circuit
+  simp [circuit]
 
 -- Both half-word parities use literal matching depth: two layers give three, three give five.
 theorem brickworkHalfWordDepths (q k m : ℕ) :
-    brickworkMoment q k m 2 * (brickworkMoment q k m 2).dual =
-        brickworkMoment q k m 3 ∧
-      brickworkMoment q k m 3 * (brickworkMoment q k m 3).dual =
-        brickworkMoment q k m 5 :=
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp k ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t.val).toEmbedding)).prod).prod
+    circuit 2 * (circuit 2).dual =
+        circuit 3 ∧
+      circuit 3 * (circuit 3).dual =
+        circuit 5 :=
   ⟨brickworkMoment_mul_dual_self q k m 1,
     brickworkMoment_mul_dual_self q k m 2⟩
 

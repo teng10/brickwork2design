@@ -363,10 +363,16 @@ for both channels, so they impose no constraint and no `0 / 0` convention is use
 The depth is positive, as required by the first-layer sector reduction. -/
 theorem brickworkMoment_optimal_error_isLeast {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (depth : ℕ) :
-    let C := brickworkMoment q 2 m (depth + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     let K := fun a b : Fin (2 * m) → Bool =>
-      (twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re
+      (twoCopySectorKernel q (circuit (depth + 1)) a b).re
     let J := fun a b : Fin (2 * m) → Bool =>
       (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re
     let errors : Set ℝ := {r | ∃ a b, 0 < J a b ∧ r = |K a b - J a b| / J a b}
@@ -374,24 +380,41 @@ theorem brickworkMoment_optimal_error_isLeast {q m : ℕ}
       IsLeast {ε : ℝ |
         MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} (sSup errors) := by
+  intro Φ circuit
   have hexp := brickworkMoment_sector_reduction hq m depth
-  rw [brickworkMoment_eq_prod_momentOp] at hexp ⊢
-  exact prod_momentOp_optimal_error_isLeast hq (by omega) _ hexp
+  let sites := (List.ofFn fun t : Fin (depth + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (depth + 1)
+  change circuit (depth + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  change ∀ X, circuit (depth + 1) X =
+    ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
+      (twoCopySectorKernel q (circuit (depth + 1)) a b * (twoCopySector q b * X).trace) •
+        ((twoCopySector q a).trace⁻¹ • twoCopySector q a) at hexp
+  rw [hflat] at hexp ⊢
+  exact prod_momentOp_optimal_error_isLeast hq (by omega) sites hexp
 
 /-- Equation (4): the infimum of admissible CP errors equals the attained finite
 maximum of the relative sector errors on the Haar support. -/
 theorem brickworkMoment_optimal_error_eq {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (depth : ℕ) :
-    let C := brickworkMoment q 2 m (depth + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     let K := fun a b : Fin (2 * m) → Bool =>
-      (twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re
+      (twoCopySectorKernel q (circuit (depth + 1)) a b).re
     let J := fun a b : Fin (2 * m) → Bool =>
       (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re
     let errors : Set ℝ := {r | ∃ a b, 0 < J a b ∧ r = |K a b - J a b| / J a b}
     sInf {ε : ℝ |
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} = sSup errors := by
+  intro Φ circuit
   exact (brickworkMoment_optimal_error_isLeast hq hm depth).2.csInf_eq
 
 /-- The paper's unnormalized `P_a = 2^n E_a` gives exactly the same relative
@@ -400,57 +423,103 @@ proves that the denominator in the paper's trace quotient is positive. -/
 theorem brickworkMoment_relative_error_eq_trace {q m : ℕ}
     (hq : 2 ≤ q) (depth : ℕ) (a b : Fin (2 * m) → Bool)
     (hab : 0 < (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
     let P := fun c : Fin (2 * m) → Bool =>
       (2 ^ (2 * m) : ℂ) • twoCopySector q c
-    let C := brickworkMoment q 2 m (depth + 1)
+    let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     0 < (P a * H (P b)).trace.re ∧
-      |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a b).re -
+      |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
         (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| /
           (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re =
         ‖(P a * (C (P b) - H (P b))).trace‖ / (P a * H (P b)).trace.re := by
-  rw [brickworkMoment_eq_prod_momentOp]
-  exact prod_momentOp_relative_error_eq_trace hq _ a b hab
+  intro Φ circuit
+  let sites := (List.ofFn fun t : Fin (depth + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (depth + 1)
+  change circuit (depth + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  rw [hflat]
+  exact prod_momentOp_relative_error_eq_trace hq sites a b hab
 
 /-- For the manuscript's odd-depth circuit, relative CP approximation is
 exactly a uniform bound on the physical half-word column χ² divergences.
 The `L+1`-layer half-word need not be reversible. -/
 theorem brickworkMoment_cp_iff_chiSquared_le {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) (ε : ℝ) :
-    (let C := brickworkMoment q 2 m (2 * L + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    (let C := circuit (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) ↔
       ∀ a : Fin (2 * m) → Bool,
         chiSquared
-          (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (L + 1)).dual x a).re)
+          (fun x => (twoCopySectorKernel q (circuit (L + 1)).dual x a).re)
           (fun x =>
             (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) ≤
             ε := by
+  intro Φ circuit
   have hexp := brickworkMoment_sector_reduction hq m (2 * L)
   have hK := brickworkMoment_sectorKernel_halfWord hq m L
-  rw [brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)] at hexp hK ⊢
-  exact prod_momentOp_cp_iff_chiSquared_le_of_halfWord hq (by omega) _ hexp
+  let sites := (List.ofFn fun t : Fin (2 * L + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)
+  change circuit (2 * L + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  change ∀ X, circuit (2 * L + 1) X =
+    ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
+      (twoCopySectorKernel q (circuit (2 * L + 1)) a b * (twoCopySector q b * X).trace) •
+        ((twoCopySector q a).trace⁻¹ • twoCopySector q a) at hexp
+  change twoCopySectorKernel q (circuit (2 * L + 1)) = _ at hK
+  rw [hflat] at hexp hK ⊢
+  exact prod_momentOp_cp_iff_chiSquared_le_of_halfWord hq (by omega) sites hexp
     (brickworkMoment_dual q 2 m (L + 1)) hK ε
 
 /-- The largest half-word χ² divergence is attained and is the least error
 satisfying the manuscript's two CP inequalities at `2*L+1` matching layers. -/
 theorem brickworkMoment_chiSquared_max_isLeast {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
-    let C := brickworkMoment q 2 m (2 * L + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    let C := circuit (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     let χ := fun a : Fin (2 * m) → Bool => chiSquared
-      (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (L + 1)).dual x a).re)
+      (fun x => (twoCopySectorKernel q (circuit (L + 1)).dual x a).re)
       (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re)
     IsGreatest (Set.range χ) (sSup (Set.range χ)) ∧
       IsLeast {ε : ℝ |
         MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)}
         (sSup (Set.range χ)) := by
+  intro Φ circuit
   have hexp := brickworkMoment_sector_reduction hq m (2 * L)
   have hK := brickworkMoment_sectorKernel_halfWord hq m L
-  rw [brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)] at hexp hK ⊢
-  exact prod_momentOp_chiSquared_max_isLeast_of_halfWord hq (by omega) _ hexp
+  let sites := (List.ofFn fun t : Fin (2 * L + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)
+  change circuit (2 * L + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  change ∀ X, circuit (2 * L + 1) X =
+    ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
+      (twoCopySectorKernel q (circuit (2 * L + 1)) a b * (twoCopySector q b * X).trace) •
+        ((twoCopySector q a).trace⁻¹ • twoCopySector q a) at hexp
+  change twoCopySectorKernel q (circuit (2 * L + 1)) = _ at hK
+  rw [hflat] at hexp hK ⊢
+  exact prod_momentOp_chiSquared_max_isLeast_of_halfWord hq (by omega) sites hexp
     (brickworkMoment_dual q 2 m (L + 1)) hK
 
 /-- Equation (5) and the half-word reduction: the optimal error is both the
@@ -458,23 +527,40 @@ attained maximum absolute diagonal relative error and the maximum half-word χ²
 The proof uses the circuit's half-word factorization, not self-duality alone. -/
 theorem brickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
-    let C := brickworkMoment q 2 m (2 * L + 1)
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
+    let C := circuit (2 * L + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     let χ := fun a : Fin (2 * m) → Bool => chiSquared
-      (fun x => (twoCopySectorKernel q (brickworkMoment q 2 m (L + 1)).dual x a).re)
+      (fun x => (twoCopySectorKernel q (circuit (L + 1)).dual x a).re)
       (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re)
     let D := fun a : Fin (2 * m) → Bool =>
-      |(twoCopySectorKernel q (brickworkMoment q 2 m (2 * L + 1)) a a).re /
+      |(twoCopySectorKernel q (circuit (2 * L + 1)) a a).re /
         (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a a).re - 1|
     let εopt := sInf {ε : ℝ |
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)}
     εopt = sSup (Set.range D) ∧ εopt = sSup (Set.range χ) ∧
       IsGreatest (Set.range D) εopt := by
+  intro Φ circuit
   have hexp := brickworkMoment_sector_reduction hq m (2 * L)
   have hK := brickworkMoment_sectorKernel_halfWord hq m L
-  rw [brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)] at hexp hK ⊢
-  exact prod_momentOp_optimal_error_eq_diagonal_of_halfWord hq (by omega) _ hexp
+  let sites := (List.ofFn fun t : Fin (2 * L + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (2 * L + 1)
+  change circuit (2 * L + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  change ∀ X, circuit (2 * L + 1) X =
+    ∑ a : Fin (2 * m) → Bool, ∑ b : Fin (2 * m) → Bool,
+      (twoCopySectorKernel q (circuit (2 * L + 1)) a b * (twoCopySector q b * X).trace) •
+        ((twoCopySector q a).trace⁻¹ • twoCopySector q a) at hexp
+  change twoCopySectorKernel q (circuit (2 * L + 1)) = _ at hK
+  rw [hflat] at hexp hK ⊢
+  exact prod_momentOp_optimal_error_eq_diagonal_of_halfWord hq (by omega) sites hexp
     (brickworkMoment_dual q 2 m (L + 1)) hK
 
 /-- The diagonal ratio in equation (5), using the manuscript's trace-one
@@ -482,14 +568,26 @@ theorem brickworkMoment_optimal_error_eq_diagonal {q m : ℕ}
 agrees with the absolute relative diagonal coefficient. -/
 theorem brickworkMoment_diagonal_error_eq_normalized_trace {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (depth : ℕ) (a : Fin (2 * m) → Bool) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin m =>
+        Φ ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m t).toEmbedding)).prod).prod
     let Pi_a := (twoCopySector q a).trace⁻¹ • twoCopySector q a
-    let C := brickworkMoment q 2 m (depth + 1)
+    let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     0 < (Pi_a * H Pi_a).trace.re ∧
-      |(twoCopySectorKernel q (brickworkMoment q 2 m (depth + 1)) a a).re /
+      |(twoCopySectorKernel q (circuit (depth + 1)) a a).re /
         (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a a).re - 1| =
         ‖(Pi_a * C Pi_a).trace / (Pi_a * H Pi_a).trace - 1‖ := by
-  rw [brickworkMoment_eq_prod_momentOp]
-  exact prod_momentOp_diagonal_error_eq_normalized_trace hq (by omega) _ a
+  intro Φ circuit
+  let sites := (List.ofFn fun t : Fin (depth + 1) =>
+    List.ofFn fun g : Fin m => (Function.Embedding.sectR g (Fin 2)).trans
+      (ringPairs m t).toEmbedding).flatten.get
+  have hflat := brickworkMoment_eq_prod_momentOp q 2 m (depth + 1)
+  change circuit (depth + 1) = (List.ofFn fun i => Φ (sites i)).prod at hflat
+  rw [hflat]
+  exact prod_momentOp_diagonal_error_eq_normalized_trace hq (by omega) sites a
 
 end SchurWeyl.BrickworkDesign

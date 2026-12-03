@@ -7,8 +7,8 @@ circuit, the constants `r` and `c` and the main bound stay as they are.
 
 For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing`
 ([DesignBound](../BrickworkDesign/Error/DesignBound.lean)) assumes a χ² bound for every
-input column of the chronological half-word `(brickworkMoment q 2 m (L + 1)).dual`
-against the Haar column. The proposal below would prove that hypothesis.
+input column of the chronological half-word, the trace dual of the local
+`(L + 1)`-layer product, against the Haar column. The proposal below would prove that hypothesis.
 
 Sites below use the manuscript's numbering `1, ..., n` with `n = 2m`. Lean site
 `j` is manuscript site `j + 1`, so the wrap pair `(2m-1, 0)` of `ringPairs m 1`
@@ -38,7 +38,7 @@ coefficient and both coordinate strings.
 The ring theorem `spinLayers_chiSquared_le` does not fill the gap. Neighbor
 differences around a ring of plain copies have even total parity
 (`ordinary_periodic_walls_even`), so it can describe at most the even sector, and
-no theorem connects it to `brickworkMoment`. Neither fact contradicts the
+no theorem connects it to the periodic circuit channel. Neither fact contradicts the
 manuscript's main theorem.
 
 ## Proposed correction
