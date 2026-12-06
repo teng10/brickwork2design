@@ -15,6 +15,8 @@ import BrickworkDesign.Error.OpenSectors
 import BrickworkDesign.Error.OptimalError
 import BrickworkDesign.Error.SectorCP
 import BrickworkDesign.Error.SectorHalfWord
+import BrickworkDesign.Paper.OpenChain
+import BrickworkDesign.Paper.RandomGraph
 import BrickworkDesign.Parity.OpenCoordinates
 import BrickworkDesign.Probability.BooleanMarginal
 import BrickworkDesign.Probability.Checkerboard

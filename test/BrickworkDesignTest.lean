@@ -3,6 +3,7 @@ import BrickworkDesignTest.DiagonalError
 import BrickworkDesignTest.HalfWord
 import BrickworkDesignTest.OpenChain
 import BrickworkDesignTest.OptimalError
+import BrickworkDesignTest.Paper
 import BrickworkDesignTest.PeriodicBoundary
 import BrickworkDesignTest.Probability
 import BrickworkDesignTest.SectorCP

@@ -326,36 +326,37 @@ theorem openSpinLayer_stationary {q : ℝ} (hq : 1 < q) (m : ℕ) (p phase : Boo
 
 /-- Whether a copy choice at `k` names a free neighbor (`some true` is the right
 neighbor). Copying a pinned end retains no ancestry. -/
-private def openRetain (m : ℕ) (k : Fin (2 * m - 1)) : Option Bool → Bool
+def openRetain (m : ℕ) (k : Fin (2 * m - 1)) : Option Bool → Bool
   | none => false
   | some false => k.val ≠ 0
   | some true => k.val + 2 < 2 * m
 
 /-- The chosen free neighbor of `k`; a choice without a free neighbor points to a
 neighbor of the opposite parity. -/
-private def openParent (m : ℕ) (k : Fin (2 * m - 1)) (c : Option Bool) : Fin (2 * m - 1) :=
+def openParent (m : ℕ) (k : Fin (2 * m - 1)) (c : Option Bool) : Fin (2 * m - 1) :=
   if h : (c = some true ∨ k.val = 0) ∧ k.val + 2 < 2 * m then ⟨k.val + 1, by omega⟩
   else ⟨k.val - 1, by have := k.isLt; omega⟩
 
 /-- The law of the fresh bit: fair, except that a copy of a pinned end takes its value. -/
-private noncomputable def openFreshWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) :
+noncomputable def openFreshWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) :
     Option Bool → Bool → ℝ
   | none, _ => 1 / 2
   | some false, f => if k.val = 0 then (if f = false then 1 else 0) else 1 / 2
   | some true, f => if k.val + 2 < 2 * m then 1 / 2 else (if f = p then 1 else 0)
 
 /-- The weight of one coordinate's sample: a copy choice and a fresh bit. -/
-private noncomputable def openSampleWeight (ρ : ℝ) (m : ℕ) (p : Bool) (k : Fin (2 * m - 1))
+noncomputable def openSampleWeight (ρ : ℝ) (m : ℕ) (p : Bool) (k : Fin (2 * m - 1))
     (a : Option Bool × Bool) : ℝ :=
   copyChoiceWeight ρ a.1 * openFreshWeight m p k a.1 a.2
 
 /-- One sampled open layer, as a partial copy map. -/
-private def openStep (m : ℕ) (phase : Bool) (a : Fin (2 * m - 1) → Option Bool × Bool)
+def openStep (m : ℕ) (phase : Bool) (a : Fin (2 * m - 1) → Option Bool × Bool)
     (z : Fin (2 * m - 1) → Bool) : Fin (2 * m - 1) → Bool :=
   partialCopyStep (Finset.univ.filter fun k : Fin (2 * m - 1) => k.val.bodd = phase)
     (fun k a => openRetain m k a.1) (fun g k => openParent m k (g k).1) a (fun k => (a k).2) z
 
-private theorem openParent_bodd {m : ℕ} (hm : 2 ≤ m) (k : Fin (2 * m - 1)) (c : Option Bool) :
+/-- For `m ≥ 2`, the chosen neighbor has the opposite parity. -/
+theorem openParent_bodd {m : ℕ} (hm : 2 ≤ m) (k : Fin (2 * m - 1)) (c : Option Bool) :
     (openParent m k c).val.bodd = !k.val.bodd := by
   unfold openParent
   split_ifs with h
@@ -364,7 +365,8 @@ private theorem openParent_bodd {m : ℕ} (hm : 2 ≤ m) (k : Fin (2 * m - 1)) (
     obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hk0
     simp [hj, Nat.bodd_succ]
 
-private theorem sum_openFreshWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) (c : Option Bool) :
+/-- For every copy choice, the fresh-bit law of a coordinate is normalized. -/
+theorem sum_openFreshWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) (c : Option Bool) :
     ∑ f, openFreshWeight m p k c f = 1 := by
   rcases c with _ | _ | _ <;> simp only [openFreshWeight] <;> (try split_ifs) <;> simp
 
@@ -452,7 +454,7 @@ private theorem openSample_coord_law (ρ : ℝ) (m : ℕ) (p : Bool) (x : Fin (2
   split_ifs <;> ring
 
 /-- The finite sampler has exactly the open-layer law. -/
-private theorem openStep_law (ρ : ℝ) (m : ℕ) (p phase : Bool) :
+theorem openStep_law (ρ : ℝ) (m : ℕ) (p phase : Bool) :
     (Matrix.of fun y x => ∑ a : Fin (2 * m - 1) → Option Bool × Bool,
       (∏ k, openSampleWeight ρ m p k (a k)) *
         (if openStep m phase a x = y then 1 else 0)) = openSpinLayer ρ m p phase := by
@@ -486,7 +488,7 @@ private theorem sum_ite_dirac {N : Type*} [Fintype N] [DecidableEq N] (P : N →
   rw [Finset.sum_eq_single n₀] <;> simp_all
 
 /-- A set of free coordinates of a single parity has at most `m` elements. -/
-private theorem card_le_of_bodd_eq {m : ℕ} (S : Finset (Fin (2 * m - 1))) (b : Bool)
+theorem card_le_of_bodd_eq {m : ℕ} (S : Finset (Fin (2 * m - 1))) (b : Bool)
     (hS : ∀ k ∈ S, k.val.bodd = b) : S.card ≤ m := by
   calc
     S.card ≤ (Finset.range m).card := by
