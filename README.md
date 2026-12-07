@@ -16,23 +16,27 @@ to it: no new structures, hypotheses or restrictions without consulting the user
 ## Status
 
 The manuscript's theorem is proved for the open chain, with no extra hypotheses
-and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
-`openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/Error/OpenDesignBound.lean).
-The proof follows the manuscript:
+and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`), in two
+ways:
 
-- Lemma 1 for any family of disjoint two-site gates, covering or not
-  ([GateSectors](BrickworkDesign/Circuit/GateSectors.lean)), the Haar parity law `π`,
-  parity preservation, stationarity and detailed balance;
-- Eqs. (4) and (5), the half-word χ² identity (Lemma 4) and the CP comparison,
-  for both chains, through one shared proof
-  ([OpenSectors](BrickworkDesign/Error/OpenSectors.lean) for the open chain);
-- the cumulative-parity coordinates and Lemma 5 (`twoCopySectorKernel_gate_pinned`
-  in [OpenCoordinates](BrickworkDesign/Parity/OpenCoordinates.lean));
-- Lemmas 6 to 9 for the pinned chain `y_0 = 0, y_n = p`
-  (`openSpinLayers_chiSquared_le` in [OpenSpin](BrickworkDesign/Spin/OpenSpin.lean)).
+- `openBrickworkMoment_optimal_error_le` in [Paper/OpenChain](BrickworkDesign/Paper/OpenChain.lean)
+  follows the proof of `main.tex` step by step: Eq. (5), Lemma 4, the
+  cumulative-parity coordinates and Lemma 5, the random graph with fresh bits and
+  joint convexity, Lemmas 7 and 8 for each graph, and Lemma 9 by counting subsets of
+  ancestors. It bounds the optimal relative error.
+- `openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/Error/OpenDesignBound.lean)
+  states the CP sandwich at the bound and proves Lemma 9 with a generating function
+  for the ancestor process instead.
 
-The exponent is `n/2`, as in the main-text theorem of `main.tex`; the appendix
-theorem states the weaker exponent `n`.
+Both use Lemma 1 for any family of disjoint two-site gates
+([GateSectors](BrickworkDesign/Circuit/GateSectors.lean)), the sector reduction and
+the CP comparison ([OpenSectors](BrickworkDesign/Error/OpenSectors.lean)), and Lemma 5
+([OpenCoordinates](BrickworkDesign/Parity/OpenCoordinates.lean)). The
+[Guide](docs/Guide.md) maps each step to `main.tex` and lists where the manuscript
+needs corrections.
+
+The exponent is `n/2`, as in the main-text theorem of `main.tex`; the appendix's
+Lemma 9 and final bound (l.1309) state the weaker exponent `n`.
 
 For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing` in
 [DesignBound](BrickworkDesign/Error/DesignBound.lean) still assumes the half-word χ²
@@ -58,10 +62,8 @@ parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
 ## Build
 
 `lakefile.toml` pins LeanHaar to commit `832bd03` of
-[teng10/Lean-Haar](https://github.com/teng10/Lean-Haar). On this branch that
-commit is local and not yet pushed, so a fresh clone cannot fetch it; push
-LeanHaar before publishing the branch. Once it is pushed, Lake fetches it with
-the other dependencies. In this directory:
+[teng10/Lean-Haar](https://github.com/teng10/Lean-Haar), on its `main` branch;
+Lake fetches it with the other dependencies. In this directory:
 
 ```bash
 lake exe cache get
@@ -77,6 +79,7 @@ To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
 
 | Folder | Modules |
 |---|---|
+| `Paper/` (the proof of `main.tex`) | `RandomGraph`, `OpenChain` |
 | `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
 | `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
 | `Parity/` (cumulative parities) | `OpenCoordinates` |
@@ -89,9 +92,17 @@ of the public endpoints.
 
 ## Documentation
 
-- [Guide](docs/Guide.md): the final theorem, the definitions, the differences
-  from `main.tex` and a map of the folders.
+- [Guide](docs/Guide.md): the final theorem, its proof step by step against
+  `main.tex`, the definitions, the differences from `main.tex` and a map of the
+  folders.
 - [Minimal blueprint](docs/MinimalBlueprint.tex) ([PDF](docs/MinimalBlueprint.pdf)):
-  the proof in two pages, each step with its Lean names.
+  the generating-function proof in two pages, each step with its Lean names.
 - [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for
   finishing the periodic chain.
+
+## Contributors
+
+Developed by [Yanting Teng](https://github.com/teng10), with contributions from
+**[Claude (Anthropic)](https://github.com/claude)** and
+**[Codex (OpenAI)](https://github.com/codex)**. Both AI assistants contributed to
+Lean proof development, code review, and documentation.
