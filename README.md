@@ -99,3 +99,9 @@ of the public endpoints.
   the generating-function proof in two pages, each step with its Lean names.
 - [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for
   finishing the periodic chain.
+
+## Contributors
+
+Developed by [Yanting Teng](https://github.com/teng10), with contributions from
+**Claude (Anthropic)** and **Codex (OpenAI)**. Both AI assistants contributed to
+Lean proof development, code review, and documentation.
