@@ -247,9 +247,10 @@ proves the corrected statements, and the true bounds by other steps.
 - **Lemma 4** (l.758-768; proof l.829-833 and l.875-878; sketch l.191-192). `π` is
   normalized within each parity class (l.177), so over all `2^n` strings it sums to 2
   and `Σ_x π(x) = 1` (l.831) is false. With `x` over all strings, the centered sum and
-  the χ² term exceed `Λ_aa/π(a) - 1` by exactly 1 (for `n = 2`, `L = 0`, `a = 00`: 1
-  against 0). The sums must run over the strings with the parity of `a`. Lean compares
-  with the Haar column, which is `π` on that class and `0` elsewhere.
+  the χ² term exceed `Λ_aa/π(a) - 1` by exactly 1 for every `n`: the strings of the other
+  parity add `Σ π(x) = 1`. For `n = 4`, `q = 2`, `L = 0`, `a = 0000` the two sides are
+  `34/25` and `9/25`. The sums must run over the strings with the parity of `a`. Lean
+  compares with the Haar column, which is `π` on that class and `0` elsewhere.
 - **The appendix's Cauchy–Schwarz chain** (l.992-1001) divides by `π̂_G`, which can
   vanish. Lean uses joint convexity (`chiSquared_mixture`), as the main-text sketch does
   (l.235-240) and the blue remark (l.1003-1013) suggests.
