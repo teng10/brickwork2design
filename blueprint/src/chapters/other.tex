@@ -1,0 +1,135 @@
+Two more results are in the repository. The first is an earlier proof of the open-chain
+bound that states the CP inequalities at the bound itself and proves the mixing estimate
+with a generating function. The second is the periodic chain, where the bound is proved
+only under a mixing hypothesis.
+
+\section{The CP inequalities at the bound}
+
+\begin{lemma}[CP inequalities and half-word $\chi^2$]\label{lem:openBrickworkMoment_cp_iff_chiSquared_le}
+  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_cp_iff_chiSquared_le, SchurWeyl.BrickworkDesign.openBrickworkMoment_cp_of_chiSquared}\leanok
+  \uses{def:cpOrder, def:chiSquared, def:twoCopySectorKernel}
+  Let $q \ge 2$, $m > 0$, $L \ge 0$ and $\varepsilon \in \mathbb{R}$. Let $W = B_{L+1}$
+  and let $\pi_a$ be the column of the Haar sector matrix at $a$. Then
+  $(1-\varepsilon)\Phi_H \cp \Phi^{(L)} \cp (1+\varepsilon)\Phi_H$ if and only if
+  $\chisq{\Lambda_{W^*} e_a}{\pi_a} \le \varepsilon$ for every $a \in \{0,1\}^n$.
+  The second Lean name states only the direction from the $\chi^2$ bounds to the CP
+  inequalities.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{thm:openBrickworkMoment_sector_reduction, lem:openBrickworkMoment_mul_dual_self, lem:openBrickworkMoment_dual, lem:prod_momentOp_twoCopySector_mem_span, lem:twoCopySectorKernel_mul_of_mem_span, thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord, lem:twoCopySectorKernel_entrywise_le_of_halfWord, lem:prod_momentOp_cp_of_entrywise}
+  By Lemma~\ref{lem:openBrickworkMoment_dual}, $W^*$ is the moment of the gates of $W$
+  in reverse order, so it maps every $E_b$ into the span of the sectors
+  (Lemma~\ref{lem:prod_momentOp_twoCopySector_mem_span}), and
+  Lemma~\ref{lem:twoCopySectorKernel_mul_of_mem_span} gives
+  $\Lambda_{W W^*} = \Lambda_W \Lambda_{W^*}$. With $\Phi^{(L)} = W W^*$
+  (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}) and the sector expansion
+  (Theorem~\ref{thm:openBrickworkMoment_sector_reduction}), the circuit is in the setting
+  of Theorem~\ref{thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord}, which gives
+  the equivalence. The second Lean name goes through the entrywise bounds of
+  Lemma~\ref{lem:twoCopySectorKernel_entrywise_le_of_halfWord} and
+  Lemma~\ref{lem:prod_momentOp_cp_of_entrywise}.
+\end{proof}
+
+\begin{lemma}[Mixing of the pinned chain, generating-function proof]\label{lem:openSpinLayers_chiSquared_le}
+  \lean{SchurWeyl.BrickworkDesign.openSpinLayers_chiSquared_le, SchurWeyl.BrickworkDesign.chiSquared_partialCopyProcess_le, SchurWeyl.BrickworkDesign.chiSquared_boolean_reconstruction_le, SchurWeyl.BrickworkDesign.checkerboard_ancestors_pgf_le}\leanok
+  \uses{def:openSpinLayer, def:openSpinWeight, def:chiSquared, def:partialCopyStep, def:layerAncestors}
+  For real $q > 1$, every $m$, both parities $p$, every $h \ge 0$, either phase of the
+  last layer and every start $x$, the $\chi^2$ divergence of $h+1$ alternating open
+  layers started at $x$ from the pinned law is at most $(1 + c\, r^h)^m - 1$. This is the
+  bound of Theorem~\ref{thm:openSpinLayers_chiSquared_le_of_graphs}. The other three
+  names are general steps of the proof. They concern $h+1$ partial copy layers with
+  independent choices at every coordinate and layer, whose active sets alternate, whose
+  parents lie outside the active set, and where each coordinate keeps its ancestry with
+  probability at most $r$. For these the ancestor set $A_G$ satisfies
+  $\EE_G[(1+c)^{|A_G|}] \le (1 + c\, r^h)^{m'}$, where $m'$ is the number of coordinates
+  the last layer leaves untouched. A stationary mixture of reconstructions from
+  coordinate sets $S_g$, against a law that changes by at most a factor $c$ under one
+  flip, has $\chi^2 \le \EE_g[(1+c)^{|S_g|}] - 1$. Together, if such a law is stationary
+  for such a process, the process started at any point is within $\chi^2$ divergence
+  $(1 + c\, r^h)^{m'} - 1$ of it.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:openStep_law, lem:finite_random_maps_kernel, lem:partialCopy_fold_eqOn, lem:chiSquared_mixture, lem:chiSquared_dataProcessing, lem:chiSquared_pointMass, lem:inv_boolean_marginal_le, lem:openSpinWeight_pos, lem:openSpinWeight_flip_le, lem:openSpinLayer_detailedBalance, lem:sum_openSpinLayer, lem:copyChoiceWeight_nonneg, lem:sum_openFreshWeight, lem:openClass_succ, lem:graphAncestors_subset_compl}
+  For $m = 1$ the single free coordinate lies between the two pinned ends, so the
+  refreshing layer samples the pinned law exactly and the other layer is the identity; if
+  the identity is the only layer, the $\chi^2$ of the point mass is at most $c$
+  (Lemmas~\ref{lem:chiSquared_pointMass} and~\ref{lem:inv_boolean_marginal_le}). For
+  $m \ne 1$ the proof samples a copy choice and a fresh bit at every coordinate of every
+  layer, as in Chapter~5, and bounds the $\chi^2$ by $\EE_G[(1+c)^{|A_G|}] - 1$.
+  Instead of counting subsets of ancestors as in Lemma~9, it bounds this average by a
+  generating function: the last layer leaves at most $m$ possible ancestors, and each
+  earlier layer keeps each lineage with probability at most $r$.
+\end{proof}
+
+\begin{lemma}[Half-word mixing in both parities]\label{lem:openHalfWord_chiSquared_le}
+  \lean{SchurWeyl.BrickworkDesign.openHalfWord_chiSquared_le}\leanok
+  \uses{def:chiSquared, def:twoCopySectorKernel, def:circuit}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$. For every $a \in \{0,1\}^n$,
+  $\chisq{\Lambda_{W^*} e_a}{\pi_a} \le (1 + c\, r^L)^{n/2} - 1$, with $W = B_{L+1}$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:pinnedBits_injective, thm:chiSquared_openHalfWord_eq, lem:openSpinLayers_chiSquared_le}
+  Write $a$ in cumulative parities, pass to the pinned chain with
+  Theorem~\ref{thm:chiSquared_openHalfWord_eq}, and apply
+  Lemma~\ref{lem:openSpinLayers_chiSquared_le}.
+\end{proof}
+
+\begin{theorem}[CP inequalities at the bound]\label{thm:openBrickworkMoment_cp_bound}
+  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_cp_bound}\leanok
+  \uses{def:cpOrder}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let
+  $\varepsilon = (1 + c\, r^L)^{n/2} - 1$. Then
+  \[
+    (1-\varepsilon)\Phi_H \cp \Phi^{(L)} \cp (1+\varepsilon)\Phi_H .
+  \]
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{lem:openBrickworkMoment_cp_iff_chiSquared_le, lem:openHalfWord_chiSquared_le}
+  Lemma~\ref{lem:openHalfWord_chiSquared_le} gives the $\chi^2$ bound for every $a$, and
+  Lemma~\ref{lem:openBrickworkMoment_cp_iff_chiSquared_le} turns it into both CP
+  inequalities.
+\end{proof}
+
+\section{The periodic chain}
+
+\begin{theorem}[Periodic chain, conditional]\label{thm:brickworkMoment_cp_bound_of_halfWord_mixing}
+  \lean{SchurWeyl.BrickworkDesign.brickworkMoment_cp_bound_of_halfWord_mixing}\leanok
+  \uses{def:cpOrder, def:chiSquared, def:twoCopySectorKernel}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let $\Phi^{(L)}_{\mathrm{per}}$ be the moment
+  of $2L+1$ layers of the periodic chain, whose even layer contains the wrap pair
+  $(n, 1)$. Let $W_{\mathrm{per}}$ be the moment of its first $L+1$ layers. If
+  $\chisq{\Lambda_{W_{\mathrm{per}}^*} e_a}{\pi_a} \le (1 + c\, r^L)^{n/2} - 1$ for every
+  $a$, then
+  $(1-\varepsilon)\Phi_H \cp \Phi^{(L)}_{\mathrm{per}} \cp (1+\varepsilon)\Phi_H$ with
+  $\varepsilon = (1 + c\, r^L)^{n/2} - 1$.
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{thm:openBrickworkMoment_sector_reduction, lem:prod_ofFn_mul_dual_self, lem:dual_prod_momentOp_of_disjoint, lem:twoCopySectorKernel_entrywise_le_of_halfWord, lem:prod_momentOp_cp_of_entrywise}
+  The periodic circuit has the sector expansion
+  (Theorem~\ref{thm:openBrickworkMoment_sector_reduction}) and the factorization
+  $\Phi^{(L)}_{\mathrm{per}} = W_{\mathrm{per}} W_{\mathrm{per}}^*$
+  (Lemmas~\ref{lem:prod_ofFn_mul_dual_self} and~\ref{lem:dual_prod_momentOp_of_disjoint}),
+  and $W_{\mathrm{per}}^*$ is the moment of the gates of $W_{\mathrm{per}}$ in reverse
+  order. So $W_{\mathrm{per}}^*$ maps into the span of the sectors, and the sector matrix
+  of $\Phi^{(L)}_{\mathrm{per}}$ is $\Lambda_{W_{\mathrm{per}}} \Lambda_{W_{\mathrm{per}}^*}$.
+  Lemma~\ref{lem:twoCopySectorKernel_entrywise_le_of_halfWord} turns the hypothesis into
+  entrywise bounds, and Lemma~\ref{lem:prod_momentOp_cp_of_entrywise} turns these into
+  the two CP inequalities, as for the second Lean name of
+  Lemma~\ref{lem:openBrickworkMoment_cp_iff_chiSquared_le}.
+\end{proof}
+
+\begin{remark}
+  The hypothesis is not proved. The wrap gate does not update a single cumulative
+  parity: for $q = 2$ and $n = 4$ the even layer sends $0000$ to $1001$ with probability
+  $9/100$, which changes $y_1$, $y_2$ and $y_3$ at once (the test
+  \texttt{test/BrickworkDesignTest/PeriodicBoundary.lean} checks this). So Lemma~5 fails
+  at the wrap gate. The closed-chain section of \texttt{main.tex} adds a global-flip
+  coordinate $h_0$ with $h_i = h_0 \oplus y_i$ and an update rule for it at the wrap
+  gate; its final bound is empty. \texttt{docs/BoundaryCorrection.md} proposes a
+  correction through a two-to-one lift of the coordinates. Neither is formalized.
+\end{remark}

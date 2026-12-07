@@ -1,0 +1,379 @@
+This chapter carries out the change of variables of \texttt{main.tex} from a bitstring
+$a \in \{0,1\}^n$ to its cumulative parities, with both ends pinned, and proves Lemma~5
+in these coordinates. It then rewrites the half-word as a Markov chain on the $n-1$ free
+parities, the Haar column as its stationary law, and their $\chi^2$ divergence in these
+coordinates.
+
+\section{Cumulative parities}
+
+\begin{definition}[Pinned coordinates, change of variables of main.tex]\label{def:pinnedSpins}
+  \lean{SchurWeyl.BrickworkDesign.pinnedSpins}\leanok
+  Let $p \in \{0,1\}$ and $y = (y_1, \dots, y_{n-1}) \in \{0,1\}^{n-1}$. The pinned
+  coordinates of $y$ are $(y_0, y_1, \dots, y_n)$ with the ends set to $y_0 = 0$ and
+  $y_n = p$. Lean indexes the free coordinates by $k \in \mathrm{Fin}(2m-1)$, where $k$
+  stands for $y_{k+1}$, and the pinned coordinates by $j \in \mathrm{Fin}(2m+1)$, where
+  $j$ stands for $y_j$. For $m = 0$, Lean's $2m - 1$ is $0$, so there are no free
+  coordinates, and the single pinned coordinate is $y_0 = 0$ whatever $p$ is.
+\end{definition}
+
+\texttt{main.tex} sets $y_0 = 0$ and $y_i = a_1 \oplus \dots \oplus a_i$ for
+$1 \le i \le n$, so $y_n$ is the parity of $a$, which every gate conserves. Lean takes
+this parity as a parameter $p$ and works in one parity class at a time.
+
+\begin{definition}[Bitstring of pinned coordinates]\label{def:pinnedBits}
+  \lean{SchurWeyl.BrickworkDesign.pinnedBits}\leanok
+  \uses{def:pinnedSpins}
+  For $p$ and $y$ as above, $a_p(y) \in \{0,1\}^n$ is the bitstring with
+  \[
+    a_p(y)_i = y_{i-1} \oplus y_i, \qquad 1 \le i \le n,
+  \]
+  computed from the pinned coordinates. Its cumulative parities are $y_0, \dots, y_n$.
+  With Lean's site numbering from $0$, site $i$ carries $y_i \oplus y_{i+1}$.
+\end{definition}
+
+\begin{lemma}[Cumulative parities are a bijection]\label{lem:pinnedBits_injective}
+  \lean{SchurWeyl.BrickworkDesign.pinnedBits_injective, SchurWeyl.BrickworkDesign.parity_pinnedBits, SchurWeyl.BrickworkDesign.exists_pinnedBits}\leanok
+  \uses{def:pinnedBits}
+  For every $m$ and $p$ the map $y \mapsto a_p(y)$ is injective. If $m > 0$, then
+  $(-1)^{|a_p(y)|} = (-1)^p$ for every $y$, and every $a \in \{0,1\}^n$ equals $a_p(y)$
+  for some $p$ and $y$. Together, for $m > 0$ the map $a_p$ is a bijection from
+  $\{0,1\}^{n-1}$ onto the bitstrings of parity $p$.
+\end{lemma}
+
+\begin{proof}\leanok
+  Injectivity: the pinned coordinates are recovered from $a = a_p(y)$ by induction,
+  $y_0 = 0$ and $y_j = y_{j-1} \oplus a_j$. Parity: the product of
+  $(-1)^{y_{i-1}} (-1)^{y_i}$ over $i = 1, \dots, n$ telescopes to
+  $(-1)^{y_0 + y_n} = (-1)^p$. Existence: take for $p$ the parity of $a$ and for $y_j$
+  its cumulative parity $a_1 \oplus \dots \oplus a_j$.
+\end{proof}
+
+\section{The copy/refresh update}
+
+\begin{definition}[Copy/refresh law, Lemma~5 of main.tex]\label{def:copyRefresh}
+  \lean{SchurWeyl.BrickworkDesign.copyRefresh}\leanok
+  For $\rho \in \mathbb{R}$ and bits $u, v, b$,
+  \[
+    \kappa_\rho(b \mid u, v) = \frac{1-\rho}{2} + \frac{\rho}{2}\,[b = u]
+      + \frac{\rho}{2}\,[b = v],
+  \]
+  where $[P]$ is $1$ if $P$ holds and $0$ otherwise. For $0 \le \rho \le 1$ this is the
+  law of a bit that is a fair coin with probability $1 - \rho$, a copy of $u$ with
+  probability $\rho/2$ and a copy of $v$ with probability $\rho/2$. The circuit gives
+  $\rho = r$.
+\end{definition}
+
+\begin{lemma}[Copy/refresh is a conditional Gibbs law]\label{lem:copyRefresh_eq_spinConditional}
+  \lean{SchurWeyl.BrickworkDesign.copyRefresh_eq_spinConditional, SchurWeyl.BrickworkDesign.sum_copyRefresh, SchurWeyl.BrickworkDesign.edge_weight_pos}\leanok
+  \uses{def:copyRefresh}
+  Let $q > 1$ be real, and let $\omega(u, v) = q + 1$ if $u = v$ and
+  $\omega(u, v) = q - 1$ otherwise. For all bits $u, v, b$,
+  \[
+    \kappa_{2q/(q^2+1)}(b \mid u, v)
+      = \frac{\omega(u, b)\, \omega(b, v)}{\sum_{b'} \omega(u, b')\, \omega(b', v)} .
+  \]
+  The other two Lean statements give $\sum_b \kappa_\rho(b \mid u, v) = 1$ for every
+  real $\rho$, and $\omega(u, v) > 0$.
+\end{lemma}
+
+\begin{proof}\leanok
+  Lean checks the eight cases of $(u, v, b)$ and clears denominators. For $u = v$ the
+  left side is $(1+r)/2 = (q+1)^2/(2(q^2+1))$ when $b = u$ and
+  $(1-r)/2 = (q-1)^2/(2(q^2+1))$ otherwise, the numbers $\alpha$ and $\beta$ of
+  \texttt{main.tex}; for $u \ne v$ both sides are $1/2$. The sum and the positivity are
+  case checks as well.
+\end{proof}
+
+\section{Gates and layers in cumulative parities}
+
+For a pair $g$ of sites, $\Phi_g$ is the second moment of a Haar random gate on $g$, as
+in Definition~\ref{def:circuit}, and $\Lambda_T$ is the sector matrix of a map $T$,
+$(\Lambda_T)_{ab} = \Tr(E_a T(\Pi_b))$, with rows for outputs. The sector matrices of
+$\Phi_H$ and of products of gate moments are real
+(Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}); as in the
+previous chapter, we omit the real parts that Lean takes of their entries.
+
+\begin{lemma}[Lemma~5 of main.tex, one gate]\label{lem:twoCopySectorKernel_gate_pinned}
+  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_gate_pinned}\leanok
+  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:localGate, def:pinnedBits, def:copyRefresh}
+  Let $q \ge 2$, $m > 0$ and $1 \le i \le n-1$. For every $p$ and all
+  $x, y \in \{0,1\}^{n-1}$, with pinned ends $x_0 = 0$ and $x_n = p$,
+  \[
+    (\Lambda_{\Phi_{(i,i+1)}})_{a_p(y),\, a_p(x)}
+      = \kappa_r(y_i \mid x_{i-1}, x_{i+1}) \prod_{j \ne i} [y_j = x_j],
+  \]
+  the product running over $1 \le j \le n-1$. The gate changes only $y_i$: it refreshes
+  it with probability $1 - r$ and copies $x_{i-1}$ or $x_{i+1}$ with probability $r/2$
+  each. In Lean the gate is an embedding of $\{0, 1\}$ into the sites with $0 \mapsto i-1$
+  and $1 \mapsto i$ (Lean's numbering), and $y_i$ is the free coordinate $k = i - 1$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:twoCopySectorKernel_haar_two_sites, lem:twoCopySectorKernel_prod_momentOp_disjoint, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:pinnedBits_injective, lem:copyRefresh_eq_spinConditional}
+  First take an output $y$ that agrees with $x$ away from $y_i$. By
+  Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_disjoint} for the one-gate circuit,
+  the entry is the entry of $\Gamma$ (Lemma~\ref{lem:twoCopySectorKernel_haar_two_sites})
+  at the bits on sites $i, i+1$, times the indicator that the other bits agree; they do,
+  since $a_p(y)_j$ depends only on $y_{j-1}$ and $y_j$. Writing
+  $a_i = y_{i-1} \oplus y_i$ and $a_{i+1} = y_i \oplus y_{i+1}$ in $\Gamma$ gives
+  $\kappa_r$, a check of 16 cases. For the other outputs Lean argues by stochasticity:
+  the column of the sector matrix is nonnegative, sums to $1$ and vanishes off parity $p$
+  (Lemmas~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}
+  and~\ref{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}), so its entries
+  at the $a_p(y)$ sum to $1$ (Lemma~\ref{lem:pinnedBits_injective}). The right side also
+  sums to $1$ over $y$ and equals the column on the outputs above, so the column vanishes
+  on the others.
+\end{proof}
+
+\texttt{main.tex} proves Lemma~5 by computing the law of $y_i'$ case by case. It reads
+off that $y_{i-1}$ does not change because the gate touches only $a_i$ and $a_{i+1}$,
+and that $y_{i+1}$ does not change from the conservation of $a_i \oplus a_{i+1}$; Lean
+gets these zero entries from stochasticity instead. The main theorem uses only the layer
+version, Lemma~\ref{lem:twoCopySectorKernel_openLayer_pinned} (\texttt{docs/Guide.md},
+Lemma~5).
+
+\begin{definition}[One open layer in pinned coordinates]\label{def:openSpinLayer}
+  \lean{SchurWeyl.BrickworkDesign.openSpinLayer}\leanok
+  \uses{def:pinnedSpins, def:copyRefresh}
+  Let $\rho \in \mathbb{R}$, $p \in \{0,1\}$ and $s \in \{\mathrm{odd}, \mathrm{even}\}$.
+  The matrix $\hat\Lambda^{\rho}_s$, indexed by $\{0,1\}^{n-1}$ with rows for outputs, is
+  \[
+    (\hat\Lambda^{\rho}_s)_{yx}
+      = \prod_{i \text{ of parity } s} \kappa_\rho(y_i \mid x_{i-1}, x_{i+1})
+        \prod_{i \text{ not of parity } s} [y_i = x_i],
+  \]
+  with $i$ running over $1, \dots, n-1$ and the pinned ends $x_0 = 0$, $x_n = p$. The
+  coordinates of parity $s$ are redrawn independently by the copy/refresh law from the
+  input values of their neighbors; the others stay. Write $\hat\Lambda_s$ for
+  $\hat\Lambda^{r}_s$, and $\hat\Lambda_t$ for $\hat\Lambda_{\mathrm{odd}}$ when $t$ is
+  even and for $\hat\Lambda_{\mathrm{even}}$ when $t$ is odd. In Lean the parity is a
+  Boolean phase: the free coordinate $k$, which is $y_{k+1}$, is updated when the parity
+  of $k$ equals the phase, so phase false is $s = \mathrm{odd}$.
+\end{definition}
+
+\begin{remark}[Pinned ends]
+  The coordinate $y_1$ has the pinned left neighbor $x_0 = 0$, and $y_{n-1}$ has the
+  pinned right neighbor $x_n = p$; for $m = 1$ the single free coordinate has both. In
+  $\hat\Lambda^\rho_s$ these values enter the copy/refresh law like any other neighbor.
+  A copy of a pinned value carries no information about the input, which matters for the
+  ancestor sets of the random graph (Definition~\ref{def:graphOutput}); \texttt{main.tex}
+  does not say how such copies enter $A_G$ (\texttt{docs/Guide.md}, Pinned ends).
+\end{remark}
+
+\begin{lemma}[Open layers are stochastic]\label{lem:sum_openSpinLayer}
+  \lean{SchurWeyl.BrickworkDesign.sum_openSpinLayer}\leanok
+  \uses{def:openSpinLayer}
+  For every real $\rho$, every $m$, $p$, $s$ and every $x \in \{0,1\}^{n-1}$,
+  $\sum_y (\hat\Lambda^\rho_s)_{yx} = 1$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:copyRefresh_eq_spinConditional}
+  The entry is a product over $i$ of factors that each depend on $y$ only through $y_i$,
+  so the sum over $y$ is the product over $i$ of the sums over $y_i$. Each of these is
+  $1$, by Lemma~\ref{lem:copyRefresh_eq_spinConditional} for updated coordinates and
+  because the indicator selects one value for the others.
+\end{proof}
+
+\begin{lemma}[Lemma~5 of main.tex, one layer]\label{lem:twoCopySectorKernel_openLayer_pinned}
+  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_openLayer_pinned}\leanok
+  \uses{def:twoCopySectorKernel, def:circuit, def:openLayer, def:pinnedBits, def:openSpinLayer}
+  Let $q \ge 2$ and $m > 0$, and let $\Phi_{\mathrm{layer}\,t}$ be the moment of layer $t$
+  of the open chain. For every $t \ge 0$, every $p$ and all $x, y \in \{0,1\}^{n-1}$,
+  \[
+    (\Lambda_{\Phi_{\mathrm{layer}\,t}})_{a_p(y),\, a_p(x)}
+      = (\hat\Lambda_t)_{yx}.
+  \]
+  In the notation of \texttt{main.tex}, $\Lodd$ and $\Leven$ become
+  $\hat\Lambda_{\mathrm{odd}}$ and $\hat\Lambda_{\mathrm{even}}$. In Lean, gate $g$ of
+  layer $t$ acts on the sites $2g + (t \bmod 2)$ and $2g + (t \bmod 2) + 1$, so it updates
+  the free coordinate $k = 2g + (t \bmod 2)$; these are exactly the $k$ with
+  $k \equiv t \pmod 2$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:twoCopySectorKernel_haar_two_sites, lem:twoCopySectorKernel_prod_momentOp_disjoint, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:pinnedBits_injective, lem:sum_openSpinLayer}
+  The argument is the one for a single gate, run for all gates of the layer at once.
+  The gates of a layer are disjoint (Definition~\ref{def:openLayer}). For an output $y$
+  that agrees with $x$ on the coordinates the layer does not update,
+  Lemmas~\ref{lem:twoCopySectorKernel_prod_momentOp_disjoint}
+  and~\ref{lem:twoCopySectorKernel_haar_two_sites} give the product over gates of the
+  copy/refresh factors; the neighbors of updated coordinates are not updated, so they
+  have the same values in $x$ and $y$. Reindexing the product over gates as a product
+  over updated coordinates gives $(\hat\Lambda_t)_{yx}$. For the other outputs both sides
+  vanish, by the stochasticity argument with Lemma~\ref{lem:sum_openSpinLayer}.
+\end{proof}
+
+\begin{lemma}[The half-word in cumulative parities]\label{lem:twoCopySectorKernel_openHalfWord_pinned}
+  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_openHalfWord_pinned}\leanok
+  \uses{def:twoCopySectorKernel, def:circuit, def:openLayer, def:dual, def:pinnedBits, def:openSpinLayer}
+  Let $q \ge 2$ and $m > 0$. Let
+  $B_{h+1} = \Phi_{\mathrm{layer}\,0} \cdots \Phi_{\mathrm{layer}\,h}$ be the moment of
+  the first $h+1$ layers (Definition~\ref{def:circuit}) and $B_{h+1}^*$ its trace dual.
+  For every $h \ge 0$, every $p$ and all $x, y \in \{0,1\}^{n-1}$,
+  \[
+    (\Lambda_{B_{h+1}^*})_{a_p(y),\, a_p(x)}
+      = (\hat\Lambda_h \hat\Lambda_{h-1} \cdots \hat\Lambda_0)_{yx}.
+  \]
+  The last layer $h$ is the leftmost factor, and an input column meets
+  $\hat\Lambda_0$ first. Lean writes the right side as the product over
+  $t = 0, \dots, h$ of the layers with phase $(h + t) \bmod 2$, whose factor $t$ is
+  $\hat\Lambda_{h-t}$. For $h = L$ the left side is the half-word $W^*$,
+  $W = B_{L+1}$, and the right side is the half-word $\tilde\Lambda$ of Lemma~4 of
+  \texttt{main.tex} in cumulative parities.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:twoCopySectorKernel_openLayer_pinned, lem:openBrickworkMoment_dual, lem:dual_mul, lem:twoCopySectorKernel_mul_of_mem_span, lem:prod_momentOp_twoCopySector_mem_span, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:pinnedBits_injective, lem:dual_prod_momentOp_of_disjoint}
+  Induction on $h$. A layer of disjoint gates equals its own trace dual
+  (Lemma~\ref{lem:dual_prod_momentOp_of_disjoint}), so $B_1^* = \Phi_{\mathrm{layer}\,0}$, which is
+  Lemma~\ref{lem:twoCopySectorKernel_openLayer_pinned}, and
+  $B_{h+2}^* = \Phi_{\mathrm{layer}\,h+1} B_{h+1}^*$ by
+  Lemmas~\ref{lem:openBrickworkMoment_dual} and~\ref{lem:dual_mul}. Since
+  $B_{h+1}^*$ is a product of gate moments (Lemma~\ref{lem:openBrickworkMoment_dual}),
+  it maps each sector into the span of the sectors
+  (Lemma~\ref{lem:prod_momentOp_twoCopySector_mem_span}), so the sector matrix of the
+  product is the product of the sector matrices
+  (Lemma~\ref{lem:twoCopySectorKernel_mul_of_mem_span}). In the matrix product the
+  intermediate bitstrings of parity other than $p$ contribute $0$
+  (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}), the others
+  are $a_p(z)$ for exactly one $z$ (Lemma~\ref{lem:pinnedBits_injective}), and all
+  entries are real
+  (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}). The layer lemma
+  and the induction hypothesis then give the step.
+\end{proof}
+
+\section{The pinned law}
+
+\begin{definition}[Pinned weight]\label{def:openSpinWeight}
+  \lean{SchurWeyl.BrickworkDesign.openSpinWeight}\leanok
+  \uses{def:pinnedSpins}
+  For real $q$, every $m$, $p$ and $y \in \{0,1\}^{n-1}$, with pinned ends $y_0 = 0$ and
+  $y_n = p$,
+  \[
+    \hat w(y) = \prod_{j=1}^{n} \omega(y_{j-1}, y_j),
+  \]
+  where $\omega(u, v) = q + 1$ if $u = v$ and $q - 1$ otherwise. Write
+  $\hat\pi(y) = \hat w(y) / \sum_z \hat w(z)$. Since
+  $\omega(y_{j-1}, y_j) = q + (-1)^{a_j}$ with $a = a_p(y)$,
+  $\hat w(y) = (q+1)^{n-|a|}(q-1)^{|a|}$, and $\hat\pi(y) = \pi(a_p(y))$, the law
+  $\hat\pi$ of \texttt{main.tex} on the parity class $p$
+  (Lemma~\ref{lem:twoCopySectorKernel_haarMoment_pinned}).
+\end{definition}
+
+\begin{lemma}[Positivity of the pinned weight]\label{lem:openSpinWeight_pos}
+  \lean{SchurWeyl.BrickworkDesign.openSpinWeight_pos}\leanok
+  \uses{def:openSpinWeight}
+  Let $q > 1$ be real. Then $\hat w(y) > 0$ for every $m$, $p$ and $y$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:copyRefresh_eq_spinConditional}
+  $\hat w(y)$ is a product of edge weights, each positive by
+  Lemma~\ref{lem:copyRefresh_eq_spinConditional}.
+\end{proof}
+
+\begin{lemma}[One flip, proof of Lemma~8 of main.tex]\label{lem:openSpinWeight_flip_le}
+  \lean{SchurWeyl.BrickworkDesign.openSpinWeight_flip_le}\leanok
+  \uses{def:openSpinWeight}
+  Let $q > 1$ be real. For every $m$, $p$, $y$ and $1 \le i \le n-1$, let $y^{(i)}$ be
+  $y$ with $y_i$ flipped. Then
+  \[
+    \hat w(y^{(i)}) \le \left(\frac{q+1}{q-1}\right)^{2} \hat w(y) = c\, \hat w(y).
+  \]
+  The proof of Lemma~8 of \texttt{main.tex} states the same bound as
+  $\hat\pi(y^{(i)}) / \hat\pi(y) \ge (q-1)^2/(q+1)^2$; the two forms are equivalent
+  because flipping $y_i$ twice gives back $y$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:openSpinWeight_pos, lem:copyRefresh_eq_spinConditional}
+  Flipping $y_i$ changes only the edges $(i-1, i)$ and $(i, i+1)$: with $\ell(b)$ the
+  product of the two edge weights at $y_i$ when $y_i = b$, Lean proves
+  $\hat w(y^{(i)})\, \ell(y_i) = \hat w(y)\, \ell(1 - y_i)$. Each edge weight changes by
+  a factor of at most $(q+1)/(q-1)$, and $\ell(y_i) > 0$, which gives the bound.
+\end{proof}
+
+\begin{lemma}[The Haar column in cumulative parities]\label{lem:twoCopySectorKernel_haarMoment_pinned}
+  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_haarMoment_pinned}\leanok
+  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:pinnedBits, def:openSpinWeight}
+  Let $q \ge 2$ and $m > 0$, and let $\Phi_H$ be the second moment of $\Haar_{q^n}$. For
+  every $p$ and all $x, y \in \{0,1\}^{n-1}$,
+  \[
+    (\Lambda_{\Phi_H})_{a_p(y),\, a_p(x)} = \hat\pi(y),
+  \]
+  with $\hat w$ taken at the real number $q$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:twoCopySectorKernel_haarMoment, lem:trace_twoCopySector, lem:pinnedBits_injective}
+  Both $a_p(y)$ and $a_p(x)$ have parity $p$, so by
+  Lemma~\ref{lem:twoCopySectorKernel_haarMoment} the entry is $\Tr E_a$ divided by the
+  sum of $\Tr E_c$ over the $c$ of parity $p$, where $a = a_p(y)$. By
+  Lemma~\ref{lem:trace_twoCopySector},
+  $\Tr E_a = \prod_j q(q + (-1)^{a_j})/2 = (q/2)^n\, \hat w(y)$. The sum over the parity
+  class is a sum over $z \in \{0,1\}^{n-1}$ of $\Tr E_{a_p(z)}$
+  (Lemma~\ref{lem:pinnedBits_injective}), and the factor $(q/2)^n$ cancels.
+\end{proof}
+
+\begin{lemma}[Lemmas~2 and~3 of main.tex in cumulative parities]\label{lem:openSpinLayer_detailedBalance}
+  \lean{SchurWeyl.BrickworkDesign.openSpinLayer_detailedBalance, SchurWeyl.BrickworkDesign.openSpinLayer_stationary}\leanok
+  \uses{def:openSpinLayer, def:openSpinWeight}
+  Let $q > 1$ be real and $\rho = 2q/(q^2+1)$. For every $m$, $p$, $s$ and all
+  $x, y \in \{0,1\}^{n-1}$,
+  \[
+    \hat w(x)\, (\hat\Lambda^\rho_s)_{yx} = \hat w(y)\, (\hat\Lambda^\rho_s)_{xy}.
+  \]
+  The second Lean statement says that $\hat\pi$ is stationary:
+  $\sum_x (\hat\Lambda^\rho_s)_{yx}\, \hat\pi(x) = \hat\pi(y)$ for every $y$. When $q$ is
+  the qudit dimension, $\rho = r$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:copyRefresh_eq_spinConditional, lem:sum_openSpinLayer}
+  If $x$ and $y$ differ at a coordinate that the layer does not update, both sides are
+  $0$. Otherwise the neighbors of the updated coordinates have the same values in $x$ and
+  $y$, so by Lemma~\ref{lem:copyRefresh_eq_spinConditional} each entry is a product over
+  the updated $i$ of $\ell_i(\cdot) / \sum_b \ell_i(b)$, with
+  $\ell_i(b) = \omega(x_{i-1}, b)\, \omega(b, x_{i+1})$ and the same denominators in both
+  directions. It remains to show
+  $\hat w(x) \prod_i \ell_i(y_i) = \hat w(y) \prod_i \ell_i(x_i)$. Lean proves this by
+  changing the updated coordinates one at a time; no two of them are adjacent, so each
+  change affects only its own two edges. Stationarity follows by summing detailed balance
+  over $x$ and applying Lemma~\ref{lem:sum_openSpinLayer}.
+\end{proof}
+
+\texttt{main.tex} proves, in bitstring coordinates, that $\pi$ is stationary and that
+the sector matrix of one gate satisfies detailed balance (Lemma~2), and that the sector
+matrices of a layer satisfy detailed balance (Lemma~3). The lemma above covers whole
+layers only. The main theorem uses only this version, for the stationarity of $\hat\pi$
+in the random-graph argument.
+
+\section{The \texorpdfstring{$\chi^2$}{chi-squared} divergence of the half-word}
+
+\begin{theorem}[Half-word $\chi^2$ in cumulative parities]\label{thm:chiSquared_openHalfWord_eq}
+  \lean{SchurWeyl.BrickworkDesign.chiSquared_openHalfWord_eq}\leanok
+  \uses{def:chiSquared, def:twoCopySectorKernel, def:circuit, def:dual, def:momentOp, def:haarProb, def:pinnedBits, def:openSpinLayer, def:openSpinWeight}
+  Let $q \ge 2$, $m > 0$ and $h \ge 0$. For every $p$ and $x \in \{0,1\}^{n-1}$, with
+  $a = a_p(x)$ and $B_{h+1}$ as in
+  Lemma~\ref{lem:twoCopySectorKernel_openHalfWord_pinned},
+  \[
+    \chisq{\Lambda_{B_{h+1}^*}\, e_a}{\pi_a}
+      = \chisq{\hat\Lambda_h \cdots \hat\Lambda_0\, e_x}{\hat\pi}.
+  \]
+  Here $\pi_a = \Lambda_{\Phi_H} e_a$ is the Haar column at $a$, as in
+  Theorem~\ref{thm:openBrickworkMoment_diagonal_eq_chiSquared}. For $h = L$,
+  $B_{L+1} = W$ and the left side is the $\chi^2$ term of that theorem. The left side
+  sums over $b \in \{0,1\}^n$, the right side over $y \in \{0,1\}^{n-1}$. Every $a$ is $a_p(x)$ for some $p$ and $x$
+  (Lemma~\ref{lem:pinnedBits_injective}), so this covers every column.
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{lem:twoCopySectorKernel_openHalfWord_pinned, lem:twoCopySectorKernel_haarMoment_pinned, lem:twoCopySectorKernel_haarMoment, lem:pinnedBits_injective}
+  Write both sides as $\sum \mu^2/\nu - 1$. For $b$ of parity other than $p$ the Haar
+  entry is $0$ (Lemma~\ref{lem:twoCopySectorKernel_haarMoment}), so the term is $0$ by the
+  convention $x/0 = 0$. The remaining sum runs over $b = a_p(y)$, $y \in \{0,1\}^{n-1}$
+  (Lemma~\ref{lem:pinnedBits_injective}), and
+  Lemmas~\ref{lem:twoCopySectorKernel_openHalfWord_pinned}
+  and~\ref{lem:twoCopySectorKernel_haarMoment_pinned} rewrite each term.
+\end{proof}

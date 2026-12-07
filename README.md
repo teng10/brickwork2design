@@ -95,6 +95,11 @@ of the public endpoints.
 - [Guide](docs/Guide.md): the final theorem, its proof step by step against
   `main.tex`, the definitions, the differences from `main.tex` and a map of the
   folders.
+- [Blueprint](blueprint/src/content.tex) ([PDF](blueprint/print/print.pdf)): the proof of
+  `openBrickworkMoment_optimal_error_le` along `main.tex`, one node per definition or
+  result, each linked to its Lean names, with a dependency graph in the web version.
+  Build it with [leanblueprint](https://github.com/PatrickMassot/leanblueprint):
+  `leanblueprint web` writes `blueprint/web/index.html` and `leanblueprint pdf` the PDF.
 - [Minimal blueprint](docs/MinimalBlueprint.tex) ([PDF](docs/MinimalBlueprint.pdf)):
   the generating-function proof in two pages, each step with its Lean names.
 - [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for

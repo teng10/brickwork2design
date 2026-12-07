@@ -1,3 +1,9 @@
 .lake/
 .cache/
 .DS_Store
+
+# Blueprint build outputs (leanblueprint web / pdf); print/print.pdf is kept.
+/blueprint/web/
+/blueprint/src/web.paux
+/blueprint/print/*
+!/blueprint/print/print.pdf
