@@ -1,69 +1,119 @@
 # Brickwork approximate 2-designs
 
-A Lean 4 formalization of the open-chain brickwork relative 2-design theorem.
-On `n = 2m` qudits with `m > 0` and local dimension `q ≥ 2`, an open-chain circuit
-of `2L+1` layers of independent two-qudit Haar gates satisfies
+The main result is
+[`SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_le`](BrickworkDesign/Paper/OpenChain.lean#L342).
+It bounds the optimal relative 2-design error of an open-chain brickwork circuit.
 
+## The mathematical statement
+
+**Theorem.** Let $q,m,L\in\mathbb N$ with $q\ge2$, $m\ge1$, and $n=2m$.
+Consider an open chain of $n$ qudits with $2L+1$ alternating matching layers:
+$(1,2),(3,4),\ldots$ and $(2,3),(4,5),\ldots$, using only sites $1,\ldots,n$,
+starting and ending with the first matching. Each gate is independently
+Haar-random on $U(q^2)$.
+
+Let the circuit's second moment be
+
+$$
+\Phi^{(L)}(X)=\mathbb E_{U\sim\mathrm{circuit}}
+\left[(U^\dagger)^{\otimes2}XU^{\otimes2}\right],
+$$
+
+and let $\Phi_{\mathrm{Haar}}$ use Haar measure on $U(q^n)$ instead.
+Define the optimal relative error by
+
+$$
+\varepsilon_{\mathrm{open}}:=\inf\left\{\varepsilon\in\mathbb R:
+(1-\varepsilon)\Phi_{\mathrm{Haar}}
+\preceq_{\mathrm{CP}}\Phi^{(L)}
+\preceq_{\mathrm{CP}}(1+\varepsilon)\Phi_{\mathrm{Haar}}\right\},
+$$
+
+where $A\preceq_{\mathrm{CP}}B$ means $B-A$ is completely positive. Then
+
+$$
+\boxed{\varepsilon_{\mathrm{open}}\le(1+c\,r^L)^{n/2}-1},
+\qquad r=\frac{2q}{q^2+1},\qquad c=\frac{(q+1)^2}{(q-1)^2}.
+$$
+
+In Lean, $\Phi^{(L)}$ is `C`, $\Phi_{\mathrm{Haar}}$ is `H`, and the infimum is `sInf`.
+
+## The Lean statement
+
+```lean
+theorem openBrickworkMoment_optimal_error_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g => Φ (openLayer m t g)).prod).prod
+    let C := circuit (2 * L + 1)
+    let H := momentOp 2 (haarProb (q ^ (2 * m)))
+    sInf {ε : ℝ |
+      MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
+      MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)} ≤
+      (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
+        (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1
 ```
-(1 - ε) Φ_Haar ⪯_CP Φ ⪯_CP (1 + ε) Φ_Haar,   ε ≤ (1 + c r^L)^(n/2) - 1,
-r = 2q / (q^2 + 1),   c = (q + 1)^2 / (q - 1)^2.
-```
 
-The mathematical source is the manuscript `main.tex` of the Brickwork2design TeX
-project. [guidefromuser.md](guidefromuser.md) asks for a formalization faithful
-to it: no new structures, hypotheses or restrictions without consulting the user.
+## Reading the statement
 
-## Status
+**Parameters.** `q` is the local dimension and the number of qudits is `n = 2*m`.
+`hq` and `hm` are proofs that `q ≥ 2` and `m > 0`. `L : ℕ` includes zero and
+specifies a depth of `2*L+1` layers. Braces make `q` and `m` implicit arguments.
+The four `let` bindings are local definitions, not extra hypotheses.
 
-The manuscript's theorem is proved for the open chain, with no extra hypotheses
-and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`), in two
-ways:
+**`Φ block`: one gate's second moment.** `Fin 2 ↪ Fin (2*m)` selects two distinct
+sites. `haarProb (q^2)` is Haar probability on $U(q^2)$; `localGate q block`
+embeds that two-qudit gate into the full system, acting as identity elsewhere.
+`.map` gives the distribution of the embedded gate. `momentOp 2 μ` averages its
+action on operators $X$ on two copies of the system:
 
-- `openBrickworkMoment_optimal_error_le` in [Paper/OpenChain](BrickworkDesign/Paper/OpenChain.lean)
-  follows the proof of `main.tex` step by step: Eq. (5), Lemma 4, the
-  cumulative-parity coordinates and Lemma 5, the random graph with fresh bits and
-  joint convexity, Lemmas 7 and 8 for each graph, and Lemma 9 by counting subsets of
-  ancestors. It bounds the optimal relative error.
-- `openBrickworkMoment_cp_bound` in [OpenDesignBound](BrickworkDesign/Error/OpenDesignBound.lean)
-  states the CP sandwich at the bound and proves Lemma 9 with a generating function
-  for the ancestor process instead.
+$$
+X\longmapsto\int (U^\dagger)^{\otimes2}XU^{\otimes2}\,d\mu(U).
+$$
 
-Both use Lemma 1 for any family of disjoint two-site gates
-([GateSectors](BrickworkDesign/Circuit/GateSectors.lean)), the sector reduction and
-the CP comparison ([OpenSectors](BrickworkDesign/Error/OpenSectors.lean)), and Lemma 5
-([OpenCoordinates](BrickworkDesign/Parity/OpenCoordinates.lean)). The
-[Guide](docs/Guide.md) maps each step to `main.tex` and lists where the manuscript
-needs corrections.
+**`circuit depth`: compose the layers.** `openLayer m t g` gives the two sites of
+gate `g` in layer `t`. With Lean's site numbering starting at zero, even `t` uses
+$(0,1),(2,3),\ldots$; odd `t` uses $(1,2),(3,4),\ldots$, without wrapping around.
+`List.ofFn` lists a finite family in index order. The inner `.prod` composes gate
+moments within a layer; the outer `.prod` composes layers. These are products of
+linear maps under composition, with the first physical layer on the left in this
+Heisenberg convention. They describe independently sampled Haar gates.
 
-The exponent is `n/2`, as in the main-text theorem of `main.tex`; the appendix's
-Lemma 9 and final bound (l.1309) state the weaker exponent `n`.
+**`C` and `H`: the two maps being compared.** `C` is the circuit's second moment
+after `2*L+1` layers. `H` is the second moment of a single global Haar unitary on
+$U(q^{2m})$. Both act on matrices on two copies of the full system.
 
-For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing` in
-[DesignBound](BrickworkDesign/Error/DesignBound.lean) still assumes the half-word χ²
-bound. The manuscript's pinned coordinates fail at the wrap gate `(n, 1)`, and
-the abstract ring theorem `spinLayers_chiSquared_le` reaches only the even
-parity sector ([BoundaryCorrection](docs/BoundaryCorrection.md)).
+**`sInf {ε : ℝ | ...}`: the optimal error.** This is the infimum of all real
+`ε` satisfying both complete-positivity conditions, equivalently
 
-## Conventions
+$$
+(1-\varepsilon)H\preceq_{\mathrm{CP}} C
+\preceq_{\mathrm{CP}}(1+\varepsilon)H.
+$$
 
-- Moments are Physlib `MatrixMap`s and follow LeanHaar's Heisenberg convention
-  `O ↦ U† O U`. A gate on sites `block` has moment
-  `momentOp k ((haarProb (q ^ 2)).map (localGate q block))`, and a layer is the
-  product of its gate moments. The circuit channel is bound locally as the product
-  of the layer moments, with the first physical layer on the left. Odd-depth palindromes
-  equal their own trace dual, so the main theorem does not depend on this choice.
-- The chronological half-word is the trace dual (`MatrixMap.dual`) of the local
-  `(L + 1)`-layer product: its sector columns evolve an input sector forward in
-  physical time.
-- Bitstrings are `Fin n → Bool`, with `true` for the factor `I - F`.
-  `twoCopySectorKernel q T a b = Tr(E_a T(Π_b))`: rows are outputs, columns inputs.
-- Depth counts single matching layers. The manuscript's `U^(L)` has `2L+1`.
+`MatrixMap.IsCompletelyPositive (B - A)` means $A\preceq_{\mathrm{CP}}B$:
+$B-A$ preserves positive semidefinite matrices even with any finite auxiliary
+system attached. `∧` means both conditions hold. `•` scales the map `H`; the
+casts to `ℂ` embed the real coefficients as complex scalars. For this circuit,
+the admissible errors have an attained minimum, so `sInf` is the actual least
+error, as established in [OpenSectors](BrickworkDesign/Error/OpenSectors.lean).
+
+**The right-hand side.** `(q : ℝ)` converts `q` to a real number. Writing
+$r=2q/(q^2+1)$ and $c=(q+1)^2/(q-1)^2$, the conclusion is exactly
+
+$$
+\varepsilon_{\mathrm{open}}\le(1+c\,r^L)^m-1
+=(1+c\,r^L)^{n/2}-1.
+$$
+
+Thus the best relative error tends to zero as the depth increases, since $r<1$.
 
 ## Build
 
-`lakefile.toml` pins LeanHaar to commit `832bd03` of
-[teng10/Lean-Haar](https://github.com/teng10/Lean-Haar), on its `main` branch;
-Lake fetches it with the other dependencies. In this directory:
+[LeanHaar](https://github.com/teng10/Lean-Haar) is a Git dependency pinned in
+[`lakefile.toml`](lakefile.toml); Lake fetches it automatically. From this directory:
 
 ```bash
 lake exe cache get
@@ -71,43 +121,9 @@ lake build
 lake test
 ```
 
-The toolchain is Lean and Mathlib `v4.35.0`. Physlib comes through LeanHaar.
-To move to a newer LeanHaar, change `rev` in `lakefile.toml` and run
-`lake update LeanHaar`.
-
-## Layout
-
-| Folder | Modules |
-|---|---|
-| `Paper/` (the proof of `main.tex`) | `RandomGraph`, `OpenChain` |
-| `Circuit/` (circuit and sectors) | `Brickwork`, `OpenBrickwork`, `TwoCopySectors`, `SectorKernel`, `SectorReduction`, `HaarSectors`, `MatchingSectors`, `GateSectors`, `SectorDynamics`, `CircuitStochastic` |
-| `Error/` (error and CP order) | `HalfWord`, `SectorHalfWord`, `SectorCP`, `OptimalError`, `OpenSectors`, `DesignBound`, `OpenDesignBound` |
-| `Parity/` (cumulative parities) | `OpenCoordinates` |
-| `Probability/` | `ChiSquared`, `RandomMap`, `FiniteProcess`, `InformationRetention`, `BooleanMarginal`, `Thinning`, `PartialCopy`, `Checkerboard`, `CheckerboardPGF`, `PartialMixing` |
-| `Spin/` (spin model) | `SpinUpdate`, `SpinWeight`, `SpinStationary`, `SpinSampling`, `SpinMixing`, `OpenSpin` |
-
-Tests in `test/BrickworkDesignTest` check numeric anchors computed from the
-manuscript (for example `9/100`, `9/136`, `25/9`, `64/225`) and guard the axioms
-of the public endpoints.
-
-## Documentation
-
-- [Guide](docs/Guide.md): the final theorem, its proof step by step against
-  `main.tex`, the definitions, the differences from `main.tex` and a map of the
-  folders.
-- [Blueprint](blueprint/src/content.tex) ([PDF](blueprint/print/print.pdf)): the proof of
-  `openBrickworkMoment_optimal_error_le` along `main.tex`, one node per definition or
-  result, each linked to its Lean names, with a dependency graph in the web version.
-  Build it with [leanblueprint](https://github.com/PatrickMassot/leanblueprint):
-  `leanblueprint web` writes `blueprint/web/index.html` and `leanblueprint pdf` the PDF.
-- [Minimal blueprint](docs/MinimalBlueprint.tex) ([PDF](docs/MinimalBlueprint.pdf)):
-  the generating-function proof in two pages, each step with its Lean names.
-- [BoundaryCorrection](docs/BoundaryCorrection.md): the open proposal for
-  finishing the periodic chain.
-
 ## Contributors
 
-Developed by [Yanting Teng](https://github.com/teng10), with contributions from
-**[Claude (Anthropic)](https://github.com/claude)** and
-**[Codex (OpenAI)](https://github.com/codex)**. Both AI assistants contributed to
-Lean proof development, code review, and documentation.
+This Lean formalization is **AI-developed** by
+[Claude (Anthropic)](https://github.com/claude) and
+[Codex (OpenAI)](https://github.com/codex), under the guidance and review of
+[Yanting Teng](https://github.com/teng10).
