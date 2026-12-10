@@ -4,8 +4,9 @@ This is a reading guide to `openBrickworkMoment_optimal_error_le`, following the
 [minimal blueprint](MinimalBlueprint.pdf). Each numbered step gives the mathematics,
 the exact Lean statement, its definitions, and its role in the proof. Proof bodies
 are omitted from the statement excerpts; the final assembly is shown in full.
-Supporting lemmas are linked where they are used. The final proof directly uses
-Steps 4, 5, 7 and 10; the other steps explain the results behind those reductions.
+Supporting lemmas are linked where they are used. The final proof uses Step 4
+and `openBrickworkMoment_dual_chiSquared_le`, which combines Steps 5, 7 and 10.
+The other steps explain the results behind those reductions.
 
 The result concerns an **open chain** of $n=2m$ qudits, with $q\ge2$, $m>0$ and
 $L\ge0$. There are $2L+1$ alternating matching layers of independent Haar gates.
@@ -334,8 +335,8 @@ representation. Injectivity is the separate theorem
 [`parity_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L68). Together these give the bijection
 between free coordinates and bitstrings of fixed parity.
 
-**Use in the proof.** The final proof obtains `p, x` and substitutes
-`a = bitstringOfCumulativeParities m p x`. Neither parity is discarded.
+**Use in the proof.** `openBrickworkMoment_dual_chiSquared_le` obtains `p, x`
+and substitutes `a = bitstringOfCumulativeParities m p x`. Neither parity is discarded.
 
 ## 6. The Haar transition becomes copying a neighbor or taking a fresh bit
 
@@ -465,7 +466,8 @@ It is a change of variables after both laws have been identified, not a claim
 that χ² is unchanged under an arbitrary projection.
 
 **Use in the proof.** This replaces the operator-derived divergence with the
-one bounded in the remaining steps. The main proof takes `h = L`.
+one bounded in the remaining steps. `openBrickworkMoment_dual_chiSquared_le`
+applies this equality with `h = L`.
 
 ## 8. Reduce the divergence to the number of ancestors
 

@@ -626,8 +626,10 @@ exponent $n$. Here the exponent is the size of the class that holds the ancestor
 at most $m = n/2$ for the open chain (Lemma~\ref{lem:graphAncestors_subset_compl}).
 That proof assigns one factor $r$ per ancestor and layer, but ancestral events at
 different coordinates are dependent; Lemma~\ref{lem:graph_subset_ancestors_le} proves
-the subset bound by summing the probabilities of copying each coordinate. The manuscript sums over all
-subsets of $[n]$, which gives $\binom{n}{k}$ rather than $\binom{n/2}{k}$.
+the subset bound by summing the probabilities of copying each coordinate. The manuscript
+explicitly restricts ancestors to one parity class and obtains $\binom{n/2}{k}$,
+although its intermediate subset sums still display $[n]$. Lean restricts those sums
+to the class containing the ancestors.
 The possible parents belong to the coordinates outside the updated class. For the first $h+1$ physical layers
 with $\phi = h \bmod 2$, the ancestors lie on the even free coordinates, $n/2 - 1$ of them, where the manuscript
 says odd. See the discussion of the number of ancestors in \texttt{docs/Guide.md}.
@@ -650,7 +652,9 @@ says odd. See the discussion of the number of ancestors in \texttt{docs/Guide.md
 \end{proof}
 
 The manuscript's ``Putting everything together'' drops the absolute value in the
-diagonal optimal-error formula without comment; this lemma justifies the step.
+diagonal optimal-error formula without comment. This lemma explains that step; the
+final Lean proof uses the optimal-error identity of
+Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal} directly.
 
 \begin{theorem}[Convergence of the Markov chain in the $y$ basis]\label{thm:openCumulativeParityLayers_chiSquared_le}
   \lean{SchurWeyl.BrickworkDesign.openCumulativeParityLayers_chiSquared_le}\leanok
@@ -678,3 +682,17 @@ diagonal optimal-error formula without comment; this lemma justifies the step.
 With $h = L$ and $\phi = L \bmod 2$ the left side is the divergence after the first $L+1$ layers of
 Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}, and the bound gives the exponent $n/2$ of
 Theorem~\ref{thm:main}; the final display in ``Putting everything together'' in \texttt{main.tex} has exponent $n$.
+
+\begin{lemma}[Convergence for every input bitstring]\label{lem:openBrickworkMoment_dual_chiSquared_le}
+  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_dual_chiSquared_le}\leanok
+  \uses{def:chiSquared, def:transitionMatrix, def:circuit}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$. For every $a \in \{0,1\}^n$,
+  $\chisq{\Lambda_\Psi e_a}{\pi_a} \le (1 + c\, r^L)^{n/2} - 1$, with $\Psi = B_{L+1}^\vee$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:bitstringOfCumulativeParities_injective, thm:chiSquared_openLayers_eq_cumulativeParities, thm:openCumulativeParityLayers_chiSquared_le}
+  Write $a$ in cumulative parities, pass to the Markov chain in the $y$ basis with
+  Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}, and apply
+  Theorem~\ref{thm:openCumulativeParityLayers_chiSquared_le}.
+\end{proof}

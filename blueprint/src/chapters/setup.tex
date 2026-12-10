@@ -197,19 +197,11 @@ listed here so that the dependency graph shows where the proof uses them.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{thm:openBrickworkMoment_optimal_error_eq_diagonal, lem:bitstringOfCumulativeParities_injective, thm:chiSquared_openLayers_eq_cumulativeParities, thm:openCumulativeParityLayers_chiSquared_le}
-  The expression for the design error
-  (Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal}) identifies it with
-  the largest $\chi^2(\tilde\Lambda e_a\|\pi_a)$. The final Lean proof uses this
-  identity directly. The diagonal expression
-  (Theorem~\ref{thm:openBrickworkMoment_diagonal_eq_chiSquared}) and nonnegativity
-  (Lemma~\ref{lem:openCumulativeParityLayers_chiSquared_nonneg}) explain the intermediate steps
-  but need not be invoked again. For each input $a$, write its cumulative parities
-  (Lemma~\ref{lem:bitstringOfCumulativeParities_injective}) and identify the divergence with that of the
-  Markov chain in the $y$ basis started at this bitstring
-  (Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}). The bound using the random graph
-  (Theorem~\ref{thm:openCumulativeParityLayers_chiSquared_le}) bounds each term by
-  $(1 + c\, r^L)^m - 1$, and hence bounds their maximum.
+  \uses{thm:openBrickworkMoment_optimal_error_eq_diagonal, lem:openBrickworkMoment_dual_chiSquared_le}
+  Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal} identifies
+  $\varepsilon^*(L)$ with the largest $\chi^2(\tilde\Lambda e_a\|\pi_a)$.
+  Lemma~\ref{lem:openBrickworkMoment_dual_chiSquared_le} bounds every such column
+  divergence by $(1 + c\, r^L)^m - 1$, so the same bound holds for their maximum.
 \end{proof}
 
 The appendix of \texttt{main.tex} states the weaker exponent $n$ in its bound on $\EE_G[b^{|A_G|}]$ (\texttt{lemma:expectation\_graph}) and final bound in ``Putting everything together''. Neither its proof nor Lean's proves the bound for the periodic chain, where Lean

@@ -94,8 +94,9 @@ input $a$, before taking a maximum:
 ```
 
 Its nonnegative right-hand side allows the absolute value to be removed.
-The proof combines the weighted-reverse factorization with normalization of
-$\widetilde\Lambda e_a$ and $\pi$.
+The weighted-reverse factorization and parity support prove the identity.
+Normalization of $\widetilde\Lambda e_a$ and $\pi$ makes its right side a
+nonnegative probability divergence.
 [Lean statement](BrickworkDesign/Error/OpenChainError.lean#L234)
 
 ## Cumulative parities and the Bernoulli variable
@@ -186,8 +187,13 @@ eligible initial coordinates, followed by $L$ further layers.
 
 **`openCumulativeParityLayers_chiSquared_le`** applies that estimate to the
 Markov chain in the $y$ basis, giving the uniform bound
-$\chi^2\le(1+cr^L)^{n/2}-1$. The maximum identity above then proves the main
-theorem. [Lean statement](BrickworkDesign/Parity/OpenConvergence.lean#L287)
+$\chi^2\le(1+cr^L)^{n/2}-1$.
+[Lean statement](BrickworkDesign/Parity/OpenConvergence.lean#L287)
+
+[`openBrickworkMoment_dual_chiSquared_le`](BrickworkDesign/Error/OpenDesignBound.lean#L29)
+transfers this estimate back to every column $\widetilde\Lambda e_a$.
+The main theorem combines this shared column bound with the maximum identity
+above; `openBrickworkMoment_cp_bound` uses it for the relative CP inequalities.
 
 See the [Guide](docs/Guide.md) for the module map and the few places where the
 current manuscript needs a normalization or indexing clarification.

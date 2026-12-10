@@ -34,14 +34,14 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 \end{proof}
 
 \begin{lemma}[Traces of the operators $P_a$]\label{lem:trace_bitstringProjector}
-  \lean{SchurWeyl.Circuits.trace_bitstringProjector, SchurWeyl.Circuits.trace_bitstringProjector_eq_ofReal, SchurWeyl.Circuits.trace_bitstringProjector_re_pos, SchurWeyl.Circuits.matrixVec_bitstringProjector_apply}\leanok
+  \lean{SchurWeyl.Circuits.trace_bitstringProjector, SchurWeyl.Circuits.trace_bitstringProjector_eq_ofReal, SchurWeyl.Circuits.trace_bitstringProjector_re_pos, SchurWeyl.Circuits.trace_bitstringProjector_ne_zero, SchurWeyl.Circuits.matrixVec_bitstringProjector_apply}\leanok
   \uses{def:bitstringProjector}
   For every $q$ and $a$,
   \[
     \Tr(P_a)=\prod_{i=1}^n q\bigl(q+(-1)^{a_i}\bigr)
     =q^n(q+1)^{n-|a|}(q-1)^{|a|}.
   \]
-  This trace is real and, for $q\ge2$, positive. The entries also factor over sites: if $x=(x_1,x_2)$ and $y=(y_1,y_2)$ are pairs of register basis states, then
+  This trace is real and, for $q\ge2$, positive and hence nonzero. The entries also factor over sites: if $x=(x_1,x_2)$ and $y=(y_1,y_2)$ are pairs of register basis states, then
   \[
     (P_a)_{x,y}=\prod_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr)_{(x_1^{(i)},x_2^{(i)}),\,(y_1^{(i)},y_2^{(i)})}.
   \]

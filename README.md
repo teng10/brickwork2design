@@ -112,7 +112,9 @@ Thus the best relative error tends to zero as the depth increases, since $r<1$.
 
 For the key proof steps, their mathematical statements, Lean code, and definitions,
 see [Key theorems](docs/KeyTheorems.md). The [Guide](docs/Guide.md) gives the module
-map and the correspondence with the manuscript.
+map and the correspondence with the manuscript. Start with the
+[minimal blueprint](docs/MinimalBlueprint.pdf); the
+[full blueprint](blueprint/print/print.pdf) includes the supporting results.
 
 ## Build
 

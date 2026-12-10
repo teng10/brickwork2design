@@ -158,9 +158,12 @@ flowchart TD
   Marginal --> Convergence
   Law[Invariant distribution and random updates] --> Convergence
   Law --> Parity
-  Operators --> Final[Open-chain design bound]
-  Parity --> Final
-  Convergence --> Final
+  Parity --> Columns[Error/OpenDesignBound: circuit column chi-square bound]
+  Convergence --> Columns
+  Operators --> Final[Optimal design error bound]
+  Operators --> CP[Relative CP inequalities]
+  Columns --> Final
+  Columns --> CP
 ```
 
 | Responsibility | Modules |
@@ -170,7 +173,8 @@ flowchart TD
 | Finite probability and bounds on $A_G$ | [`Probability/ChiSquared`](../BrickworkDesign/Probability/ChiSquared.lean), [`Probability/FiniteProcess`](../BrickworkDesign/Probability/FiniteProcess.lean), [`Probability/RandomGraph`](../BrickworkDesign/Probability/RandomGraph.lean), [`Probability/BooleanMarginal`](../BrickworkDesign/Probability/BooleanMarginal.lean) |
 | Updates of $y$, the law $\widehat\pi$, and the graph proof of convergence | [`Probability/NeighborTransition`](../BrickworkDesign/Probability/NeighborTransition.lean), [`Parity/OpenProcess`](../BrickworkDesign/Parity/OpenProcess.lean), [`Parity/OpenConvergence`](../BrickworkDesign/Parity/OpenConvergence.lean) |
 | Change from $a$ to $y$ | [`Parity/OpenCoordinates`](../BrickworkDesign/Parity/OpenCoordinates.lean) |
-| The circuit bound | [`Paper/OpenChain`](../BrickworkDesign/Paper/OpenChain.lean) |
+| The χ² bound for circuit columns and relative CP inequalities | [`Error/OpenDesignBound`](../BrickworkDesign/Error/OpenDesignBound.lean) |
+| The optimal design error bound | [`Paper/OpenChain`](../BrickworkDesign/Paper/OpenChain.lean) |
 
 `chiSquared_eq_sum_sq` belongs to `Probability/ChiSquared`;
 `ancestor_sample_weights_sum` belongs to `Probability/FiniteProcess`.
@@ -178,12 +182,12 @@ flowchart TD
 `Probability/CopyChoice` contains the shared probabilities for copying a neighbor
 or generating a fresh bit. `Parity/OpenConvergence` applies the graph results to
 cumulative parities on an open chain, the probability model used by this application.
-The final theorem directly uses the maximum-χ² equality, the change of variables,
-and that convergence bound. It adds no new mathematical definition.
-
+[`openBrickworkMoment_dual_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean#L29)
+combines the change of variables with that convergence bound for every circuit column.
+The final optimal-error theorem combines this result with the maximum-χ² equality.
 The CP formulation
-[`openBrickworkMoment_cp_bound`](../BrickworkDesign/Error/OpenDesignBound.lean)
-uses the same graph convergence argument as the optimal-error theorem.
+[`openBrickworkMoment_cp_bound`](../BrickworkDesign/Error/OpenDesignBound.lean#L50)
+reuses the same column bound. Neither final assembly adds a mathematical definition.
 
 ## What is not formalized here
 
@@ -200,3 +204,20 @@ uses the same graph convergence argument as the optimal-error theorem.
   construction.
 - **Applications:** resource counts, classical shadows, Clifford circuits, and the
   other applications are not part of the proved design bound.
+
+## Rebuilding the blueprints
+
+After `lake build`, with LaTeX, Graphviz, and `leanblueprint` installed, run from
+the repository root:
+
+```bash
+(cd docs && latexmk -pdf MinimalBlueprint.tex)
+(cd blueprint/src && latexmk -output-directory=../print)
+(cd blueprint/src && plastex -c plastex.cfg web.tex)
+python3 blueprint/link_sources.py
+```
+
+The last command links each web blueprint declaration to its Lean source using
+compiled declaration locations. Dependency links use the revisions in
+`lake-manifest.json`; project links use this repository's `main` branch.
+The generated HTML is in `blueprint/web/`; both blueprint PDFs are tracked.

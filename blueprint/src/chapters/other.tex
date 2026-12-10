@@ -1,6 +1,6 @@
-The open-chain bound also gives both CP inequalities at the stated error, using
-the same random-graph convergence theorem as the optimal-error bound. For the
-periodic chain, the CP bound remains conditional on a $\chi^2$ convergence estimate.
+The uniform column estimate of Lemma~\ref{lem:openBrickworkMoment_dual_chiSquared_le}
+also gives both CP inequalities at the stated error. For the periodic chain, the
+CP bound remains conditional on a $\chi^2$ convergence estimate.
 
 \section{The CP inequalities at the bound}
 
@@ -27,20 +27,6 @@ periodic chain, the CP bound remains conditional on a $\chi^2$ convergence estim
   the equivalence. The second Lean name goes through the entrywise bounds of
   Lemma~\ref{lem:transitionMatrix_entrywise_le_of_factorization} and
   Lemma~\ref{lem:prod_momentOp_cp_of_entrywise}.
-\end{proof}
-
-\begin{lemma}[Convergence after the first $L+1$ layers in both parity sectors]\label{lem:openBrickworkMoment_dual_chiSquared_le}
-  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_dual_chiSquared_le}\leanok
-  \uses{def:chiSquared, def:transitionMatrix, def:circuit}
-  Let $q \ge 2$, $m > 0$ and $L \ge 0$. For every $a \in \{0,1\}^n$,
-  $\chisq{\Lambda_\Psi e_a}{\pi_a} \le (1 + c\, r^L)^{n/2} - 1$, with $\Psi = B_{L+1}^\vee$.
-\end{lemma}
-
-\begin{proof}\leanok
-  \uses{lem:bitstringOfCumulativeParities_injective, thm:chiSquared_openLayers_eq_cumulativeParities, thm:openCumulativeParityLayers_chiSquared_le}
-  Write $a$ in cumulative parities, pass to the Markov chain in the $y$ basis with
-  Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}, and apply
-  Theorem~\ref{thm:openCumulativeParityLayers_chiSquared_le}.
 \end{proof}
 
 \begin{theorem}[CP inequalities at the bound]\label{thm:openBrickworkMoment_cp_bound}

@@ -159,10 +159,10 @@ $(1+c)^{|A_G|}$ over subsets gives
 \]
 \lean{graph\_pow\_ancestors\_le} proves the general counting bound;
 \lean{openCumulativeParityLayers\_chiSquared\_le} applies it to this chain.
-Substituting into the preceding inequalities and taking the maximum over $a$
-proves \lean{openBrickworkMoment\_optimal\_error\_le} in
-\texttt{Paper/OpenChain}. The Lean proof uses precisely the diagonal identity,
-the cumulative-parity change of variables, and this graph bound.
+\lean{openBrickworkMoment\_dual\_chiSquared\_le} combines this bound with the
+change to cumulative parities to bound every column divergence. Finally,
+\texttt{Paper/OpenChain} uses the optimal-error identity and takes the maximum
+over $a$, proving \lean{openBrickworkMoment\_optimal\_error\_le}.
 
 \step{Scope and manuscript clarifications}
 The open-chain theorem is complete. The paper's closed-chain construction with

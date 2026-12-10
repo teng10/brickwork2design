@@ -59,6 +59,7 @@ The general lemmas allow a finite list of Haar gates on blocks $g_1,\ldots,g_N$,
   $\Tr(T(A)\, B) = \Tr(A\, T^\vee(B))$ for all $A, B$, which is how Physlib states it. Both
   claims follow from the uniqueness of the trace dual. For the first,
   $\Tr(S(T(A))\, B) = \Tr(T(A)\, S^\vee(B)) = \Tr(A\, T^\vee(S^\vee(B)))$.
+  The identity case reuses Physlib's \texttt{MatrixMap.dual\_id}.
 \end{proof}
 
 \begin{lemma}[Coefficients of the adjoint]\label{lem:transitionMatrix_dual}
@@ -333,8 +334,8 @@ The three lemmas of this section are finite matrix algebra. Here $K$ and $R$ are
 \begin{proof}\leanok
   $(RK)_{aa} = \sum_x (\pi(a)/\pi(x))\, K_{xa}^2$, so
   $(RK)_{aa}/\pi(a) = \sum_x K_{xa}^2/\pi(x)$, with $x/0 = 0$ on both sides. For the
-  second version, first restrict both sides to the support of $\pi$; the hypotheses make
-  the dropped terms vanish.
+  second version, restrict both sides to the support of $\pi$ and apply the first
+  version there; the hypotheses make the dropped terms vanish.
 \end{proof}
 
 \begin{lemma}[Weighted Cauchy-Schwarz]\label{lem:sq_weighted_overlap_sub_one_le}
@@ -349,9 +350,10 @@ The three lemmas of this section are finite matrix algebra. Here $K$ and $R$ are
 \end{lemma}
 
 \begin{proof}\leanok
+  \uses{lem:chiSquared_eq_sum_sq}
   By the normalizations,
   $\sum_i \mu(i)\nu(i)/\pi(i) - 1 = \sum_i (\mu(i)-\pi(i))(\nu(i)-\pi(i))/\pi(i)$ and
-  $\chisq{\mu}{\pi} = \sum_i (\mu(i)-\pi(i))^2/\pi(i)$, and likewise for $\nu$. Apply
+  $\chisq{\mu}{\pi} = \sum_i (\mu(i)-\pi(i))^2/\pi(i)$, and likewise for $\nu$ by Lemma~\ref{lem:chiSquared_eq_sum_sq}. Apply
   the Cauchy-Schwarz inequality with weights $1/\pi(i)$.
 \end{proof}
 
@@ -371,12 +373,12 @@ The three lemmas of this section are finite matrix algebra. Here $K$ and $R$ are
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:sq_weighted_overlap_sub_one_le}
+  \uses{lem:sq_weighted_overlap_sub_one_le, lem:chiSquared_eq_sum_sq}
   $(RK)_{ab}/\pi(a) = \sum_x K_{xa} K_{xb}/\pi(x)$. Lemma~\ref{lem:sq_weighted_overlap_sub_one_le}
   with $\mu = K e_a$ and $\nu = K e_b$ bounds the square of the deviation by
   $\varepsilon^2$. Each $\chi^2$ is a sum of squares in centered form, so
   $\varepsilon \ge 0$, and the bound on the square gives the bound on the absolute value.
-  The second version restricts to the support of $\pi$ first.
+  The second version restricts to the support of $\pi$ and applies the first version there.
 \end{proof}
 
 \section{Diagonal optimal error and the \texorpdfstring{$\chi^2$}{chi-square} identity}
