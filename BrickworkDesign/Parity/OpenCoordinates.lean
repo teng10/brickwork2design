@@ -36,23 +36,6 @@ def bitstringOfCumulativeParities (m : ℕ) (p : Bool) (y : Fin (2 * m - 1) → 
 
 /-! ### Cumulative parities and bitstrings -/
 
-private theorem extendCumulativeParities_eq_of_free {m : ℕ} {p : Bool} {x y : Fin (2 * m - 1) → Bool}
-    (j : Fin (2 * m + 1)) (h : ∀ i : Fin (2 * m - 1), i.val + 1 = j.val → x i = y i) :
-    extendCumulativeParities m p x j = extendCumulativeParities m p y j := by
-  unfold extendCumulativeParities
-  split_ifs with h0 hn
-  · rfl
-  · rfl
-  · exact h _ (by simp only; omega)
-
-private theorem extendCumulativeParities_add_one {m : ℕ} (p : Bool) (y : Fin (2 * m - 1) → Bool)
-    (k : Fin (2 * m - 1)) :
-    extendCumulativeParities m p y ⟨k.val + 1, by have := k.isLt; omega⟩ = y k := by
-  have := k.isLt
-  unfold extendCumulativeParities
-  rw [dite_eq_right (by simp), dite_eq_right (by simp only; omega)]
-  rfl
-
 private theorem extendCumulativeParities_last {m : ℕ} (hm : 0 < m) (p : Bool) (y : Fin (2 * m - 1) → Bool) :
     extendCumulativeParities m p y (Fin.last (2 * m)) = p := by
   unfold extendCumulativeParities
@@ -75,7 +58,7 @@ theorem bitstringOfCumulativeParities_injective (m : ℕ) (p : Bool) : Function.
       exact Bool.xor_right_inj.mp h
   funext k
   have h := key (k.val + 1) (by have := k.isLt; omega)
-  rwa [extendCumulativeParities_add_one, extendCumulativeParities_add_one] at h
+  rwa [extendCumulativeParities_succ, extendCumulativeParities_succ] at h
 
 private theorem sign_xor (a b : Bool) :
     (if (a ^^ b) then (-1 : ℂ) else 1) = (if a then -1 else 1) * (if b then -1 else 1) := by
@@ -184,8 +167,8 @@ private theorem gamma_cumulativeParities {q m : ℕ} (hq : 2 ≤ q) (e : Fin 2 �
       (bitstringOfCumulativeParities m p z ∘ e) 0 = (extendCumulativeParities m p z ⟨k.val, by omega⟩ ^^ z k) ∧
         (bitstringOfCumulativeParities m p z ∘ e) 1 = (z k ^^ extendCumulativeParities m p z ⟨k.val + 2, by omega⟩) := by
     rw [Function.comp_apply, Function.comp_apply, he0, he1]
-    exact ⟨congrArg _ (extendCumulativeParities_add_one p z k),
-      congrArg (· ^^ _) (extendCumulativeParities_add_one p z k)⟩
+    exact ⟨congrArg _ (extendCumulativeParities_succ (p := p) z k),
+      congrArg (· ^^ _) (extendCumulativeParities_succ (p := p) z k)⟩
   rw [transitionMatrix_haar_two_sites hq, (hb y).1, (hb y).2, (hb x).1, (hb x).2, hL, hR]
   exact gamma_eq_neighborTransition q _ _ _ _
 
@@ -343,7 +326,7 @@ theorem transitionMatrix_gate_cumulativeParities {q m : ℕ} (hq : 2 ≤ q) (hm 
       · rfl
       · exact absurd (hz k' h1') h2'
     · intro j hj
-      refine extendCumulativeParities_eq_of_free j fun i hi => hz i fun h => hj 0 ?_
+      refine extendCumulativeParities_congr j fun i hi => hz i fun h => hj 0 ?_
       rw [← hi, h]
 
 
@@ -431,7 +414,7 @@ theorem transitionMatrix_openLayer_cumulativeParities {q m : ℕ} (hq : 2 ≤ q)
         rw [ite_eq_right hb, ite_eq_left (hz k hb)]
       · rw [ite_eq_left (bodd_openLayer_start t g.val)]
     · intro j hj
-      refine extendCumulativeParities_eq_of_free j fun i hi => hz i fun hb => ?_
+      refine extendCumulativeParities_congr j fun i hi => hz i fun hb => ?_
       obtain ⟨g, hg⟩ := exists_openLayer_start i hb
       exact hj g (by simp only [start]; omega)
 

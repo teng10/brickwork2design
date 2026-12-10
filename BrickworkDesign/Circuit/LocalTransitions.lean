@@ -24,10 +24,6 @@ namespace SchurWeyl.Circuits
 
 /-! ### Composition of transition matrices -/
 
-private theorem projector_trace_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
-    (bitstringProjector q a).trace ≠ 0 := fun h => by
-  simpa [h] using trace_bitstringProjector_re_pos hq a
-
 private theorem trace_bitstringProjector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
     (bitstringProjector q a * bitstringProjector q b).trace =
       if a = b then (bitstringProjector q a).trace else 0 := by
@@ -45,7 +41,7 @@ private theorem eq_sum_projector_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
   simp only [Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
     trace_bitstringProjector_mul, smul_eq_mul, mul_ite, mul_zero, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, smul_smul]
-  rw [mul_assoc, mul_inv_cancel₀ (projector_trace_ne_zero hq c), mul_one]
+  rw [mul_assoc, mul_inv_cancel₀ (trace_bitstringProjector_ne_zero hq c), mul_one]
 
 /-- Transition matrices compose whenever the right factor maps every P_a into the
 span of the P_a. -/
@@ -311,12 +307,12 @@ private theorem transitionMatrix_oneGate {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 �
           (∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if a i then -1 else 1) / 2)) =
             ∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if b i then -1 else 1) / 2) :=
         Finset.prod_congr rfl fun i hi => by rw [hab i (not_mem_range_of_mem_compl e hi)]
-      have hτ := projector_trace_ne_zero hq b
+      have hτ := trace_bitstringProjector_ne_zero hq b
       rw [trace_bitstringProjector_split e b] at hτ
       rw [hoff]
       generalize
         (∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if b i then -1 else 1) / 2)) = τ at hτ ⊢
-      field_simp [projector_trace_ne_zero hq (a ∘ e), right_ne_zero_of_mul hτ,
+      field_simp [trace_bitstringProjector_ne_zero hq (a ∘ e), right_ne_zero_of_mul hτ,
         left_ne_zero_of_mul hτ]
     · rw [ite_eq_right hab, ite_eq_right fun h => hab fun i hi => by
         rw [h, extend_apply_of_not_mem e _ _ hi]]

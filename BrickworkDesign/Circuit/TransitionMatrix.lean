@@ -39,14 +39,6 @@ def transitionMatrix {n : ℕ} (q : ℕ)
   Matrix.of fun a b =>
     (bitstringProjector q a * T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b)).trace
 
-private theorem projector_trace_real {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (bitstringProjector q a).trace = ((bitstringProjector q a).trace.re : ℂ) := by
-  rw [trace_bitstringProjector_eq_ofReal, Complex.ofReal_re]
-
-private theorem trace_bitstringProjector_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
-    (bitstringProjector q a).trace ≠ 0 := fun h => by
-  simpa [h] using trace_bitstringProjector_re_pos hq a
-
 /-! ### Vectorization bridge -/
 
 /-- Row–column vectorization of a matrix map, used only inside proofs. -/
@@ -165,12 +157,15 @@ private theorem bitstringProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
   let w := fun a : Fin n → Bool => (bitstringProjector q a).trace.re
   have hw (a) : w a ≠ 0 := (trace_bitstringProjector_re_pos hq a).ne'
   have hi (a b) : inner ℂ (v a) (v b) = if a = b then (w a : ℂ) else 0 := by
-    simp only [v, w, inner_matrixVec_bitstringProjector, ← projector_trace_real]
+    simp only [v, w, inner_matrixVec_bitstringProjector, trace_bitstringProjector_eq_ofReal,
+      Complex.ofReal_re]
   constructor
-  · simpa only [v, w, ← projector_trace_real] using
-      weighted_rankOne_sum_mul_rankOne v w hw hi _ _ hX
-  · simpa only [v, w, ← projector_trace_real] using
-      rankOne_mul_weighted_rankOne_sum v w hw hi _ _ hY
+  · simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
+      Complex.ofReal_re] using
+      weighted_rankOne_sum_mul_rankOne v w hw hi (matrixVec X) (matrixVec Y) hX
+  · simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
+      Complex.ofReal_re] using
+      rankOne_mul_weighted_rankOne_sum v w hw hi (matrixVec X) (matrixVec Y) hY
 
 private theorem bitstringProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
     (e : Fin m × Fin s ≃ Fin n) :
@@ -378,14 +373,18 @@ private theorem operator_expansion {n : ℕ} (q : ℕ)
   let v := fun a : Fin n → Bool => matrixVec (bitstringProjector q a)
   let w := fun a : Fin n → Bool => (bitstringProjector q a).trace.re
   have hleft : (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) * vec T = vec T := by
-    simpa only [v, w, ← projector_trace_real] using hc.1
+    simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
+      Complex.ofReal_re] using hc.1
   have hright : vec T * (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) = vec T := by
-    simpa only [v, w, ← projector_trace_real] using hc.2
+    simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
+      Complex.ofReal_re] using hc.2
   have he := operator_expansion_of_compressed v w _ hleft hright (matrixVec X)
-  simp only [v, w, ← projector_trace_real, inner_matrixVec_bitstringProjector_eq_trace] at he
+  simp only [v, w, trace_bitstringProjector_eq_ofReal, Complex.ofReal_re,
+    inner_matrixVec_bitstringProjector_eq_trace] at he
   apply matrixVec.injective
   rw [← vec_matrixVec, he]
-  simp only [map_sum, map_smul, transitionMatrix_eq_inner]
+  simp only [map_sum, map_smul, transitionMatrix_eq_inner,
+    trace_bitstringProjector_eq_ofReal]
 
 /-- The exact expansion `Φ(X) = 2⁻ⁿ ∑_{a,b} Λ(a,b) Tr(P_b X) Π_a`.
 It holds for every input matrix `X`; complete matching layers give absorption
@@ -453,12 +452,12 @@ private theorem transitionMatrix_mul_of_compressed {n : ℕ} (q : ℕ)
   have hleft : (∑ a : Fin n → Bool, ((bitstringProjector q a).trace.re : ℂ)⁻¹ •
       rankOne ℂ (matrixVec (bitstringProjector q a)) (matrixVec (bitstringProjector q a))) * vec T =
         vec T := by
-    simpa only [← projector_trace_real] using hc
+    simpa only [bitstringProjection, trace_bitstringProjector_eq_ofReal, Complex.ofReal_re] using hc
   have h := weighted_inner_mul_of_compressed (fun a => matrixVec (bitstringProjector q a))
     (fun a => (bitstringProjector q a).trace.re) (vec S) (vec T) hleft a b
-  simp only [← projector_trace_real] at h
+  simp only [trace_bitstringProjector_eq_ofReal, Complex.ofReal_re] at h
   simp only [transitionMatrix_eq_inner, vec_mul]
-  exact h
+  simpa only [trace_bitstringProjector_eq_ofReal] using h
 
 /-- Appending one later matching multiplies its transition matrix on the right,
 consistently with the Heisenberg circuit order. -/

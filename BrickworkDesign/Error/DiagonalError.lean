@@ -29,11 +29,6 @@ open scoped BigOperators Matrix
 open SchurWeyl.Circuits
 namespace SchurWeyl.BrickworkDesign
 
-private theorem trace_eq_re {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (bitstringProjector q a).trace = ((bitstringProjector q a).trace.re : ℂ) := by
-  rw [trace_bitstringProjector_eq_ofReal]
-  rfl
-
 private theorem haar_re_eq_weight {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
     (a b : Fin n → Bool) :
     (transitionMatrix q (momentOp 2 (haarProb (q ^ n))) a b).re =
@@ -98,8 +93,9 @@ private theorem transitionMatrix_dual_re {n q : ℕ} (hq : 2 ≤ q)
         (transitionMatrix q W.dual b a).re := by
   have h := transitionMatrix_dual hq W.dual a b
   rw [MatrixMap.dual_dual] at h
-  rw [h, trace_eq_re q a, trace_eq_re q b, ← Complex.ofReal_div]
-  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [h]
+  simp only [trace_bitstringProjector_eq_ofReal, ← Complex.ofReal_div, Complex.mul_re,
+    Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
 
 /-- A complex transition-matrix factorization with a real right factor gives
 the corresponding product of real parts. -/

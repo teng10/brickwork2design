@@ -2,9 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Error.OpenChainError
-import BrickworkDesign.Parity.OpenCoordinates
-import BrickworkDesign.Parity.OpenConvergence
+import BrickworkDesign.Error.OpenDesignBound
 
 /-!
 # The open-chain relative-design bound
@@ -41,15 +39,12 @@ theorem openBrickworkMoment_optimal_error_le {q m : ℕ} (hq : 2 ≤ q) (hm : 0 
       (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
         (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1 := by
   intro Φ circuit C H
-  have hq' : (1 : ℝ) < q := by exact_mod_cast hq
   -- The optimal CP error is the largest χ² divergence of Λ̃ e_a.
   refine (openBrickworkMoment_optimal_error_eq_diagonal hq hm L).2.1.trans_le
     (csSup_le (Set.range_nonempty _) ?_)
   rintro _ ⟨a, rfl⟩
   beta_reduce
-  -- Change to the cumulative parities y and apply the graph bound.
-  obtain ⟨p, x, rfl⟩ := exists_bitstringOfCumulativeParities hm a
-  rw [chiSquared_openLayers_eq_cumulativeParities hq hm L p x, ← div_pow]
-  exact openCumulativeParityLayers_chiSquared_le hq' m p L.bodd L x
+  -- The cumulative-parity change of variables and graph bound give each column estimate.
+  exact openBrickworkMoment_dual_chiSquared_le hq hm L a
 
 end SchurWeyl.BrickworkDesign

@@ -36,13 +36,6 @@ private theorem centered_overlap_eq {I : Type*} [Fintype I]
   simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, hπsum, hμsum, hνsum]
   ring
 
-private theorem chiSquared_eq_centered {I : Type*} [Fintype I]
-    (μ π : I → ℝ) (hπ : ∀ i, π i ≠ 0)
-    (hπsum : ∑ i, π i = 1) (hμsum : ∑ i, μ i = 1) :
-    chiSquared μ π = ∑ i, (μ i - π i) ^ 2 / π i := by
-  simpa only [chiSquared, pow_two] using
-    (centered_overlap_eq μ μ π hπ hπsum hμsum hμsum).symm
-
 /-- Weighted Cauchy--Schwarz bounds the centered overlap of normalized real
 weights by their chi-square expressions. Only the reference must be positive. -/
 theorem sq_weighted_overlap_sub_one_le {I : Type*} [Fintype I]
@@ -50,8 +43,8 @@ theorem sq_weighted_overlap_sub_one_le {I : Type*} [Fintype I]
     (hπsum : ∑ i, π i = 1) (hμsum : ∑ i, μ i = 1) (hνsum : ∑ i, ν i = 1) :
     ((∑ i, μ i * ν i / π i) - 1) ^ 2 ≤ chiSquared μ π * chiSquared ν π := by
   rw [← centered_overlap_eq μ ν π (fun i => (hπ i).ne') hπsum hμsum hνsum,
-    chiSquared_eq_centered μ π (fun i => (hπ i).ne') hπsum hμsum,
-    chiSquared_eq_centered ν π (fun i => (hπ i).ne') hπsum hνsum]
+    chiSquared_eq_sum_sq μ π hπ hμsum hπsum,
+    chiSquared_eq_sum_sq ν π hπ hνsum hπsum]
   apply Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul
     Finset.univ (fun i _ => div_nonneg (sq_nonneg _) (hπ i).le)
     (fun i _ => div_nonneg (sq_nonneg _) (hπ i).le)
@@ -94,7 +87,7 @@ theorem abs_weighted_reverse_mul_div_sub_one_le {I : Type*} [Fintype I]
     {ε : ℝ} (hχ : ∀ a, chiSquared (fun x => K x a) π ≤ ε) (a b : I) :
     |(R * K) a b / π a - 1| ≤ ε := by
   have hnonneg (i : I) : 0 ≤ chiSquared (fun x => K x i) π := by
-    rw [chiSquared_eq_centered _ π (fun x => (hπ x).ne') hπsum (hKsum i)]
+    rw [chiSquared_eq_sum_sq _ π hπ (hKsum i) hπsum]
     exact Finset.sum_nonneg fun x _ => div_nonneg (sq_nonneg _) (hπ x).le
   have hε : 0 ≤ ε := (hnonneg a).trans (hχ a)
   rw [weighted_reverse_mul_div K R π hreverse a b (hπ a).ne']

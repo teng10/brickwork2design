@@ -74,6 +74,11 @@ theorem trace_bitstringProjector_re_pos {n : ℕ} {q : ℕ} (hq : 2 ≤ q) (a : 
   apply mul_pos (by linarith)
   split_ifs <;> linarith
 
+/-- Every projector has nonzero trace when `q ≥ 2`. -/
+theorem trace_bitstringProjector_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
+    (bitstringProjector q a).trace ≠ 0 := fun h => by
+  simpa [h] using trace_bitstringProjector_re_pos hq a
+
 private theorem swap_conjTranspose (q : ℕ) : (𝔽 q)ᴴ = 𝔽 q := by
   simp only [𝔽, Matrix.permMatrixHom_apply, Matrix.conjTranspose_permMatrix, inv_inv]
   congr 1

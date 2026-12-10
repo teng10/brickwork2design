@@ -48,13 +48,9 @@ private theorem sum_transitionMatrix_of_isTracePreserving {n q : ℕ} (hq : 2 �
     {T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ}
     (hT : T.IsTracePreserving) (b : Fin n → Bool) :
     ∑ a, transitionMatrix q T a b = 1 := by
-  have hb : (bitstringProjector q b).trace ≠ 0 := by
-    intro h
-    have := trace_bitstringProjector_re_pos hq b
-    simp only [h, Complex.zero_re, lt_self_iff_false] at this
   simp only [transitionMatrix_eq_trace]
   rw [← Matrix.trace_sum, ← Finset.sum_mul, sum_bitstringProjector, Matrix.one_mul, hT,
-    Matrix.trace_smul, smul_eq_mul, inv_mul_cancel₀ hb]
+    Matrix.trace_smul, smul_eq_mul, inv_mul_cancel₀ (trace_bitstringProjector_ne_zero hq b)]
 
 /-- Every physical unitary gives nonnegative real coefficients between the normalized operators Π_a. -/
 theorem transitionMatrix_momentOp_dirac_nonneg {n q : ℕ} (hq : 2 ≤ q)

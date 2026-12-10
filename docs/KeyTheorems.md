@@ -168,7 +168,7 @@ number `n` of sites; the application takes `n = 2*m`.
 **Use in the proof.** It identifies the Haar reference in every later χ²
 expression. Stationarity under circuit gates is separately established by
 [`transitionMatrix_prod_momentOp_stationary_parity`](../BrickworkDesign/Circuit/TransitionDynamics.lean#L121); in cumulative
-parities it is [`openCumulativeParityLayer_stationary`](../BrickworkDesign/Parity/OpenProcess.lean#L322).
+parities it is [`openCumulativeParityLayer_stationary`](../BrickworkDesign/Parity/OpenProcess.lean#L323).
 
 ## 3. The transition matrix determines the whole channel
 
@@ -302,7 +302,7 @@ those diagonal bounds with χ². The channel factorization is
 In code, both open-chain identities specialize general factorization results.
 The optimal-error theorem calls
 [`prod_momentOp_optimal_error_eq_diagonal_of_factorization`](../BrickworkDesign/Error/OptimalError.lean#L295), whose
-per-input calculation uses [`transitionMatrix_diagonal_eq_chiSquared_of_factorization`](../BrickworkDesign/Error/DiagonalError.lean#L141).
+per-input calculation uses [`transitionMatrix_diagonal_eq_chiSquared_of_factorization`](../BrickworkDesign/Error/DiagonalError.lean#L137).
 No reversibility of the whole matrix $\widetilde\Lambda$ is assumed.
 
 ## 5. Every input can be written in cumulative parities
@@ -316,7 +316,7 @@ y_0=0,\qquad y_i=a_1\oplus\cdots\oplus a_i,\qquad y_n=p.
 The free coordinates $x=(y_1,\ldots,y_{n-1})$ recover the input through
 $a_i=y_{i-1}\oplus y_i$. Write this reconstructed input as $a_p(x)$.
 
-**Lean statement:** [`exists_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L114).
+**Lean statement:** [`exists_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L97).
 
 ```lean
 theorem exists_bitstringOfCumulativeParities {m : ℕ} (hm : 0 < m) (a : Fin (2 * m) → Bool) :
@@ -330,8 +330,8 @@ array. Lean's `x k` represents the paper's $y_{k+1}$.
 
 **Reading the code.** `∃ p y, ... = a` says that every input has such a
 representation. Injectivity is the separate theorem
-[`bitstringOfCumulativeParities_injective`](../BrickworkDesign/Parity/OpenCoordinates.lean#L62); the recovered parity is
-[`parity_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L85). Together these give the bijection
+[`bitstringOfCumulativeParities_injective`](../BrickworkDesign/Parity/OpenCoordinates.lean#L45); the recovered parity is
+[`parity_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L68). Together these give the bijection
 between free coordinates and bitstrings of fixed parity.
 
 **Use in the proof.** The final proof obtains `p, x` and substitutes
@@ -353,7 +353,7 @@ Equivalently, copy the left neighbor with probability $r/2$, copy the right
 with probability $r/2$, or sample an independent fair Bernoulli bit with
 probability $1-r$.
 
-**Lean statement:** [`transitionMatrix_gate_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L283).
+**Lean statement:** [`transitionMatrix_gate_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L266).
 
 ```lean
 theorem transitionMatrix_gate_cumulativeParities {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
@@ -380,7 +380,7 @@ marginal distribution.
 give the layer law. The following theorem equates its finite weighted sum
 with the already defined layer matrix.
 
-**Lean statement:** [`sampleOpenCumulativeParityLayer_law`](../BrickworkDesign/Parity/OpenProcess.lean#L438).
+**Lean statement:** [`sampleOpenCumulativeParityLayer_law`](../BrickworkDesign/Parity/OpenProcess.lean#L439).
 
 ```lean
 theorem sampleOpenCumulativeParityLayer_law (ρ : ℝ) (m : ℕ) (p phase : Bool) :
@@ -394,9 +394,9 @@ Its definitions are:
 | Definition | Meaning |
 |---|---|
 | [`copyChoiceWeight`](../BrickworkDesign/Probability/CopyChoice.lean#L26) | Probabilities $1-\rho,\rho/2,\rho/2$ of `none`, `some false`, `some true`: fresh, copy left, copy right. |
-| [`openFreshBitWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L346) | Conditional law of an auxiliary bit given the choice. It is fair, except when a boundary-copy choice forces the known value $y_0=0$ or $y_n=p$. |
-| [`openUpdateSampleWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L353) | Product of the choice probability and that conditional bit probability. |
-| [`sampleOpenCumulativeParityLayer`](../BrickworkDesign/Parity/OpenProcess.lean#L358) | The deterministic layer output for supplied choices and auxiliary bits. |
+| [`openFreshBitWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L347) | Conditional law of an auxiliary bit given the choice. It is fair, except when a boundary-copy choice forces the known value $y_0=0$ or $y_n=p$. |
+| [`openUpdateSampleWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L354) | Product of the choice probability and that conditional bit probability. |
+| [`sampleOpenCumulativeParityLayer`](../BrickworkDesign/Parity/OpenProcess.lean#L359) | The deterministic layer output for supplied choices and auxiliary bits. |
 | [`openCumulativeParityLayer`](../BrickworkDesign/Parity/OpenProcess.lean#L51) | The product of the neighbor-transition probabilities on the updated coordinates, with equality indicators elsewhere. |
 
 Here `a` is an array of random samples, **not the original input bitstring**.
@@ -424,7 +424,7 @@ w_p(z)=\prod_{i=1}^n(q+(-1)^{y_{i-1}\oplus y_i}).
 The hat denotes the same process expressed in cumulative parities, and
 $y$ in the weight is the boundary extension of $z$.
 
-**Lean statement:** [`chiSquared_openLayers_eq_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L530).
+**Lean statement:** [`chiSquared_openLayers_eq_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L513).
 
 <details>
 <summary>Exact Lean statement</summary>
@@ -458,8 +458,8 @@ the layers in the correct order for column distributions.
 
 **How equality is proved.** The proof unfolds the finite sum defining χ²,
 restricts it to the input parity, and reindexes it by the bijection in Step 5.
-[`transitionMatrix_openLayers_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L443) identifies each
-transition coefficient, and [`transitionMatrix_haarMoment_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L502)
+[`transitionMatrix_openLayers_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L426) identifies each
+transition coefficient, and [`transitionMatrix_haarMoment_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L485)
 identifies the reference weights. Outside the parity class the terms vanish.
 It is a change of variables after both laws have been identified, not a claim
 that χ² is unchanged under an arbitrary projection.
@@ -542,7 +542,7 @@ where $\widehat\pi_{p,A_G}$ is the marginal on the ancestors.
 The output depends only on those coordinates, so data processing reduces to
 the divergence of a point mass from that marginal.
 Flipping one coordinate changes two adjacent factors of $w_p$; its weight
-changes by at most a factor $c$. [`openCumulativeParityWeight_flip_le`](../BrickworkDesign/Parity/OpenProcess.lean#L165) and
+changes by at most a factor $c$. [`openCumulativeParityWeight_flip_le`](../BrickworkDesign/Parity/OpenProcess.lean#L166) and
 [`inv_boolean_marginal_le`](../BrickworkDesign/Probability/BooleanMarginal.lean#L133) therefore bound the reciprocal marginal by
 $(1+c)^{|A_G|}$. Joint convexity, [`chiSquared_mixture`](../BrickworkDesign/Probability/ChiSquared.lean#L90), combines the
 fixed-graph estimates. The proof tracks the support conditions when intermediate
@@ -649,27 +649,28 @@ The main theorem's actual proof is:
 ```lean
 by
   intro Φ circuit C H
-  have hq' : (1 : ℝ) < q := by exact_mod_cast hq
   -- The optimal CP error is the largest χ² divergence of Λ̃ e_a.
   refine (openBrickworkMoment_optimal_error_eq_diagonal hq hm L).2.1.trans_le
     (csSup_le (Set.range_nonempty _) ?_)
   rintro _ ⟨a, rfl⟩
   beta_reduce
-  -- Change to the cumulative parities y and apply the graph bound.
-  obtain ⟨p, x, rfl⟩ := exists_bitstringOfCumulativeParities hm a
-  rw [chiSquared_openLayers_eq_cumulativeParities hq hm L p x, ← div_pow]
-  exact openCumulativeParityLayers_chiSquared_le hq' m p L.bodd L x
+  -- The cumulative-parity change of variables and graph bound give each column estimate.
+  exact openBrickworkMoment_dual_chiSquared_le hq hm L a
 ```
 
-Its source is [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L30). The proof has four
-mathematical steps:
+Its source is [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L28).
+The proof first uses `.2.1` from Step 4 to identify the optimal error with
+$\sup_a\chi(a)$. Then `csSup_le` reduces the goal to bounding each column.
+The existing theorem
+[`openBrickworkMoment_dual_chiSquared_le`](../BrickworkDesign/Error/OpenDesignBound.lean#L29)
+supplies that bound, combining three steps already explained above:
 
-1. Extract the equality $\varepsilon_{\mathrm{open}}=\sup_a\chi(a)$ using
-   `.2.1` from Step 4. `csSup_le` reduces the goal to bounding every value `χ a`.
-2. Write an arbitrary input as `bitstringOfCumulativeParities m p x`, using Step 5.
-3. Rewrite its divergence with Step 7. `← div_pow` aligns the two expressions for `c`.
-4. Apply Step 10. `exact_mod_cast` transfers $q\ge2$ for a natural number to
-   $q>1$ for its real value, as required by the probability theorem.
+1. Write the input as `bitstringOfCumulativeParities m p x` (Step 5).
+2. Transport its divergence to cumulative parities (Step 7).
+3. Apply the graph convergence estimate (Step 10).
+
+Inside that theorem, `← div_pow` aligns the two expressions for `c`, and
+`exact_mod_cast` transfers natural-number $q\ge2$ to real $q>1$.
 
 These substitutions prove the bound uniformly over all input bitstrings.
 No additional stochastic assumption remains in the main theorem. The separate

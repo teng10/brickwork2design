@@ -51,7 +51,7 @@ law, extended by zero outside the input's parity sector.
 \end{aligned}
 ```
 
-[Lean statement](BrickworkDesign/Paper/OpenChain.lean#L30)
+[Lean statement](BrickworkDesign/Paper/OpenChain.lean#L28)
 
 The matrix $\widetilde\Lambda$ uses the first $L+1$ matching layers in
 chronological order:
@@ -109,7 +109,7 @@ y_0^{(a)}=0,\qquad y_j^{(a)}=a_1\oplus\cdots\oplus a_j,
 
 Here $p$ is the input parity. Only $y_1,\ldots,y_{n-1}$ are free.
 `extendCumulativeParities` inserts the two fixed boundary values, and `bitstringOfCumulativeParities` maps
-back to $a$. [Lean statement](BrickworkDesign/Parity/OpenCoordinates.lean#L114)
+back to $a$. [Lean statement](BrickworkDesign/Parity/OpenCoordinates.lean#L97)
 
 In these coordinates, a gate on $(i,i+1)$ changes only $y_i$:
 
@@ -145,9 +145,9 @@ laws. Consequently **`chiSquared_openLayers_eq_cumulativeParities`** proves
 =\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi).
 ```
 
-[Product identification](BrickworkDesign/Parity/OpenCoordinates.lean#L443) ·
-[Stationary distribution](BrickworkDesign/Parity/OpenCoordinates.lean#L502) ·
-[Divergence equality](BrickworkDesign/Parity/OpenCoordinates.lean#L530)
+[Product identification](BrickworkDesign/Parity/OpenCoordinates.lean#L426) ·
+[Stationary distribution](BrickworkDesign/Parity/OpenCoordinates.lean#L485) ·
+[Divergence equality](BrickworkDesign/Parity/OpenCoordinates.lean#L513)
 
 ## Random graphs and ancestors
 

@@ -59,7 +59,7 @@ noncomputable def openCumulativeParityLayer (ρ : ℝ) (m : ℕ) (p phase : Bool
 /-! ### Inserting the boundary values -/
 
 /-- An extended coordinate depends only on the free coordinate it displays. -/
-private theorem extendCumulativeParities_congr {m : ℕ} {p : Bool} {x y : Fin (2 * m - 1) → Bool}
+theorem extendCumulativeParities_congr {m : ℕ} {p : Bool} {x y : Fin (2 * m - 1) → Bool}
     (j : Fin (2 * m + 1)) (h : ∀ i : Fin (2 * m - 1), i.val + 1 = j.val → x i = y i) :
     extendCumulativeParities m p x j = extendCumulativeParities m p y j := by
   unfold extendCumulativeParities
@@ -74,7 +74,8 @@ private theorem extendCumulativeParities_of_ne {m : ℕ} {p : Bool} (x : Fin (2 
     extendCumulativeParities m p x j = x ⟨j.val - 1, by have := j.isLt; omega⟩ := by
   simp [extendCumulativeParities, h0, hn]
 
-private theorem extendCumulativeParities_succ {m : ℕ} {p : Bool} (x : Fin (2 * m - 1) → Bool)
+/-- Inserting the boundary values preserves each free cumulative parity. -/
+theorem extendCumulativeParities_succ {m : ℕ} {p : Bool} (x : Fin (2 * m - 1) → Bool)
     (k : Fin (2 * m - 1)) :
     extendCumulativeParities m p x ⟨k.val + 1, by have := k.isLt; omega⟩ = x k := by
   have := k.isLt
