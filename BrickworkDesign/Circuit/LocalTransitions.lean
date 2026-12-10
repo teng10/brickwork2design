@@ -2,22 +2,19 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Circuit.HaarSectors
+import BrickworkDesign.Circuit.HaarTransition
 
 /-!
-# Sector coefficients of disjoint local Haar gates
+# Transition matrices of local Haar gates
 
-The manuscript's Lemma 1 for an arbitrary family of disjoint two-site gates,
-covering or not: the gates act on the two-copy sectors by the local four-state
-`Γ` on each ordered pair and by the identity on every idle site. Such a family
-maps every sector into the sector span, so the sector matrices of any schedule
-of two-site gates compose. A single gate is the family of length one.
+A two-site Haar gate acts on the operators `P_a` by the paper's local matrix `Γ`
+on its ordered pair and the identity on idle sites. Disjoint families give
+products of these local entries. Every schedule of two-site Haar gates preserves
+the span of the `P_a`, so its transition matrix is the product of the individual
+transition matrices, including when gates overlap.
 
-The single-gate step is entrywise. A placed gate's moment entry is the two-site
-Haar entry on the gate's ordered pair times a delta on the idle sites, and the
-sector projector's entries factor over sites, so one gate acts on a sector as the
-two-site Haar average acts on its restriction. Families and schedules then follow
-by composing one gate at a time, first gate leftmost.
+The single-gate proof factors entries of `P_a / 2^n` over the gate and idle sites.
+Products use the Heisenberg convention, with the first gate leftmost.
 -/
 
 noncomputable section
@@ -25,44 +22,44 @@ open MeasureTheory
 open scoped BigOperators Matrix
 namespace SchurWeyl.Circuits
 
-/-! ### Composition of sector matrices -/
+/-! ### Composition of transition matrices -/
 
-private theorem sector_trace_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
-    (twoCopySector q a).trace ≠ 0 := fun h => by
-  simpa [h] using trace_twoCopySector_re_pos hq a
+private theorem projector_trace_ne_zero {n q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
+    (bitstringProjector q a).trace ≠ 0 := fun h => by
+  simpa [h] using trace_bitstringProjector_re_pos hq a
 
-private theorem trace_twoCopySector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
-    (twoCopySector q a * twoCopySector q b).trace =
-      if a = b then (twoCopySector q a).trace else 0 := by
-  rw [twoCopySector_mul]
+private theorem trace_bitstringProjector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
+    (bitstringProjector q a * bitstringProjector q b).trace =
+      if a = b then (bitstringProjector q a).trace else 0 := by
+  rw [bitstringProjector_mul]
   split_ifs <;> simp
 
-/-- A matrix in the sector span is the sum of its normalized sector coordinates. -/
-private theorem eq_sum_sector_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
+/-- A matrix in the span of the P_a is the sum of its coefficients in the Π_a basis. -/
+private theorem eq_sum_projector_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
     {X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ}
-    (hX : X ∈ Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a)) :
-    X = ∑ c : Fin n → Bool, (twoCopySector q c * X).trace •
-      ((twoCopySector q c).trace⁻¹ • twoCopySector q c) := by
+    (hX : X ∈ Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a)) :
+    X = ∑ c : Fin n → Bool, (bitstringProjector q c * X).trace •
+      ((bitstringProjector q c).trace⁻¹ • bitstringProjector q c) := by
   obtain ⟨α, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hX
   refine Finset.sum_congr rfl fun c _ => ?_
   simp only [Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
-    trace_twoCopySector_mul, smul_eq_mul, mul_ite, mul_zero, Finset.sum_ite_eq,
+    trace_bitstringProjector_mul, smul_eq_mul, mul_ite, mul_zero, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, smul_smul]
-  rw [mul_assoc, mul_inv_cancel₀ (sector_trace_ne_zero hq c), mul_one]
+  rw [mul_assoc, mul_inv_cancel₀ (projector_trace_ne_zero hq c), mul_one]
 
-/-- Sector matrices compose whenever the right factor maps every sector into the
-sector span. -/
-theorem twoCopySectorKernel_mul_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
+/-- Transition matrices compose whenever the right factor maps every P_a into the
+span of the P_a. -/
+theorem transitionMatrix_mul_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
     (S T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-    (hT : ∀ b : Fin n → Bool, T (twoCopySector q b) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a)) :
-    twoCopySectorKernel q (S * T) = twoCopySectorKernel q S * twoCopySectorKernel q T := by
+    (hT : ∀ b : Fin n → Bool, T (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a)) :
+    transitionMatrix q (S * T) = transitionMatrix q S * transitionMatrix q T := by
   ext a b
   rw [Matrix.mul_apply]
-  have hx := eq_sum_sector_of_mem_span hq
-    (X := T ((twoCopySector q b).trace⁻¹ • twoCopySector q b))
+  have hx := eq_sum_projector_of_mem_span hq
+    (X := T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b))
     (by rw [map_smul]; exact Submodule.smul_mem _ _ (hT b))
-  simp only [twoCopySectorKernel_eq_trace, Module.End.mul_apply]
+  simp only [transitionMatrix_eq_trace, Module.End.mul_apply]
   conv_lhs => rw [hx]
   simp only [map_sum, map_smul, Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum,
     Matrix.trace_smul, smul_eq_mul]
@@ -197,9 +194,9 @@ private theorem sum_off_eq_sum {n q : ℕ} (e : Fin 2 ↪ Fin n)
     (fun t _ => restrictPair_gluePair e t p)
     (fun r hr => by rw [gluePair_restrictPair e (Finset.mem_filter.mp hr).2])
 
-/-! ### Sector factorization over a gate and its idle sites -/
+/-! ### Factoring projector entries over a gate and its idle sites -/
 
-/-- The sector projector's entry factor on the idle sites of a gate. -/
+/-- The projector's entry factor on the idle sites of a gate. -/
 private def offFactor {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n → Bool)
     (p : (Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) : ℂ :=
   ∏ i ∈ (Finset.univ.map e)ᶜ, (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
@@ -210,13 +207,13 @@ private theorem not_mem_range_of_mem_compl {n : ℕ} (e : Fin 2 ↪ Fin n) {i : 
     (hi : i ∈ (Finset.univ.map e)ᶜ) : i ∉ Set.range e := by
   simpa using hi
 
-private theorem twoCopySector_split {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n → Bool)
+private theorem bitstringProjector_split {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n → Bool)
     (p : (Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) :
-    twoCopySector q a p.1 p.2 =
-      twoCopySector q (a ∘ e) (restrictPair e p).1 (restrictPair e p).2 * offFactor e a p := by
-  change matrixVec (twoCopySector q a) p =
-    matrixVec (twoCopySector q (a ∘ e)) (restrictPair e p) * offFactor e a p
-  rw [matrixVec_twoCopySector_apply, matrixVec_twoCopySector_apply, offFactor,
+    bitstringProjector q a p.1 p.2 =
+      bitstringProjector q (a ∘ e) (restrictPair e p).1 (restrictPair e p).2 * offFactor e a p := by
+  change matrixVec (bitstringProjector q a) p =
+    matrixVec (bitstringProjector q (a ∘ e)) (restrictPair e p) * offFactor e a p
+  rw [matrixVec_bitstringProjector_apply, matrixVec_bitstringProjector_apply, offFactor,
     ← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
   simp [restrictPair]
 
@@ -235,91 +232,91 @@ private theorem offFactor_extend {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin 2 �
   refine Finset.prod_congr rfl fun i hi => ?_
   rw [extend_apply_of_not_mem e _ _ (not_mem_range_of_mem_compl e hi)]
 
-private theorem trace_twoCopySector_split {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n → Bool) :
-    (twoCopySector q a).trace =
-      (twoCopySector q (a ∘ e)).trace *
+private theorem trace_bitstringProjector_split {n q : ℕ} (e : Fin 2 ↪ Fin n) (a : Fin n → Bool) :
+    (bitstringProjector q a).trace =
+      (bitstringProjector q (a ∘ e)).trace *
         ∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if a i then -1 else 1) / 2) := by
-  rw [trace_twoCopySector, trace_twoCopySector,
+  rw [trace_bitstringProjector, trace_bitstringProjector,
     ← Finset.prod_mul_prod_compl (Finset.univ.map e), Finset.prod_map]
   rfl
 
-/-! ### The action of a single gate on the sectors -/
+/-! ### The action of a single gate on P_a -/
 
-/-- A single placed gate acts on a sector exactly as the two-site Haar average acts
+/-- A single placed gate acts on P_a / 2^n exactly as the two-site Haar average acts
 on its restriction, and leaves the idle sites unchanged. -/
-private theorem oneGate_twoCopySector_of_haar {n q : ℕ} (e : Fin 2 ↪ Fin n)
+private theorem oneGate_bitstringProjector_of_haar {n q : ℕ} (e : Fin 2 ↪ Fin n)
     (b : Fin n → Bool) (c : (Fin 2 → Bool) → ℂ)
-    (hc : momentOp 2 (haarProb (q ^ 2)) (twoCopySector q (b ∘ e)) =
-      ∑ a, c a • twoCopySector q a) :
-    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (twoCopySector q b) =
-      ∑ a, c a • twoCopySector q (Function.extend e a b) := by
+    (hc : momentOp 2 (haarProb (q ^ 2)) (bitstringProjector q (b ∘ e)) =
+      ∑ a, c a • bitstringProjector q a) :
+    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (bitstringProjector q b) =
+      ∑ a, c a • bitstringProjector q (Function.extend e a b) := by
   suffices h : ∀ p : (Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n)),
-      momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (twoCopySector q b) p.1 p.2 =
-        (∑ a, c a • twoCopySector q (Function.extend e a b)) p.1 p.2 from
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (bitstringProjector q b) p.1 p.2 =
+        (∑ a, c a • bitstringProjector q (Function.extend e a b)) p.1 p.2 from
     Matrix.ext fun I J => h (I, J)
   intro p
   rw [apply_eq_sum_single]
   simp_rw [oneGate_single_apply, ← mul_assoc]
   rw [sum_off_eq_sum]
-  simp_rw [restrictPair_gluePair, twoCopySector_split e b (gluePair e _ p),
+  simp_rw [restrictPair_gluePair, bitstringProjector_split e b (gluePair e _ p),
     restrictPair_gluePair, offFactor_gluePair]
   have h2 := apply_eq_sum_single (momentOp 2 (haarProb (q ^ 2)))
-    (twoCopySector q (b ∘ e)) (restrictPair e p)
+    (bitstringProjector q (b ∘ e)) (restrictPair e p)
   rw [hc] at h2
   simp_rw [mul_right_comm _ (offFactor e b p), ← Finset.sum_mul, ← h2]
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun a _ => ?_
-  rw [twoCopySector_split e (Function.extend e a b), Function.extend_comp e.injective,
+  rw [bitstringProjector_split e (Function.extend e a b), Function.extend_comp e.injective,
     offFactor_extend, mul_assoc]
 
 private theorem haar_two_mem_span {q : ℕ} (hq : 2 ≤ q) (b : Fin 2 → Bool) :
-    momentOp 2 (haarProb (q ^ 2)) (twoCopySector q b) ∈
-      Submodule.span ℂ (Set.range fun a : Fin 2 → Bool => twoCopySector q a) := by
-  rw [haarMoment_sector_reduction hq (by norm_num : 0 < 2) (twoCopySector q b)]
+    momentOp 2 (haarProb (q ^ 2)) (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin 2 → Bool => bitstringProjector q a) := by
+  rw [haarMoment_operator_expansion hq (by norm_num : 0 < 2) (bitstringProjector q b)]
   exact Submodule.sum_mem _ fun a _ => Submodule.sum_mem _ fun _ _ =>
     Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩))
 
-private theorem oneGate_twoCopySector_eq {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin n)
+private theorem oneGate_bitstringProjector_eq {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin n)
     (b : Fin n → Bool) :
-    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (twoCopySector q b) =
-      ∑ a, ((twoCopySector q a *
-          momentOp 2 (haarProb (q ^ 2)) (twoCopySector q (b ∘ e))).trace *
-          (twoCopySector q a).trace⁻¹) •
-        twoCopySector q (Function.extend e a b) := by
-  refine oneGate_twoCopySector_of_haar e b _ ?_
-  conv_lhs => rw [eq_sum_sector_of_mem_span hq (haar_two_mem_span hq (b ∘ e))]
+    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (bitstringProjector q b) =
+      ∑ a, ((bitstringProjector q a *
+          momentOp 2 (haarProb (q ^ 2)) (bitstringProjector q (b ∘ e))).trace *
+          (bitstringProjector q a).trace⁻¹) •
+        bitstringProjector q (Function.extend e a b) := by
+  refine oneGate_bitstringProjector_of_haar e b _ ?_
+  conv_lhs => rw [eq_sum_projector_of_mem_span hq (haar_two_mem_span hq (b ∘ e))]
   simp only [smul_smul]
 
 private theorem oneGate_mem_span {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin n)
     (b : Fin n → Bool) :
-    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (twoCopySector q b) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a) := by
-  rw [oneGate_twoCopySector_eq hq]
+    momentOp 2 ((haarProb (q ^ 2)).map (localGate q e)) (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) := by
+  rw [oneGate_bitstringProjector_eq hq]
   exact Submodule.sum_mem _ fun a _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
-/-- Lemma 1 for a single gate: `Γ` on its ordered pair, identity on the idle sites. -/
-private theorem twoCopySectorKernel_oneGate {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin n)
+/-- Single-gate transition entries: `Γ` on its ordered pair, identity on the idle sites. -/
+private theorem transitionMatrix_oneGate {n q : ℕ} (hq : 2 ≤ q) (e : Fin 2 ↪ Fin n)
     (a b : Fin n → Bool) :
-    twoCopySectorKernel q (momentOp 2 ((haarProb (q ^ 2)).map (localGate q e))) a b =
-      twoCopySectorKernel q (momentOp 2 (haarProb (q ^ 2))) (a ∘ e) (b ∘ e) *
+    transitionMatrix q (momentOp 2 ((haarProb (q ^ 2)).map (localGate q e))) a b =
+      transitionMatrix q (momentOp 2 (haarProb (q ^ 2))) (a ∘ e) (b ∘ e) *
         if ∀ i ∉ Set.range e, a i = b i then 1 else 0 := by
-  simp only [twoCopySectorKernel_eq_trace, map_smul, oneGate_twoCopySector_eq hq,
+  simp only [transitionMatrix_eq_trace, map_smul, oneGate_bitstringProjector_eq hq,
     Matrix.mul_smul, Matrix.mul_sum, Matrix.trace_smul, Matrix.trace_sum, smul_eq_mul,
-    trace_twoCopySector_mul]
+    trace_bitstringProjector_mul]
   rw [Finset.sum_eq_single (a ∘ e)]
   · by_cases hab : ∀ i ∉ Set.range e, a i = b i
     · rw [ite_eq_left (extend_comp_eq e hab).symm, ite_eq_left hab,
-        trace_twoCopySector_split e a, trace_twoCopySector_split e b]
+        trace_bitstringProjector_split e a, trace_bitstringProjector_split e b]
       have hoff :
           (∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if a i then -1 else 1) / 2)) =
             ∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if b i then -1 else 1) / 2) :=
         Finset.prod_congr rfl fun i hi => by rw [hab i (not_mem_range_of_mem_compl e hi)]
-      have hτ := sector_trace_ne_zero hq b
-      rw [trace_twoCopySector_split e b] at hτ
+      have hτ := projector_trace_ne_zero hq b
+      rw [trace_bitstringProjector_split e b] at hτ
       rw [hoff]
       generalize
         (∏ i ∈ (Finset.univ.map e)ᶜ, ((q : ℂ) * (q + if b i then -1 else 1) / 2)) = τ at hτ ⊢
-      field_simp [sector_trace_ne_zero hq (a ∘ e), right_ne_zero_of_mul hτ,
+      field_simp [projector_trace_ne_zero hq (a ∘ e), right_ne_zero_of_mul hτ,
         left_ne_zero_of_mul hτ]
     · rw [ite_eq_right hab, ite_eq_right fun h => hab fun i hi => by
         rw [h, extend_apply_of_not_mem e _ _ hi]]
@@ -333,15 +330,15 @@ private theorem twoCopySectorKernel_oneGate {n q : ℕ} (hq : 2 ≤ q) (e : Fin 
 private theorem prod_momentOp_mem_span {n q length : ℕ} (hq : 2 ≤ q)
     (sites : Fin length → (Fin 2 ↪ Fin n)) (b : Fin n → Bool) :
     (List.ofFn fun i =>
-      momentOp 2 ((haarProb (q ^ 2)).map (localGate q (sites i)))).prod (twoCopySector q b) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a) := by
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q (sites i)))).prod (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) := by
   induction length with
   | zero => exact Submodule.subset_span ⟨b, rfl⟩
   | succ length ih =>
     rw [List.ofFn_succ, List.prod_cons, Module.End.mul_apply]
     have hspan :
-        Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a) ≤
-          (Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a)).comap
+        Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) ≤
+          (Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a)).comap
             (momentOp 2 ((haarProb (q ^ 2)).map (localGate q (sites 0)))) :=
       Submodule.span_le.mpr (by
         rintro _ ⟨a, rfl⟩
@@ -349,21 +346,21 @@ private theorem prod_momentOp_mem_span {n q length : ℕ} (hq : 2 ≤ q)
     exact hspan (ih fun i => sites i.succ)
 
 open Classical in
-/-- Lemma 1 for disjoint gates: the product of the local Haar coefficients `Γ` on
+/-- Disjoint-gate transition entries: the product of the local Haar coefficients `Γ` on
 the ordered pairs, times the identity on the sites that no gate touches. -/
-theorem twoCopySectorKernel_prod_momentOp_disjoint {n q length : ℕ} (hq : 2 ≤ q)
+theorem transitionMatrix_prod_momentOp_disjoint {n q length : ℕ} (hq : 2 ≤ q)
     (sites : Fin length → (Fin 2 ↪ Fin n))
     (hdisj : Pairwise fun g h => Disjoint (Set.range (sites g)) (Set.range (sites h)))
     (a b : Fin n → Bool) :
     let Φ := fun block : Fin 2 ↪ Fin n => momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod a b =
-      (∏ g, twoCopySectorKernel q (momentOp 2 (haarProb (q ^ 2)))
+    transitionMatrix q (List.ofFn fun i => Φ (sites i)).prod a b =
+      (∏ g, transitionMatrix q (momentOp 2 (haarProb (q ^ 2)))
         (a ∘ sites g) (b ∘ sites g)) *
         if ∀ i, (∀ g, i ∉ Set.range (sites g)) → a i = b i then 1 else 0 := by
   dsimp only
   induction length generalizing a with
   | zero =>
-    simp [twoCopySectorKernel_one hq, Matrix.one_apply, funext_iff]
+    simp [transitionMatrix_one hq, Matrix.one_apply, funext_iff]
   | succ length ih =>
     have hdisj' : Pairwise fun g h : Fin length =>
         Disjoint (Set.range (sites g.succ)) (Set.range (sites h.succ)) :=
@@ -371,10 +368,10 @@ theorem twoCopySectorKernel_prod_momentOp_disjoint {n q length : ℕ} (hq : 2 �
     have hoff : ∀ (g : Fin length) {i : Fin n}, i ∈ Set.range (sites g.succ) →
         i ∉ Set.range (sites 0) :=
       fun g i hi => Set.disjoint_left.mp (hdisj (Fin.succ_ne_zero g)) hi
-    rw [List.ofFn_succ, List.prod_cons, twoCopySectorKernel_mul_of_mem_span hq _ _
+    rw [List.ofFn_succ, List.prod_cons, transitionMatrix_mul_of_mem_span hq _ _
       (prod_momentOp_mem_span hq _), Matrix.mul_apply]
-    simp_rw [twoCopySectorKernel_oneGate hq, ih _ hdisj']
-    -- The intermediate sector is `b` on the first gate's pair and `a` elsewhere.
+    simp_rw [transitionMatrix_oneGate hq, ih _ hdisj']
+    -- The intermediate bitstring is `b` on the first gate's pair and `a` elsewhere.
     let c₀ : Fin n → Bool := fun i => if i ∈ Set.range (sites 0) then b i else a i
     rw [Finset.sum_eq_single c₀]
     · have h0 : c₀ ∘ sites 0 = b ∘ sites 0 := funext fun j => ite_eq_left ⟨j, rfl⟩
@@ -404,27 +401,27 @@ theorem twoCopySectorKernel_prod_momentOp_disjoint {n q length : ℕ} (hq : 2 �
       · rw [ite_eq_right h0, mul_zero, zero_mul]
     · simp
 
-/-- Every schedule of two-site Haar gates, overlapping or not, maps sectors into the
-sector span. -/
-theorem prod_momentOp_twoCopySector_mem_span {n q length : ℕ} (hq : 2 ≤ q)
+/-- Every schedule of two-site Haar gates, overlapping or not, maps the P_a into the
+span of the P_a. -/
+theorem prod_momentOp_bitstringProjector_mem_span {n q length : ℕ} (hq : 2 ≤ q)
     (sites : Fin length → (Fin 2 ↪ Fin n)) (b : Fin n → Bool) :
     let Φ := fun block : Fin 2 ↪ Fin n => momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    (List.ofFn fun i => Φ (sites i)).prod (twoCopySector q b) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => twoCopySector q a) :=
+    (List.ofFn fun i => Φ (sites i)).prod (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) :=
   prod_momentOp_mem_span hq sites b
 
-/-- The sector matrix of any schedule of two-site Haar gates is the product of its
+/-- The transition matrix of any schedule of two-site Haar gates is the product of its
 gates' matrices, in the Heisenberg order of the schedule. -/
-theorem twoCopySectorKernel_prod_momentOp_eq_prod {n q length : ℕ} (hq : 2 ≤ q)
+theorem transitionMatrix_prod_momentOp_eq_prod {n q length : ℕ} (hq : 2 ≤ q)
     (sites : Fin length → (Fin 2 ↪ Fin n)) :
     let Φ := fun block : Fin 2 ↪ Fin n => momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    twoCopySectorKernel q (List.ofFn fun i => Φ (sites i)).prod =
-      (List.ofFn fun i => twoCopySectorKernel q (Φ (sites i))).prod := by
+    transitionMatrix q (List.ofFn fun i => Φ (sites i)).prod =
+      (List.ofFn fun i => transitionMatrix q (Φ (sites i))).prod := by
   dsimp only
   induction length with
-  | zero => simp [twoCopySectorKernel_one hq]
+  | zero => simp [transitionMatrix_one hq]
   | succ length ih =>
-    rw [List.ofFn_succ, List.prod_cons, twoCopySectorKernel_mul_of_mem_span hq _ _
+    rw [List.ofFn_succ, List.prod_cons, transitionMatrix_mul_of_mem_span hq _ _
       (prod_momentOp_mem_span hq _), ih, List.ofFn_succ, List.prod_cons]
 
 end SchurWeyl.Circuits

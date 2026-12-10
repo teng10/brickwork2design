@@ -1,5 +1,5 @@
 import BrickworkDesign.Error.OptimalError
-import BrickworkDesignTest.SectorCP
+import BrickworkDesignTest.CompletePositivity
 
 open MeasureTheory
 
@@ -27,7 +27,7 @@ theorem twoSiteOptimalErrorZero :
     (q := 2) (m := 1) (by decide) (by decide) 0
   rcases hmax.1 with ⟨a, b, _, hmaxeq⟩
   have hz := le_antisymm
-    (BrickworkDesignTest.SectorHalfWord.twoSiteExactEntrywise a b) (abs_nonneg _)
+    (BrickworkDesignTest.TransitionFactorization.twoSiteExactEntrywise a b) (abs_nonneg _)
   rw [hz, zero_div] at hmaxeq
   rwa [hmaxeq] at hmin
 
@@ -40,18 +40,18 @@ private theorem fourSiteFirstLayerCoefficients :
       (List.ofFn fun t : Fin depth => (List.ofFn fun g : Fin 2 =>
         Φ ((Function.Embedding.sectR g (Fin 2)).trans
           (ringPairs 2 t.val).toEmbedding)).prod).prod
-    (twoCopySectorKernel 2 (circuit 1)
+    (transitionMatrix 2 (circuit 1)
       ![false, true, false, true] ![false, true, false, true]).re = 1 / 4 ∧
-    (twoCopySectorKernel 2 (momentOp 2 (haarProb (2 ^ 4)))
+    (transitionMatrix 2 (momentOp 2 (haarProb (2 ^ 4)))
       ![false, true, false, true] ![false, true, false, true]).re = 9 / 136 := by
   intro Φ circuit
   dsimp only [circuit, Φ]
-  simp_rw [brickworkMoment_sectorKernel_succ (q := 2) (by decide) 2 0,
-    brickworkMoment_zero, twoCopySectorKernel_one (q := 2) (by decide), one_mul,
-    twoCopySectorKernel_ringPairs (q := 2) (by decide),
-    twoCopySectorKernel_haar_two_sites (q := 2) (by decide),
-    twoCopySectorKernel_haarMoment (q := 2) (n := 4) (by decide) (by decide)]
-  norm_num [Fin.prod_univ_succ, trace_twoCopySector,
+  simp_rw [brickworkMoment_transitionMatrix_succ (q := 2) (by decide) 2 0,
+    brickworkMoment_zero, transitionMatrix_one (q := 2) (by decide), one_mul,
+    transitionMatrix_ringPairs (q := 2) (by decide),
+    transitionMatrix_haar_two_sites (q := 2) (by decide),
+    transitionMatrix_haarMoment (q := 2) (n := 4) (by decide) (by decide)]
+  norm_num [Fin.prod_univ_succ, trace_bitstringProjector,
     ringPairs, finProdFinEquiv, finRotate_apply, Fin.add_def,
     Matrix.cons_val_two, Matrix.cons_val_three]
 
@@ -93,5 +93,5 @@ end BrickworkDesignTest.OptimalError
 /-- info: 'SchurWeyl.BrickworkDesign.brickworkMoment_relative_error_eq_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.BrickworkDesign.brickworkMoment_relative_error_eq_trace
 
-/-- info: 'SchurWeyl.Circuits.twoCopySectorKernel_mul_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.twoCopySectorKernel_mul_trace
+/-- info: 'SchurWeyl.Circuits.transitionMatrix_mul_trace' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.transitionMatrix_mul_trace

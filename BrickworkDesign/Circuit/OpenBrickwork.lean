@@ -107,7 +107,8 @@ private theorem prod_momentOp_openLayer_congr (q k m : ℕ) {t t' : ℕ} (h : t 
   simp only [openLayer, hpairs]
   rfl
 
-/-- The first half-word and its trace dual give the full odd-depth channel. -/
+/-- The moment of the first `h+1` layers times its trace dual equals the moment
+of all `2*h+1` layers, namely the paper's `Ψ.dual * Ψ`. -/
 theorem openBrickworkMoment_mul_dual_self (q k m h : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
@@ -120,9 +121,9 @@ theorem openBrickworkMoment_mul_dual_self (q k m h : ℕ) :
     (fun t => prod_momentOp_mul_self_of_disjoint q k _ (openLayer_pairwise_disjoint m t))
     (fun _ _ ht => prod_momentOp_openLayer_congr q k m ht) h
 
-/-- The centered half-word identity. The trace dual agrees with the Hilbert–Schmidt
-adjoint here, so the right-hand side is Hilbert–Schmidt positive. This identity
-alone does not assert complete positivity. -/
+/-- Subtracting Haar gives `(Ψ - Φ_Haar).dual * (Ψ - Φ_Haar)`.
+The trace dual here agrees with the Hilbert–Schmidt adjoint, so this is positive
+as a Hilbert–Schmidt operator. The identity does not assert complete positivity. -/
 theorem openBrickworkMoment_sub_haarMoment (q k m h : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))

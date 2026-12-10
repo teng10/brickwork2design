@@ -1,14 +1,25 @@
-This blueprint follows the Lean proof of the main-text theorem of \texttt{main.tex} for
-the open chain, \texttt{openBrickworkMoment\_optimal\_error\_le} in
-\texttt{BrickworkDesign/Paper/OpenChain.lean}. The proof follows the manuscript step by step: the sector
-expansion, Eqs.~(4) and~(5), Lemma~4, the cumulative parities and Lemma~5, and the random
-graph with Lemmas~6 to~9. Where a statement of \texttt{main.tex} is false as written,
-the Lean statement is the corrected one; where a proof is missing or does not follow,
-Lean supplies one. \texttt{docs/Guide.md} lists these differences with line numbers.
-Line numbers of \texttt{main.tex}, here and in \texttt{docs/Guide.md}, refer to its
-Overleaf commit \texttt{91d0003}. The
-objects of this chapter come from LeanHaar (moments, Haar measure, local gates, layers)
-and Physlib (complete positivity and the trace dual).
+The Lean theorem
+\texttt{openBrickworkMoment\_\allowbreak{}optimal\_\allowbreak{}error\_\allowbreak{}le} proves the open-chain
+bound of \texttt{main.tex}. Its proof is in \texttt{Paper/OpenChain.lean}.
+This blueprint follows the manuscript's steps: expanding the second moment channel
+in the operators $P_a$, expressing the design error through the transition matrix
+$\Lambda^{(L)}$ and then through $\chi^2(\tilde\Lambda e_a\|\pi_a)$, changing to
+cumulative parities, and bounding the number of ancestors of the random graph.
+References to the manuscript use these concepts and its section or TeX labels,
+not its changing equation and lemma numbers. The manuscript version is Overleaf
+commit \texttt{7714e0a}; \texttt{docs/Guide.md} gives the concept map and records
+corrections and proof gaps. The mathematical statements here are those proved in Lean.
+
+Within \texttt{BrickworkDesign}, the general graph results live in
+\texttt{Probability/\allowbreak{}RandomGraph.lean}, the convergence argument for the open chain in
+\texttt{Parity/\allowbreak{}OpenConvergence.lean}, and the final assembly in
+\texttt{Paper/OpenChain.lean}.
+We reuse Haar measure, moment channels, local gates, layers, and vectorization from
+LeanHaar, and complete positivity and the adjoint for the trace pairing from Physlib.
+Imported definitions are labeled by their library below.
+In the dependency graph, a light-green box means that the definition is available
+in Lean, whether it is defined here or imported. The color records formalization
+status; it does not identify the library.
 
 Throughout, $n = 2m$ qudits of dimension $q$ sit on an open chain, and
 \[
@@ -17,27 +28,27 @@ Throughout, $n = 2m$ qudits of dimension $q$ sit on an open chain, and
 Lean numbers sites from $0$, so the manuscript's pair $(i, i+1)$ is Lean's pair
 $(i-1, i)$.
 
-\section{Moments and the brickwork circuit}
+\section{Moment channels and the brickwork circuit}
 
-\begin{definition}[Haar measure]\label{def:haarProb}
+\begin{definition}[Haar measure (LeanHaar)]\label{def:haarProb}
   \lean{SchurWeyl.haarProb}\leanok
   $\Haar_d$ is the Haar probability measure on the unitary group $U(d)$: Mathlib's Haar
   measure, normalized on the whole compact group.
 \end{definition}
 
-\begin{definition}[Moment channel]\label{def:momentOp}
+\begin{definition}[Moment channel (LeanHaar)]\label{def:momentOp}
   \lean{SchurWeyl.momentOp}\leanok
-  For a finite measure $\mu$ on $U(d)$, the $k$-th moment of $\mu$ is the linear map on
+  For a finite measure $\mu$ on $U(d)$, the $k$-th moment channel of $\mu$ is the linear map on
   $d^k \times d^k$ matrices
   \[
     \Phi_\mu(X) = \int U^{\dagger \otimes k} X\, U^{\otimes k} \, d\mu(U).
   \]
   This is the Heisenberg convention of \texttt{main.tex}. For a circuit that applies $U_1$
-  and then $U_2$, the moment is $\Phi_{U_1} \circ \Phi_{U_2}$: the first gate in time is
+  and then $U_2$, the moment channel is $\Phi_{U_1} \circ \Phi_{U_2}$: the first gate in time is
   the leftmost factor.
 \end{definition}
 
-\begin{definition}[Local gate]\label{def:localGate}
+\begin{definition}[Local gate (LeanHaar)]\label{def:localGate}
   \lean{SchurWeyl.Circuits.localGate}\leanok
   For an ordered list $g = (i_1, \dots, i_s)$ of distinct sites of $n$ qudits,
   $\mathrm{localGate}_g$ maps $U \in U(q^s)$ to the unitary on $(\mathbb{C}^q)^{\otimes n}$
@@ -46,7 +57,7 @@ $(i-1, i)$.
   ordered pairs, $s = 2$.
 \end{definition}
 
-\begin{definition}[Layers of the open chain]\label{def:openLayer}
+\begin{definition}[Layers of the open chain (LeanHaar)]\label{def:openLayer}
   \lean{SchurWeyl.Circuits.openLayer, SchurWeyl.Circuits.ringPairs, SchurWeyl.Circuits.openLayer_pairwise_disjoint}\leanok
   Layer $t$ of the open chain is a list of disjoint pairs of sites. In the manuscript's
   numbering, for even $t$ it is the full matching $(1,2), (3,4), \dots, (n-1,n)$, the
@@ -56,28 +67,29 @@ $(i-1, i)$.
   disjoint.
 \end{definition}
 
-\begin{definition}[Brickwork moment]\label{def:circuit}
+\begin{definition}[Brickwork moment channel]\label{def:circuit}
   \lean{SchurWeyl.Circuits.momentOp_openBrickwork}\leanok
   \uses{def:momentOp, def:haarProb, def:localGate, def:openLayer}
-  For a pair $g$ let $\Phi_g$ be the second moment of the image of $\Haar_{q^2}$ under
-  $\mathrm{localGate}_g$. The moment of layer $t$ is the product of the $\Phi_g$ over the
-  pairs $g$ of layer $t$, and the moment of the first $d$ layers is
+  For a pair $g$ let $\Phi_g$ be the second moment channel of the image of $\Haar_{q^2}$ under
+  $\mathrm{localGate}_g$. The moment channel of layer $t$ is the product of the $\Phi_g$ over the
+  pairs $g$ of layer $t$, and the moment channel of the first $d$ layers is
   $B_d = \Phi_{\mathrm{layer}\,0} \cdots \Phi_{\mathrm{layer}\,d-1}$. With
-  $\Phiodd$ and $\Phieven$ the moments of layers $0$ and $1$,
+  $\Phiodd$ and $\Phieven$ the moment channels of layers $0$ and $1$,
   \[
     \Phi^{(L)} = B_{2L+1} = (\Phiodd \Phieven)^L \Phiodd ,
   \]
-  the moment of $2L+1$ layers of independent two-qudit Haar gates. In Lean these
+  the moment channel of $2L+1$ layers of independent two-qudit Haar gates. In Lean these
   products are local \texttt{let} bindings in each statement.
-  \texttt{momentOp\_openBrickwork} shows that $B_d$ is the second moment of the random
+  \texttt{momentOp\_openBrickwork} shows that $B_d$ is the second moment channel of the random
   circuit whose gates are independent and Haar distributed.
 \end{definition}
 
 \begin{definition}[CP order and optimal error]\label{def:cpOrder}
   \lean{MatrixMap.IsCompletelyPositive}\leanok
   \uses{def:circuit}
-  For linear maps $A, B$ on matrices, $A \cp B$ means that $B - A$ is completely
-  positive. Let $\Phi_H$ be the second moment of $\Haar_{q^n}$. The optimal error of
+  Complete positivity is imported from Physlib. For linear maps $A, B$ on matrices,
+  $A \cp B$ means that $B - A$ is completely positive. Let $\Phi_H$ be the second moment
+  channel of $\Haar_{q^n}$. The optimal error of
   $\Phi^{(L)}$ is
   \[
     \varepsilon^*(L) = \inf\{\varepsilon \in \mathbb{R} :
@@ -93,45 +105,45 @@ $(i-1, i)$.
 The following results are proved in the libraries this project depends on. They are
 listed here so that the dependency graph shows where the proof uses them.
 
-\begin{definition}[Trace dual]\label{def:dual}
+\begin{definition}[Adjoint for the trace pairing (Physlib)]\label{def:dual}
   \lean{MatrixMap.dual}\leanok
-  The trace dual $T^*$ of a linear map $T$ on matrices is defined by
-  $\Tr(Y\, T(X)) = \Tr(T^*(Y)\, X)$ for all $X, Y$. The pairing is bilinear, so no complex
+  The adjoint for the trace pairing $T^\vee$ of a linear map $T$ on matrices is defined by
+  $\Tr(Y\, T(X)) = \Tr(T^\vee(Y)\, X)$ for all $X, Y$. The pairing is bilinear, so no complex
   conjugation appears.
 \end{definition}
 
-\begin{definition}[Vectorization]\label{def:matrixVec}
+\begin{definition}[Vectorization (LeanHaar)]\label{def:matrixVec}
   \lean{SchurWeyl.matrixVec}\leanok
   $\operatorname{vec}(X)$ is the vector of entries of $X$, indexed by (row, column). Its
   inner product is the Hilbert-Schmidt pairing
   $\langle \operatorname{vec} X, \operatorname{vec} Y\rangle = \Tr(X^\dagger Y)$.
 \end{definition}
 
-\begin{lemma}[Moments of circuits]\label{lem:momentOp_circuit}
+\begin{lemma}[Moment channels of circuits]\label{lem:momentOp_circuit}
   \lean{SchurWeyl.Circuits.momentOp_circuit, SchurWeyl.momentOp_isCompletelyPositive, SchurWeyl.momentOp_isTracePreserving, SchurWeyl.momentOp_one, SchurWeyl.trace_mul_momentOp, SchurWeyl.momentOp_dirac}\leanok
   \uses{def:momentOp, def:localGate, def:haarProb}
-  The product of the gate moments $\Phi_{g_1} \cdots \Phi_{g_N}$ is the moment of the
+  The product of the gate moment channels $\Phi_{g_1} \cdots \Phi_{g_N}$ is the moment channel of the
   random unitary $U_N \cdots U_1$ with independent Haar gates $U_i$ on the blocks $g_i$.
-  Every moment of a probability measure is completely positive, trace preserving and
+  Every moment channel of a probability measure is completely positive, trace preserving and
   unital, $\Tr(Y\Phi_\mu(X)) = \int \Tr(Y U^{\dagger\otimes k} X U^{\otimes k})\, d\mu(U)$,
-  and the moment of a point mass $\delta_U$ is $X \mapsto U^{\dagger\otimes k} X U^{\otimes k}$.
+  and the moment channel of a point mass $\delta_U$ is $X \mapsto U^{\dagger\otimes k} X U^{\otimes k}$.
 \end{lemma}
 
 \begin{proof}\leanok
   Proved in LeanHaar.
 \end{proof}
 
-\begin{lemma}[Haar moments]\label{lem:k2_moment}
+\begin{lemma}[Haar moment channels]\label{lem:k2_moment}
   \lean{k2_moment, SchurWeyl.momentOp_haar_eq_sum}\leanok
   \uses{def:momentOp, def:haarProb}
-  For $d \ge 2$, the second Haar moment on $U(d)$ is
+  For $d \ge 2$, the second Haar moment channel on $U(d)$ is
   \[
     \Phi_{\Haar_d}(X) = \frac{\Tr X - d^{-1}\Tr(F_d X)}{d^2-1}\, I
       + \frac{\Tr(F_d X) - d^{-1}\Tr X}{d^2-1}\, F_d ,
   \]
   with $F_d$ the swap of the two copies of $\mathbb{C}^d$; for $d = q^n$ this is the global
-  swap $F^{\otimes n}$ of Lemma~\ref{lem:twoCopySector_mul_swap}. More generally, for
-  $k \le d$ the $k$-th Haar moment is the Weingarten combination of the permutation
+  swap $F^{\otimes n}$ of Lemma~\ref{lem:bitstringProjector_mul_swap}. More generally, for
+  $k \le d$ the $k$-th Haar moment channel is the Weingarten combination of the permutation
   operators $P_\sigma$ with coefficients $\mathcal{G}^{-1} v$, where $\mathcal{G}$ is the
   Gram matrix of the $P_\sigma$ and $v_\sigma = \Tr(P_{\sigma^{-1}} X)$.
 \end{lemma}
@@ -144,9 +156,9 @@ listed here so that the dependency graph shows where the proof uses them.
   \lean{SchurWeyl.Circuits.prod_momentOp_eq_weingarten_sum, SchurWeyl.Circuits.layerPerm_eq_sitePiProd}\leanok
   \uses{def:momentOp, def:localGate, def:haarProb}
   Let a layer consist of Haar gates on $s$ sites each, on disjoint blocks that cover all
-  $n$ sites, and let $k \le q^s$. For every matrix $X$, the moment of the layer is
+  $n$ sites, and let $k \le q^s$. For every matrix $X$, the moment channel of the layer is
   \[
-    C(X) = \sum_{\sigma, \sigma'} \Big(\prod_g (\mathcal{G}^{-1})_{\sigma_g \sigma'_g}\Big)
+    T(X) = \sum_{\sigma, \sigma'} \Big(\prod_g (\mathcal{G}^{-1})_{\sigma_g \sigma'_g}\Big)
       \Tr(P_{\sigma'}^\dagger X)\, P_\sigma ,
   \]
   with one copy permutation $\sigma_g, \sigma'_g$ per gate, $P_\sigma$ the tensor product of
@@ -159,23 +171,23 @@ listed here so that the dependency graph shows where the proof uses them.
   Proved in LeanHaar.
 \end{proof}
 
-\begin{lemma}[Disjoint layers are self-dual and idempotent]\label{lem:dual_prod_momentOp_of_disjoint}
+\begin{lemma}[Disjoint layers are equal to their adjoints and idempotent]\label{lem:dual_prod_momentOp_of_disjoint}
   \lean{SchurWeyl.Circuits.dual_prod_momentOp, SchurWeyl.Circuits.dual_prod_momentOp_of_disjoint, SchurWeyl.Circuits.prod_momentOp_mul_self_of_disjoint}\leanok
   \uses{def:dual, def:momentOp, def:localGate, def:haarProb}
-  The trace dual of a product of gate moments is the product in reverse order. If the
-  gates act on pairwise disjoint blocks, the product $C$ of their moments satisfies
-  $C^* = C$ and $C C = C$. This includes partial and empty layers.
+  The adjoint for the trace pairing of a product of gate moment channels is the product in reverse order. If the
+  gates act on pairwise disjoint blocks, the product $T$ of their moment channels satisfies
+  $T^\vee = T$ and $T T = T$. This includes partial and empty layers.
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:momentOp_circuit}
-  Proved in LeanHaar. Haar gates have the same law as their inverses, which reverses the
+  Proved in LeanHaar. Haar gates have the same distribution as their inverses, which reverses the
   schedule; gates on disjoint blocks commute; and a Haar average is idempotent.
 \end{proof}
 
 \section{The main theorem}
 
-\begin{theorem}[Main-text Theorem of main.tex, open chain]\label{thm:main}
+\begin{theorem}[Open-chain relative 2-design bound]\label{thm:main}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_le}\leanok
   \uses{def:cpOrder}
   Let $q \ge 2$ and $m > 0$. For every $L \ge 0$,
@@ -185,21 +197,21 @@ listed here so that the dependency graph shows where the proof uses them.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{thm:openBrickworkMoment_optimal_error_eq_diagonal, thm:openBrickworkMoment_diagonal_eq_chiSquared, lem:pinnedBits_injective, thm:chiSquared_openHalfWord_eq, lem:openSpinLayers_chiSquared_nonneg, thm:openSpinLayers_chiSquared_le_of_graphs}
-  By Eq.~(5) (Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal}), the
-  optimal error is the largest diagonal deviation $|(\Lambda_{\Phi^{(L)}})_{aa}/\pi(a) - 1|$
-  of the sector matrix of $\Phi^{(L)}$. By Lemma~4
-  (Theorem~\ref{thm:openBrickworkMoment_diagonal_eq_chiSquared}),
-  $(\Lambda_{\Phi^{(L)}})_{aa}/\pi(a) - 1$ is the $\chi^2$ divergence of a column of the
-  half-word from the Haar law of its parity class. Write $a$ in cumulative parities (Lemma~\ref{lem:pinnedBits_injective}); then
-  this divergence is the $\chi^2$ divergence of the pinned chain started at a point
-  (Theorem~\ref{thm:chiSquared_openHalfWord_eq}). It is nonnegative, so the absolute value
-  drops, and the random-graph argument
-  (Theorem~\ref{thm:openSpinLayers_chiSquared_le_of_graphs}) bounds it by
-  $(1 + c\, r^L)^m - 1$.
+  \uses{thm:openBrickworkMoment_optimal_error_eq_diagonal, lem:bitstringOfCumulativeParities_injective, thm:chiSquared_openLayers_eq_cumulativeParities, thm:openCumulativeParityLayers_chiSquared_le}
+  The expression for the design error
+  (Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal}) identifies it with
+  the largest $\chi^2(\tilde\Lambda e_a\|\pi_a)$. The final Lean proof uses this
+  identity directly. The diagonal expression
+  (Theorem~\ref{thm:openBrickworkMoment_diagonal_eq_chiSquared}) and nonnegativity
+  (Lemma~\ref{lem:openCumulativeParityLayers_chiSquared_nonneg}) explain the intermediate steps
+  but need not be invoked again. For each input $a$, write its cumulative parities
+  (Lemma~\ref{lem:bitstringOfCumulativeParities_injective}) and identify the divergence with that of the
+  Markov chain in the $y$ basis started at this bitstring
+  (Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}). The bound using the random graph
+  (Theorem~\ref{thm:openCumulativeParityLayers_chiSquared_le}) bounds each term by
+  $(1 + c\, r^L)^m - 1$, and hence bounds their maximum.
 \end{proof}
 
-The appendix of \texttt{main.tex} states the weaker exponent $n$ (Lemma~9 and its final
-bound). Neither its proof nor Lean's proves the bound for the periodic chain, where Lean
+The appendix of \texttt{main.tex} states the weaker exponent $n$ in its bound on $\EE_G[b^{|A_G|}]$ (\texttt{lemma:expectation\_graph}) and final bound in ``Putting everything together''. Neither its proof nor Lean's proves the bound for the periodic chain, where Lean
 has only a conditional bound
-(Theorem~\ref{thm:brickworkMoment_cp_bound_of_halfWord_mixing}).
+(Theorem~\ref{thm:brickworkMoment_cp_bound_of_chiSquared_le}).

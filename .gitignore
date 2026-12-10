@@ -7,3 +7,12 @@
 /blueprint/src/web.paux
 /blueprint/print/*
 !/blueprint/print/print.pdf
+
+# Local documentation tools and LaTeX intermediates.
+/venv/
+/docs/*.aux
+/docs/*.fdb_latexmk
+/docs/*.fls
+/docs/*.log
+/docs/*.out
+/docs/*.synctex.gz

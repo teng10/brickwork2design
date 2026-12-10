@@ -1,23 +1,17 @@
-This chapter turns the CP order into statements about sector matrices. It proves Eq.~(4)
-of \texttt{main.tex} (the optimal error is the largest relative error of a sector entry),
-Eq.~(5) (the diagonal entries suffice) and Lemma~4 (each diagonal error is a $\chi^2$
-divergence of a column of the half-word); Lemma~3 is proved on the way but not used.
+This chapter proves the manuscript's two identities
+\[
+  \varepsilon^*(L)=\max_a\left|\frac{\Lambda^{(L)}_{aa}}{\pi(a)}-1\right|
+  =\max_a\chisq{\tilde\Lambda e_a}{\pi_a}.
+\]
+The first expresses the CP comparison through the transition probabilities in the $\Pi_a$ basis; the second expresses the diagonal error as a divergence from the stationary distribution. These are the arguments in ``Mapping the design error to a Markov chain'' and its appendices. Detailed balance for individual layers is also proved here, although this reduction uses the trace dual instead.
 
-Throughout, $\Phi_H$ is the second moment of $\Haar_{q^n}$. For a linear map $T$ on
-two-copy matrices, $\Lambda_T$ is its sector matrix,
-$(\Lambda_T)_{ab} = \Tr(E_a T(\Pi_b))$ (Definition~\ref{def:twoCopySectorKernel}), and
-$J = \Lambda_{\Phi_H}$. By Lemma~\ref{lem:twoCopySectorKernel_haarMoment},
-$J_{ab} = \pi(a)$ when $a$ and $b$ have the same parity and $J_{ab} = 0$ otherwise. With
-$e_b$ the unit vector at $b$, we write $\pi_b = J e_b$ for the column of $J$ at $b$: it is
-$\pi$ on the parity class of $b$ and $0$ elsewhere. A gate schedule is a circuit in the
-sense of the previous chapter, with gates on any number $s$ of sites as in
-Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}: a finite list of
-blocks $g_1, \dots, g_N$, each an ordered list of $s$ distinct sites among $n$; its
-moment is $\Phi_{g_1} \cdots \Phi_{g_N}$, where $\Phi_g$ is the second moment of $\Haar_{q^s}$
-placed on the sites of $g$. The sector matrices of $\Phi_H$ and of every gate schedule
-are real (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}). Where
-Lean takes real parts of sector entries, we write them only for maps that are not of
-these two kinds.
+Throughout, $\Phi_H$ is the second moment channel of $\Haar_{q^n}$. For the general lemmas we write
+\[
+  (\Lambda_T)_{ab}=2^{-n}\Tr(P_aT(\Pi_b)),\qquad J=\Lambda_{\Phi_H}.
+\]
+This is the coefficient formula of Definition~\ref{def:transitionMatrix}. In particular, $\Lambda_{\Phi^{(L)}}=\Lambda^{(L)}$ is the manuscript's transition matrix. By Lemma~\ref{lem:transitionMatrix_haarMoment}, $J_{ab}=\pi(a)$ when $a$ and $b$ have the same parity, and $J_{ab}=0$ otherwise. We write $\pi_b=Je_b$ for the stationary distribution of the parity sector containing $b$, extended by zero to the other parity sector. Here $e_b$ is the unit vector at $b$.
+
+The general lemmas allow a finite list of Haar gates on blocks $g_1,\ldots,g_N$, each an ordered list of $s$ distinct sites among $n$. Its second moment channel is $\Phi_{g_1}\cdots\Phi_{g_N}$, with $\Phi_g$ obtained from Haar measure on $U(q^s)$. These channels and $\Phi_H$ have real coefficient matrices (Lemma~\ref{lem:transitionMatrix_prod_momentOp_mem_colStochastic}). We therefore display real parts only for a general linear map where reality has not been assumed.
 
 \section{The \texorpdfstring{$\chi^2$}{chi-squared} divergence}
 
@@ -39,8 +33,8 @@ these two kinds.
   \[
     \chisq{\mu}{\nu} = \sum_{x \in X} \frac{(\mu(x) - \nu(x))^2}{\nu(x)} .
   \]
-  The right side is the third expression in Lemma~4 of \texttt{main.tex} (l.764) and the
-  definition of $\chi^2$ in its notation table (l.337).
+  The right side is the centered divergence in the $\chi^2$ identity of
+  \texttt{main.tex} (\texttt{lemma:\allowbreak{}design\_\allowbreak{}error\_\allowbreak{}chi\_\allowbreak{}square}) and its notation table.
 \end{lemma}
 
 \begin{proof}\leanok
@@ -48,7 +42,7 @@ these two kinds.
   $x$, using the two normalizations.
 \end{proof}
 
-\section{Trace duals and the half-word}
+\section{The adjoint and the product \texorpdfstring{$\Psi^\vee\Psi$}{Psi-adjoint Psi}}
 
 \begin{lemma}[Trace dual of a product]\label{lem:dual_mul}
   \lean{MatrixMap.dual_mul, MatrixMap.dual_one}\leanok
@@ -56,62 +50,62 @@ these two kinds.
   For linear maps $S, T$ on complex matrices indexed by a finite set, with trace duals
   as in Definition~\ref{def:dual},
   \[
-    (S T)^* = T^* S^*, \qquad 1^* = 1 .
+    (S T)^\vee = T^\vee S^\vee, \qquad 1^\vee = 1 .
   \]
 \end{lemma}
 
 \begin{proof}\leanok
   By cyclicity of the trace, the identity of Definition~\ref{def:dual} reads
-  $\Tr(T(A)\, B) = \Tr(A\, T^*(B))$ for all $A, B$, which is how Physlib states it. Both
+  $\Tr(T(A)\, B) = \Tr(A\, T^\vee(B))$ for all $A, B$, which is how Physlib states it. Both
   claims follow from the uniqueness of the trace dual. For the first,
-  $\Tr(S(T(A))\, B) = \Tr(T(A)\, S^*(B)) = \Tr(A\, T^*(S^*(B)))$.
+  $\Tr(S(T(A))\, B) = \Tr(T(A)\, S^\vee(B)) = \Tr(A\, T^\vee(S^\vee(B)))$.
 \end{proof}
 
-\begin{lemma}[Sector matrix of the trace dual]\label{lem:twoCopySectorKernel_dual}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_dual}\leanok
-  \uses{def:twoCopySectorKernel, def:dual}
-  Let $q \ge 2$ and let $T$ be a linear map on two-copy matrices of $n$ qudits. For all
+\begin{lemma}[Coefficients of the adjoint]\label{lem:transitionMatrix_dual}
+  \lean{SchurWeyl.Circuits.transitionMatrix_dual}\leanok
+  \uses{def:transitionMatrix, def:dual}
+  Let $q \ge 2$ and let $T$ be a linear map on matrices on two copies of the register of $n$ qudits. For all
   $a, b \in \{0,1\}^n$,
   \[
-    (\Lambda_{T^*})_{ab} = \frac{\Tr E_a}{\Tr E_b}\, (\Lambda_T)_{ba} .
+    (\Lambda_{T^\vee})_{ab} = \frac{\Tr P_a}{\Tr P_b}\, (\Lambda_T)_{ba} .
   \]
   No complex conjugation appears, because the trace pairing is bilinear, and $T$ need
   not equal its dual.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_eq_trace, lem:trace_twoCopySector}
-  By Lemma~\ref{lem:twoCopySectorKernel_eq_trace}, the identity of
+  \uses{lem:transitionMatrix_eq_trace, lem:trace_bitstringProjector}
+  By Lemma~\ref{lem:transitionMatrix_eq_trace}, the identity of
   Definition~\ref{def:dual} and cyclicity of the trace,
-  $(\Lambda_{T^*})_{ab} \Tr E_b = \Tr(E_a T^*(E_b)) = \Tr(T(E_a) E_b)
-  = (\Lambda_T)_{ba} \Tr E_a$. Divide by $\Tr E_b$, which is positive by
-  Lemma~\ref{lem:trace_twoCopySector}.
+  $(\Lambda_{T^\vee})_{ab} \Tr P_b = 2^{-n}\Tr(P_a T^\vee(P_b)) = 2^{-n}\Tr(T(P_a) P_b)
+  = (\Lambda_T)_{ba} \Tr P_a$. Divide by $\Tr P_b$, which is positive by
+  Lemma~\ref{lem:trace_bitstringProjector}.
 \end{proof}
 
-\begin{lemma}[Lemma~3 of main.tex]\label{lem:twoCopySectorKernel_detailedBalance_of_disjoint}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_detailedBalance_of_disjoint}\leanok
-  \uses{def:twoCopySectorKernel, def:localGate, def:momentOp, def:haarProb}
+\begin{lemma}[Detailed balance for disjoint layers]\label{lem:transitionMatrix_detailedBalance_of_disjoint}
+  \lean{SchurWeyl.Circuits.transitionMatrix_detailedBalance_of_disjoint}\leanok
+  \uses{def:transitionMatrix, def:localGate, def:momentOp, def:haarProb}
   Let $q \ge 2$ and let $C$ be the moment of a gate schedule whose blocks are pairwise
   disjoint. For all $a, b \in \{0,1\}^n$,
   \[
-    (\Lambda_C)_{ab} = \frac{\Tr E_a}{\Tr E_b}\, (\Lambda_C)_{ba} .
+    (\Lambda_C)_{ab} = \frac{\Tr P_a}{\Tr P_b}\, (\Lambda_C)_{ba} .
   \]
-  For $a$ and $b$ of the same parity, $\Tr E_a / \Tr E_b = \pi(a)/\pi(b)$, so this is
-  the detailed balance $\pi(b)\Lambda_{ab} = \pi(a)\Lambda_{ba}$ that Lemma~3 states for
+  For $a$ and $b$ of the same parity, $\Tr P_a / \Tr P_b = \pi(a)/\pi(b)$, so this is
+  the detailed balance $\pi(b)\Lambda_{ab} = \pi(a)\Lambda_{ba}$ that the manuscript states for
   $\Lodd = \Lambda_{\Phiodd}$ and $\Leven = \Lambda_{\Phieven}$; for different parities both sides vanish
-  (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}). The schedule
+  (Lemma~\ref{lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne}). The schedule
   may be a partial layer. Theorem~\ref{thm:main} does not use this lemma: it uses
   detailed balance only in cumulative-parity coordinates
-  (Lemma~\ref{lem:openSpinLayer_detailedBalance}).
+  (Lemma~\ref{lem:openCumulativeParityLayer_detailedBalance}).
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_dual, lem:dual_prod_momentOp_of_disjoint}
+  \uses{lem:transitionMatrix_dual, lem:dual_prod_momentOp_of_disjoint}
   A layer of Haar gates on disjoint blocks equals its own trace dual (Lemma~\ref{lem:dual_prod_momentOp_of_disjoint}): the dual
   inverts each gate and reverses their order, an inverted Haar gate is again Haar, and
-  gates on disjoint blocks commute. Lemma~\ref{lem:twoCopySectorKernel_dual} with
+  gates on disjoint blocks commute. Lemma~\ref{lem:transitionMatrix_dual} with
   $T = C$ gives the identity. \texttt{main.tex} argues instead from detailed balance of
-  each gate and commutation of the gates (l.731-750).
+  each gate and commutation of the gates (\texttt{lemma:\allowbreak{}detailed\_\allowbreak{}balance\_\allowbreak{}half\_\allowbreak{}layer}).
 \end{proof}
 
 \begin{lemma}[Trace dual of the brickwork moment]\label{lem:openBrickworkMoment_dual}
@@ -120,7 +114,7 @@ these two kinds.
   For a depth $d$, list the gates of layers $0, \dots, d-1$ of the open chain layer by
   layer as $g_1, \dots, g_N$, so that $B_d = \Phi_{g_1} \cdots \Phi_{g_N}$. Then
   \[
-    B_d^* = \Phi_{g_N} \cdots \Phi_{g_1} .
+    B_d^\vee = \Phi_{g_N} \cdots \Phi_{g_1} .
   \]
   The other names give $B_{d+1} = B_d\, \Phi_{\mathrm{layer}\,d}$, where
   $\Phi_{\mathrm{layer}\,d}$ is the product of the $\Phi_g$ over the gates $g$ of layer
@@ -136,33 +130,33 @@ these two kinds.
   not change their joint law (Lemma~\ref{lem:dual_prod_momentOp_of_disjoint}). The recursions are list algebra.
 \end{proof}
 
-\begin{lemma}[Palindromes of self-dual idempotent letters]\label{lem:prod_ofFn_mul_dual_self}
+\begin{lemma}[Alternating products of idempotent maps]\label{lem:prod_ofFn_mul_dual_self}
   \lean{SchurWeyl.Circuits.prod_ofFn_mul_dual_self}\leanok
   \uses{def:dual}
-  Let $f_0, f_1, f_2, \dots$ be linear maps on matrices with $f_t^* = f_t$,
+  Let $f_0, f_1, f_2, \dots$ be linear maps on matrices with $f_t^\vee = f_t$,
   $f_t f_t = f_t$, and $f_t = f_{t'}$ whenever $t \equiv t' \pmod 2$. Then for every
   $h \ge 0$,
   \[
-    (f_0 f_1 \cdots f_h)\,(f_0 f_1 \cdots f_h)^* = f_0 f_1 \cdots f_{2h} .
+    (f_0 f_1 \cdots f_h)\,(f_0 f_1 \cdots f_h)^\vee = f_0 f_1 \cdots f_{2h} .
   \]
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:dual_mul}
   By Lemma~\ref{lem:dual_mul} and self-duality,
-  $(f_0 \cdots f_h)^* = f_h f_{h-1} \cdots f_0$, and by the parity condition
-  $f_{h-1} \cdots f_0 = f_{h+1} \cdots f_{2h}$. The letter $f_h$ then appears twice in
+  $(f_0 \cdots f_h)^\vee = f_h f_{h-1} \cdots f_0$, and by the parity condition
+  $f_{h-1} \cdots f_0 = f_{h+1} \cdots f_{2h}$. The factor $f_h$ then appears twice in
   the middle, and $f_h f_h = f_h$.
 \end{proof}
 
-\begin{lemma}[Half-word factorization]\label{lem:openBrickworkMoment_mul_dual_self}
+\begin{lemma}[The identity $\Phi^{(L)}=\Psi^\vee\Psi$]\label{lem:openBrickworkMoment_mul_dual_self}
   \lean{SchurWeyl.Circuits.openBrickworkMoment_mul_dual_self}\leanok
   \uses{def:circuit, def:dual}
-  For every $h \ge 0$, $B_{h+1} B_{h+1}^* = B_{2h+1}$. In particular
-  $\Phi^{(L)} = W W^*$ with $W = B_{L+1}$. Lean states this for the $k$-th moment, for
-  every $k$. The proof of Lemma~\ref{lem:prod_ofFn_mul_dual_self} also shows that $W^*$
-  is the moment of the last $L+1$ layers of $\Phi^{(L)}$; Lean does not state this
-  separately.
+  For every $h\ge0$, $B_{h+1}B_{h+1}^\vee=B_{2h+1}$. In particular, with the manuscript's notation,
+  \[
+    \Psi=B_{L+1}^\vee,\qquad \Phi^{(L)}=\Psi^\vee\Psi.
+  \]
+  Here $B_{L+1}$ is the second moment channel of the first $L+1$ physical layers, in the Heisenberg composition convention. Lean proves the identity for every moment order $k$. The proof of Lemma~\ref{lem:prod_ofFn_mul_dual_self} also identifies $\Psi$ with the second moment channel of the last $L+1$ layers of the full circuit; this is not stated as a separate Lean theorem.
 \end{lemma}
 
 \begin{proof}\leanok
@@ -173,20 +167,18 @@ these two kinds.
 \end{proof}
 
 \begin{remark}
-  In \texttt{main.tex} the half-word is the sector matrix $\tilde\Lambda$ of Lemma~4, and
-  the proof writes $\Lambda^{(L)} = \tilde\Lambda^{\mathrm{rev}} \tilde\Lambda$ using
-  $\Lodd^2 = \Lodd$ or $\Leven^2 = \Leven$ depending on the parity of $L$, then reverses
-  products with detailed balance. Lean factors the channel, $\Phi^{(L)} = W W^*$, with no
-  case split on $L$, and reverses with the trace dual;
-  Lemma~\ref{lem:twoCopySectorKernel_dual} turns the trace dual into the weighted
-  transpose that detailed balance gives in \texttt{main.tex}. The column $\Lambda_{W^*}
-  e_a$ is the column $\tilde\Lambda e_a$ of \texttt{main.tex}. See \texttt{docs/Guide.md},
-  ``Same argument in another form''.
+  The manuscript writes $\Lambda^{(L)}=\tilde\Lambda^{\mathrm{rev}}\tilde\Lambda$, where $\tilde\Lambda=\Lambda_\Psi$. Equivalently,
+  $\tilde\Lambda=\Lambda^{(L/2)}$ for even $L$, and
+  $\tilde\Lambda=\Leven\Lambda^{((L-1)/2)}$ for odd $L$.
+  It uses $\Lodd^2=\Lodd$ or $\Leven^2=\Leven$ and detailed balance of the individual layers to reverse the product.
+  Lean proves $\Phi^{(L)}=\Psi^\vee\Psi$ without a case split on $L$.
+  Lemma~\ref{lem:transitionMatrix_dual} identifies the coefficients of $\Psi^\vee$ with the same weighted transpose.
+  Thus the column used below is exactly $\tilde\Lambda e_a$ from \texttt{main.tex}.
 \end{remark}
 
-\section{Complete positivity and sector bounds}
+\section{Complete positivity and transition probabilities}
 
-\begin{lemma}[Measure-and-prepare maps are CP]\label{lem:isCompletelyPositive_of_posSemidef_expansion}
+\begin{lemma}[Complete positivity of the operator expansion]\label{lem:isCompletelyPositive_of_posSemidef_expansion}
   \lean{SchurWeyl.BrickworkDesign.isCompletelyPositive_of_posSemidef_expansion}\leanok
   \uses{def:cpOrder}
   Let $M$ be a linear map from $A \times A$ to $B \times B$ complex matrices, with $A$
@@ -206,41 +198,40 @@ these two kinds.
   semidefinite. Physlib's Choi criterion gives complete positivity.
 \end{proof}
 
-The appendix of \texttt{main.tex} (l.474) argues that $X \mapsto \Tr(P_b X) P_a$ sends
+The CP comparison in the appendix ``Second moment and distance to a 2 design'' argues that $X \mapsto \Tr(P_b X) P_a$ sends
 positive matrices to positive matrices, which is positivity;
 Lemma~\ref{lem:isCompletelyPositive_of_posSemidef_expansion} gives complete positivity.
 
 \begin{lemma}[Entrywise bounds give the CP inequalities]\label{lem:prod_momentOp_cp_of_entrywise}
   \lean{SchurWeyl.BrickworkDesign.prod_momentOp_cp_of_entrywise}\leanok
-  \uses{def:cpOrder, def:twoCopySectorKernel, def:localGate, def:momentOp, def:haarProb}
+  \uses{def:cpOrder, def:transitionMatrix, def:localGate, def:momentOp, def:haarProb}
   Let $q \ge 2$, $n > 0$, $\varepsilon \in \mathbb{R}$, and let $C$ be the moment of a
   gate schedule on $n$ qudits. Suppose that
   \[
-    C(X) = \sum_{a,b} (\Lambda_C)_{ab} \Tr(E_b X)\, \Pi_a
+    C(X) = 2^{-n}\sum_{a,b} (\Lambda_C)_{ab} \Tr(P_b X)\, \Pi_a
   \]
-  for every two-copy matrix $X$, and that $|(\Lambda_C)_{ab} - J_{ab}| \le \varepsilon
+  for every operator $X$ on two copies of the register, and that $|(\Lambda_C)_{ab} - J_{ab}| \le \varepsilon
   J_{ab}$ for all $a, b$. Then $(1-\varepsilon)\Phi_H \cp C \cp (1+\varepsilon)\Phi_H$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:isCompletelyPositive_of_posSemidef_expansion, lem:haarMoment_sector_reduction, lem:twoCopySector_mul, lem:trace_twoCopySector, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}
-  By Lemma~\ref{lem:haarMoment_sector_reduction}, $\Phi_H$ has the same expansion with
+  \uses{lem:isCompletelyPositive_of_posSemidef_expansion, lem:haarMoment_operator_expansion, lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:transitionMatrix_prod_momentOp_mem_colStochastic}
+  By Lemma~\ref{lem:haarMoment_operator_expansion}, $\Phi_H$ has the same expansion with
   coefficients $J$. So $C - (1-\varepsilon)\Phi_H$ and $(1+\varepsilon)\Phi_H - C$ are
-  measure-and-prepare maps with effects $E_b$, states $\Pi_a$ and coefficients
-  $(\Lambda_C)_{ab} - (1-\varepsilon)J_{ab}$ and $(1+\varepsilon)J_{ab} -
-  (\Lambda_C)_{ab}$. These coefficients are real
-  (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}) and, by the
-  entrywise bound, nonnegative. $E_b$ is positive semidefinite
-  (Lemma~\ref{lem:twoCopySector_mul}) and so is $\Pi_a$, since $\Tr E_a > 0$
-  (Lemma~\ref{lem:trace_twoCopySector}). Apply
+  sums of maps $X\mapsto\Tr(P_bX)\Pi_a$, with coefficients
+  $2^{-n}((\Lambda_C)_{ab}-(1-\varepsilon)J_{ab})$ and
+  $2^{-n}((1+\varepsilon)J_{ab}-(\Lambda_C)_{ab})$. These coefficients are real
+  (Lemma~\ref{lem:transitionMatrix_prod_momentOp_mem_colStochastic}) and, by the
+  entrywise bound, nonnegative. $P_b$ is positive semidefinite
+  (Lemma~\ref{lem:bitstringProjector_mul}) and so is $\Pi_a$, since $\Tr P_a > 0$
+  (Lemma~\ref{lem:trace_bitstringProjector}). Apply
   Lemma~\ref{lem:isCompletelyPositive_of_posSemidef_expansion} to both maps.
 \end{proof}
 
-\begin{lemma}[CP inequalities give entrywise bounds]\label{lem:twoCopySectorKernel_entrywise_of_cp}
-  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_entrywise_of_cp}\leanok
-  \uses{def:cpOrder, def:twoCopySectorKernel}
-  Let $q \ge 2$, $\varepsilon \in \mathbb{R}$, and let $T$ be any linear map on two-copy
-  matrices of $n$ qudits with $(1-\varepsilon)\Phi_H \cp T \cp (1+\varepsilon)\Phi_H$.
+\begin{lemma}[CP inequalities give entrywise bounds]\label{lem:transitionMatrix_entrywise_of_cp}
+  \lean{SchurWeyl.BrickworkDesign.transitionMatrix_entrywise_of_cp}\leanok
+  \uses{def:cpOrder, def:transitionMatrix}
+  Let $q \ge 2$, $\varepsilon \in \mathbb{R}$, and let $T$ be any linear map on matrices over two copies of $n$ qudits with $(1-\varepsilon)\Phi_H \cp T \cp (1+\varepsilon)\Phi_H$.
   Then for all $a, b \in \{0,1\}^n$,
   \[
     |\operatorname{Re}(\Lambda_T)_{ab} - J_{ab}| \le \varepsilon J_{ab} .
@@ -248,90 +239,85 @@ Lemma~\ref{lem:isCompletelyPositive_of_posSemidef_expansion} gives complete posi
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul, lem:trace_twoCopySector, lem:twoCopySectorKernel_eq_trace}
+  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace}
   A completely positive map is positive, so $T - (1-\varepsilon)\Phi_H$ and
   $(1+\varepsilon)\Phi_H - T$ send the positive semidefinite $\Pi_b$ to positive
-  semidefinite matrices, and their traces against the positive semidefinite $E_a$ are
-  nonnegative. By Lemma~\ref{lem:twoCopySectorKernel_eq_trace} these traces are
+  semidefinite matrices. Their traces against $P_a$, multiplied by $2^{-n}$, are
+  nonnegative. By Lemma~\ref{lem:transitionMatrix_eq_trace} these scaled traces are
   $(\Lambda_T)_{ab} - (1-\varepsilon)J_{ab}$ and $(1+\varepsilon)J_{ab} -
   (\Lambda_T)_{ab}$; their real parts give the two bounds. Only positivity of the two
   differences is used.
 \end{proof}
 
-\begin{lemma}[Support of the Haar sector matrix]\label{lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff}
-  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_haarMoment_re_ne_zero_iff}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb}
+\begin{lemma}[Support of the stationary distribution]\label{lem:transitionMatrix_haarMoment_re_ne_zero_iff}
+  \lean{SchurWeyl.BrickworkDesign.transitionMatrix_haarMoment_re_ne_zero_iff}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb}
   Let $q \ge 2$ and $n > 0$. For all $a, b \in \{0,1\}^n$, $J_{ab} \ne 0$ if and only if
   $\prod_i (-1)^{a_i} = \prod_i (-1)^{b_i}$, that is, $a$ and $b$ have the same parity.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_haarMoment, lem:trace_twoCopySector}
-  By Lemma~\ref{lem:twoCopySectorKernel_haarMoment}, $J_{ab}$ is
-  $\Tr E_a / \sum_c \Tr E_c$, the sum over the $c$ of the parity of $b$, when $a$ and
+  \uses{lem:transitionMatrix_haarMoment, lem:trace_bitstringProjector}
+  By Lemma~\ref{lem:transitionMatrix_haarMoment}, $J_{ab}$ is
+  $\Tr P_a / \sum_c \Tr P_c$, the sum over the $c$ of the parity of $b$, when $a$ and
   $b$ have the same parity, and $0$ otherwise. The traces are positive by
-  Lemma~\ref{lem:trace_twoCopySector}.
+  Lemma~\ref{lem:trace_bitstringProjector}.
 \end{proof}
 
-\begin{theorem}[Eq.~(4) of main.tex, corrected]\label{thm:openBrickworkMoment_optimal_error_eq}
+\begin{theorem}[Optimal error from the CP comparison]\label{thm:openBrickworkMoment_optimal_error_eq}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_eq, SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_isLeast, SchurWeyl.BrickworkDesign.prod_momentOp_optimal_error_isLeast, SchurWeyl.BrickworkDesign.openBrickworkMoment_relative_error_eq_trace}\leanok
-  \uses{def:cpOrder, def:circuit, def:twoCopySectorKernel}
-  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let $K = \Lambda_{\Phi^{(L)}}$. Let
+  \uses{def:cpOrder, def:circuit, def:transitionMatrix}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let
   \[
-    \mathcal{E} = \left\{ \frac{|K_{ab} - J_{ab}|}{J_{ab}} :
+    \mathcal{E} = \left\{ \frac{|\Lambda^{(L)}_{ab} - J_{ab}|}{J_{ab}} :
       a, b \in \{0,1\}^n,\ J_{ab} > 0 \right\}.
   \]
   Then $\mathcal{E}$ has a largest element, and it is the least $\varepsilon$ with
   $(1-\varepsilon)\Phi_H \cp \Phi^{(L)} \cp (1+\varepsilon)\Phi_H$. In particular
   \[
-    \varepsilon^*(L) = \max_{a, b :\, J_{ab} > 0} \frac{|K_{ab} - J_{ab}|}{J_{ab}} .
+    \varepsilon^*(L) = \max_{a, b :\, J_{ab} > 0} \frac{|\Lambda^{(L)}_{ab} - J_{ab}|}{J_{ab}} .
   \]
   The pairs with $J_{ab} > 0$ are the pairs of the same parity
-  (Lemma~\ref{lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff}), and for them
+  (Lemma~\ref{lem:transitionMatrix_haarMoment_re_ne_zero_iff}), and for them
   $J_{ab} = \pi(a)$. The first Lean name is the displayed equality, with $\varepsilon^*$
   an infimum and the maximum a supremum; the second states that the supremum is the
   largest element of $\mathcal{E}$ and the least admissible $\varepsilon$. The third
-  proves the second for any gate schedule on $n > 0$ qudits with a full-input sector
-  expansion. The fourth shows that, when $J_{ab} > 0$, the ratio in $\mathcal{E}$ equals
-  $|\Tr(P_a(\Phi^{(L)} - \Phi_H)(P_b))| / \Tr(P_a \Phi_H(P_b))$ with $P_a = 2^n E_a$,
+  proves the second for any gate schedule on $n > 0$ qudits with an operator expansion valid for every input. The fourth shows that, when $J_{ab} > 0$, the ratio in $\mathcal{E}$ equals
+  $|\Tr(P_a(\Phi^{(L)} - \Phi_H)(P_b))| / \Tr(P_a \Phi_H(P_b))$,
   and that this denominator is positive.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{thm:openBrickworkMoment_sector_reduction, lem:prod_momentOp_cp_of_entrywise, lem:twoCopySectorKernel_entrywise_of_cp, lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:trace_twoCopySector, lem:twoCopySectorKernel_eq_trace}
+  \uses{thm:openBrickworkMoment_operator_expansion, lem:prod_momentOp_cp_of_entrywise, lem:transitionMatrix_entrywise_of_cp, lem:transitionMatrix_haarMoment_re_ne_zero_iff, lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne, lem:transitionMatrix_prod_momentOp_mem_colStochastic, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace}
   The set $\mathcal{E}$ is finite and not empty ($J_{aa} > 0$), so it has a largest
   element $\varepsilon_0$. If $J_{ab} = 0$, then $a$ and $b$ have different parities and
-  $K_{ab} = 0$ by
-  Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}, so such pairs
+  $\Lambda^{(L)}_{ab} = 0$ by
+  Lemma~\ref{lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne}, so such pairs
   impose no condition: $\varepsilon \ge \varepsilon_0$ if and only if
-  $|K_{ab} - J_{ab}| \le \varepsilon J_{ab}$ for all $a, b$. With the sector expansion
-  (Theorem~\ref{thm:openBrickworkMoment_sector_reduction}),
+  $|\Lambda^{(L)}_{ab} - J_{ab}| \le \varepsilon J_{ab}$ for all $a, b$. With the expansion in the $P_a$
+  (Theorem~\ref{thm:openBrickworkMoment_operator_expansion}),
   Lemma~\ref{lem:prod_momentOp_cp_of_entrywise} shows that $\varepsilon_0$ is admissible,
-  and Lemma~\ref{lem:twoCopySectorKernel_entrywise_of_cp} shows that every admissible
+  and Lemma~\ref{lem:transitionMatrix_entrywise_of_cp} shows that every admissible
   $\varepsilon$ is at least $\varepsilon_0$. Lean proves this for every gate schedule with
-  a full-input sector expansion and applies it to the open chain, listing its gates layer
-  by layer. For the fourth name, $\Tr(P_a T(P_b)) = 4^n \Tr(E_b)\, (\Lambda_T)_{ab}$ for
-  every $T$, and $\Tr E_b > 0$ (Lemma~\ref{lem:trace_twoCopySector}), so the factor
+  an operator expansion valid for every input and applies it to the open chain, listing its gates layer
+  by layer. For the fourth name, $\Tr(P_a T(P_b)) = 2^n \Tr(P_b)\, (\Lambda_T)_{ab}$ for
+  every $T$, and $\Tr P_b > 0$ (Lemma~\ref{lem:trace_bitstringProjector}), so the factor
   cancels in the ratio.
 \end{proof}
 
 \begin{remark}
-  Eq.~(4) of \texttt{main.tex} (l.124-126, l.463) maximizes over all pairs $a, b$,
-  including the pairs of opposite parity, where the ratio is $0/0$. Its appendix
-  (l.467-502) proves only that entrywise bounds give the CP inequalities, and argues
-  positivity where complete positivity is needed; Lean proves both directions. The
-  manuscript uses $P_a = 2^n E_a$, which gives the same ratios. See \texttt{docs/Guide.md},
-  ``Errors''.
+  The CP comparison in ``Second moment and distance to a 2 design'' maximizes
+  over all pairs $a, b$, including opposite parities, where the ratio is $0/0$.
+  The manuscript proves only that entrywise bounds give the CP inequalities, and
+  argues positivity where complete positivity is needed; Lean proves both directions. The
+  positive factor $2^n\Tr(P_b)$ relating the trace expression to the matrix entry cancels in these ratios. See the corresponding qualification in \texttt{docs/Guide.md}.
 \end{remark}
 
-\section{Weighted reversal}
+\section{Reversing the product of transition matrices}
 
-The three lemmas of this section are finite matrix algebra, with $K$ the half-word and
-$R$ its reversal. The first replaces the sums in the proof of Lemma~4 of
-\texttt{main.tex} (l.824-826). The other two bound the off-diagonal entries, which gives
-the restriction to diagonal entries that \texttt{main.tex} cites for Eq.~(5) (l.504).
+The three lemmas of this section are finite matrix algebra. Here $K$ and $R$ are arbitrary matrices satisfying the displayed relation; in the application they are $\tilde\Lambda$ and $\tilde\Lambda^{\mathrm{rev}}$. The first gives the sums in the manuscript's $\chi^2$ proof (\texttt{lemma:\allowbreak{}chi\_\allowbreak{}square\_\allowbreak{}distance}). The other two bound off-diagonal entries and yield the diagonal error formula (\texttt{eqn:design\_error} and \texttt{eqn:\allowbreak{}design\_\allowbreak{}error\_\allowbreak{}markov}).
 
-\begin{lemma}[Diagonal of a weighted-reverse product]\label{lem:weighted_reverse_mul_diagonal}
+\begin{lemma}[Diagonal entries of $RK$]\label{lem:weighted_reverse_mul_diagonal}
   \lean{SchurWeyl.BrickworkDesign.weighted_reverse_mul_diagonal, SchurWeyl.BrickworkDesign.weighted_reverse_mul_diagonal_of_support}\leanok
   \uses{def:chiSquared}
   Let $I$ be a finite set, $K, R$ real $I \times I$ matrices and $\pi : I \to \mathbb{R}$
@@ -369,7 +355,7 @@ the restriction to diagonal entries that \texttt{main.tex} cites for Eq.~(5) (l.
   the Cauchy-Schwarz inequality with weights $1/\pi(i)$.
 \end{proof}
 
-\begin{lemma}[Off-diagonal entries of a weighted-reverse product]\label{lem:abs_weighted_reverse_mul_div_sub_one_le}
+\begin{lemma}[Off-diagonal entries of $RK$]\label{lem:abs_weighted_reverse_mul_div_sub_one_le}
   \lean{SchurWeyl.BrickworkDesign.abs_weighted_reverse_mul_div_sub_one_le, SchurWeyl.BrickworkDesign.abs_weighted_reverse_mul_div_sub_one_le_of_support}\leanok
   \uses{def:chiSquared}
   Let $K, R$ be real $I \times I$ matrices and $\pi > 0$ with $\sum_i \pi(i) = 1$,
@@ -393,47 +379,44 @@ the restriction to diagonal entries that \texttt{main.tex} cites for Eq.~(5) (l.
   The second version restricts to the support of $\pi$ first.
 \end{proof}
 
-\section{Eq.~(5) and Lemma~4}
+\section{Diagonal optimal error and the \texorpdfstring{$\chi^2$}{chi-square} identity}
 
-The first two lemmas of this section hold for any map $T$ whose sector matrix factors as
-$\Lambda_W \Lambda_{W^*}$, where $W^*$ is the moment of a gate schedule.
-Theorem~\ref{thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord} also needs $T$ to
-be the moment of a gate schedule with a full-input sector expansion. The open chain has
-this form with $T = \Phi^{(L)}$ and $W = B_{L+1}$. The half-word $W^*$ need not be
-reversible.
+The first two lemmas hold for linear maps $T$ and $\Psi$ such that $\Psi$ is the second moment channel of a Haar-gate circuit and $\Lambda_T=\Lambda_{\Psi^\vee}\Lambda_\Psi$. We use $\tilde\Lambda=\Lambda_\Psi$.
+Theorem~\ref{thm:prod_momentOp_optimal_error_eq_diagonal_of_factorization} also assumes that $T$ is the second moment channel of a circuit and has the displayed operator expansion for every input.
+The open chain satisfies these conditions with $T=\Phi^{(L)}$ and $\Psi=B_{L+1}^\vee$.
+The product represented by $\tilde\Lambda$ need not itself satisfy detailed balance.
 
-\begin{lemma}[Diagonal error of a half-word product]\label{lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord}
-  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord}\leanok
-  \uses{def:twoCopySectorKernel, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
-  Let $q \ge 2$, $n > 0$, and let $T, W$ be linear maps on two-copy matrices of $n$
-  qudits such that $W^*$ is the moment of a gate schedule and
-  $\Lambda_T = \Lambda_W \Lambda_{W^*}$. Then for every $a \in \{0,1\}^n$,
+\begin{lemma}[Diagonal error of the product $\Lambda_{\Psi^\vee}\Lambda_\Psi$]\label{lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization}
+  \lean{SchurWeyl.BrickworkDesign.transitionMatrix_diagonal_eq_chiSquared_of_factorization}\leanok
+  \uses{def:transitionMatrix, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
+  Let $q\ge2$ and $n>0$. Let $T$ and $\Psi$ be linear maps on matrices over two copies of $n$ qudits, with $\Psi$ the second moment channel of a Haar-gate circuit and
+  $\Lambda_T = \Lambda_{\Psi^\vee} \tilde\Lambda$. Then for every $a \in \{0,1\}^n$,
   \[
     \frac{\operatorname{Re}(\Lambda_T)_{aa}}{J_{aa}} - 1
-    = \chisq{\Lambda_{W^*} e_a}{\pi_a} ,
+    = \chisq{\tilde\Lambda e_a}{\pi_a} ,
   \]
   where $J_{aa} = \pi(a)$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_dual, lem:twoCopySectorKernel_haarMoment, lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:trace_twoCopySector, lem:weighted_reverse_mul_diagonal}
-  The sector matrix of $W^*$ is real, so
-  $\operatorname{Re}\Lambda_T = (\operatorname{Re}\Lambda_W)\Lambda_{W^*}$, and its column
-  at $y$ vanishes outside the parity class of $y$. Lemma~\ref{lem:twoCopySectorKernel_dual}
-  applied to $W^*$, with $W^{**} = W$, gives $\operatorname{Re}(\Lambda_W)_{xy} =
-  (\Tr E_x/\Tr E_y) (\Lambda_{W^*})_{yx}$. For $x, y$ in the
-  parity class of $a$, $\Tr E_x/\Tr E_y = \pi_a(x)/\pi_a(y)$ by
-  Lemma~\ref{lem:twoCopySectorKernel_haarMoment}. Lemma~\ref{lem:weighted_reverse_mul_diagonal},
-  second version, with $K = \Lambda_{W^*}$, $R = \operatorname{Re}\Lambda_W$ and
+  \uses{lem:transitionMatrix_dual, lem:transitionMatrix_haarMoment, lem:transitionMatrix_haarMoment_re_ne_zero_iff, lem:transitionMatrix_prod_momentOp_mem_colStochastic, lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne, lem:trace_bitstringProjector, lem:weighted_reverse_mul_diagonal}
+  The matrix $\tilde\Lambda$ is real, so
+  $\operatorname{Re}\Lambda_T=(\operatorname{Re}\Lambda_{\Psi^\vee})\tilde\Lambda$.
+  The column $\tilde\Lambda e_y$ vanishes outside the parity class of $y$. Lemma~\ref{lem:transitionMatrix_dual}
+  applied to $\Psi$ gives $\operatorname{Re}(\Lambda_{\Psi^\vee})_{xy} =
+  (\Tr P_x/\Tr P_y) (\tilde\Lambda)_{yx}$. For $x, y$ in the
+  parity class of $a$, $\Tr P_x/\Tr P_y = \pi_a(x)/\pi_a(y)$ by
+  Lemma~\ref{lem:transitionMatrix_haarMoment}. Lemma~\ref{lem:weighted_reverse_mul_diagonal},
+  second version, with $K = \tilde\Lambda$, $R = \operatorname{Re}\Lambda_{\Psi^\vee}$ and
   $\pi = \pi_a$, gives the identity.
 \end{proof}
 
-\begin{lemma}[Half-word $\chi^2$ bounds give entrywise bounds]\label{lem:twoCopySectorKernel_entrywise_le_of_halfWord}
-  \lean{SchurWeyl.BrickworkDesign.twoCopySectorKernel_entrywise_le_of_halfWord}\leanok
-  \uses{def:twoCopySectorKernel, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
-  Let $q$, $n$, $T$ and $W$ be as in
-  Lemma~\ref{lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord}, and suppose
-  $\chisq{\Lambda_{W^*} e_b}{\pi_b} \le \varepsilon$ for every $b$. Then for all
+\begin{lemma}[$\chi^2$ bounds give entrywise bounds]\label{lem:transitionMatrix_entrywise_le_of_factorization}
+  \lean{SchurWeyl.BrickworkDesign.transitionMatrix_entrywise_le_of_factorization}\leanok
+  \uses{def:transitionMatrix, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
+  Let $q$, $n$, $T$ and $\Psi$ be as in
+  Lemma~\ref{lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization}, and suppose
+  $\chisq{\tilde\Lambda e_b}{\pi_b} \le \varepsilon$ for every $b$. Then for all
   $a, b \in \{0,1\}^n$,
   \[
     |\operatorname{Re}(\Lambda_T)_{ab} - J_{ab}| \le \varepsilon J_{ab} .
@@ -441,25 +424,23 @@ reversible.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_dual, lem:twoCopySectorKernel_haarMoment, lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic, lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, lem:abs_weighted_reverse_mul_div_sub_one_le}
+  \uses{lem:transitionMatrix_dual, lem:transitionMatrix_haarMoment, lem:transitionMatrix_haarMoment_re_ne_zero_iff, lem:transitionMatrix_prod_momentOp_mem_colStochastic, lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne, lem:abs_weighted_reverse_mul_div_sub_one_le}
   If $a$ and $b$ have the same parity, take $\pi = \pi_b$. The columns of
-  $\Lambda_{W^*}$ at $x$ in this parity class sum to $1$, stay in the class, and have
+  $\tilde\Lambda$ at $x$ in this parity class sum to $1$, stay in the class, and have
   $\pi_x = \pi_b$, so the hypothesis bounds their $\chi^2$ against $\pi_b$. The second
   version of Lemma~\ref{lem:abs_weighted_reverse_mul_div_sub_one_le} gives
   $|\operatorname{Re}(\Lambda_T)_{ab}/\pi_b(a) - 1| \le \varepsilon$; multiply by
   $\pi_b(a) = J_{ab}$. Otherwise $J_{ab} = 0$, and
-  $\operatorname{Re}(\Lambda_T)_{ab} = \sum_x (\Tr E_a/\Tr E_x)(\Lambda_{W^*})_{xa}(\Lambda_{W^*})_{xb}$
+  $\operatorname{Re}(\Lambda_T)_{ab} = \sum_x (\Tr P_a/\Tr P_x)(\tilde\Lambda)_{xa}(\tilde\Lambda)_{xb}$
   vanishes term by term, since no $x$ has the parity of both $a$ and $b$.
 \end{proof}
 
-\begin{theorem}[Optimal error of a half-word circuit]\label{thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord}
-  \lean{SchurWeyl.BrickworkDesign.prod_momentOp_optimal_error_eq_diagonal_of_halfWord, SchurWeyl.BrickworkDesign.prod_momentOp_chiSquared_max_isLeast_of_halfWord, SchurWeyl.BrickworkDesign.prod_momentOp_cp_iff_chiSquared_le_of_halfWord}\leanok
-  \uses{def:cpOrder, def:twoCopySectorKernel, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
+\begin{theorem}[Optimal error from the factorization of the transition matrix]\label{thm:prod_momentOp_optimal_error_eq_diagonal_of_factorization}
+  \lean{SchurWeyl.BrickworkDesign.prod_momentOp_optimal_error_eq_diagonal_of_factorization, SchurWeyl.BrickworkDesign.prod_momentOp_chiSquared_max_isLeast_of_factorization, SchurWeyl.BrickworkDesign.prod_momentOp_cp_iff_chiSquared_le_of_factorization}\leanok
+  \uses{def:cpOrder, def:transitionMatrix, def:chiSquared, def:dual, def:localGate, def:momentOp, def:haarProb}
   Let $q \ge 2$ and $n > 0$. Let $C$ be the moment of a gate schedule with
-  $C(X) = \sum_{a,b} (\Lambda_C)_{ab} \Tr(E_b X)\, \Pi_a$ for every $X$, and let $W$ be a
-  linear map such that $W^*$ is the moment of a gate schedule (possibly with blocks of
-  another size) and $\Lambda_C = \Lambda_W \Lambda_{W^*}$. Write
-  $\chi(a) = \chisq{\Lambda_{W^*} e_a}{\pi_a}$ and
+  $C(X) = 2^{-n}\sum_{a,b} (\Lambda_C)_{ab} \Tr(P_b X)\, \Pi_a$ for every $X$. Let $\Psi$ be the second moment channel of a Haar-gate circuit, possibly with a different block size, such that $\Lambda_C = \Lambda_{\Psi^\vee} \tilde\Lambda$. Write
+  $\chi(a) = \chisq{\tilde\Lambda e_a}{\pi_a}$ and
   $D(a) = |(\Lambda_C)_{aa}/\pi(a) - 1|$, and let $\varepsilon^*$ be the infimum of the
   $\varepsilon$ with $(1-\varepsilon)\Phi_H \cp C \cp (1+\varepsilon)\Phi_H$. Then
   \[
@@ -472,90 +453,96 @@ reversible.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_entrywise_of_cp, lem:prod_momentOp_cp_of_entrywise, lem:twoCopySectorKernel_entrywise_le_of_halfWord, lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord, lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}
+  \uses{lem:transitionMatrix_entrywise_of_cp, lem:prod_momentOp_cp_of_entrywise, lem:transitionMatrix_entrywise_le_of_factorization, lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization, lem:transitionMatrix_haarMoment_re_ne_zero_iff, lem:transitionMatrix_prod_momentOp_mem_colStochastic}
   For the equivalence: if the CP inequalities hold,
-  Lemma~\ref{lem:twoCopySectorKernel_entrywise_of_cp} at $(a, a)$ gives
+  Lemma~\ref{lem:transitionMatrix_entrywise_of_cp} at $(a, a)$ gives
   $(\Lambda_C)_{aa}/\pi(a) - 1 \le \varepsilon$, and the left side is $\chi(a)$ by
-  Lemma~\ref{lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord}. Conversely,
-  Lemma~\ref{lem:twoCopySectorKernel_entrywise_le_of_halfWord} gives the entrywise bounds
+  Lemma~\ref{lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization}. Conversely,
+  Lemma~\ref{lem:transitionMatrix_entrywise_le_of_factorization} gives the entrywise bounds
   and Lemma~\ref{lem:prod_momentOp_cp_of_entrywise} the CP inequalities. Hence the
   largest $\chi(a)$ is the least admissible $\varepsilon$. Finally
   $\chi(a) \le D(a)$, and since $\max \chi$ is admissible,
-  Lemma~\ref{lem:twoCopySectorKernel_entrywise_of_cp} at $(a,a)$ gives
+  Lemma~\ref{lem:transitionMatrix_entrywise_of_cp} at $(a,a)$ gives
   $D(a) \le \max \chi$; so $\max D = \max \chi = \varepsilon^*$.
 \end{proof}
 
-\begin{theorem}[Eq.~(5) of main.tex]\label{thm:openBrickworkMoment_optimal_error_eq_diagonal}
+\begin{theorem}[Diagonal optimal-error identity]\label{thm:openBrickworkMoment_optimal_error_eq_diagonal}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_eq_diagonal, SchurWeyl.BrickworkDesign.openBrickworkMoment_diagonal_error_eq_normalized_trace}\leanok
-  \uses{def:cpOrder, def:circuit, def:twoCopySectorKernel, def:chiSquared, def:dual}
-  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let $W = B_{L+1}$. Then
+  \uses{def:cpOrder, def:circuit, def:transitionMatrix, def:chiSquared, def:dual}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and put $\Psi=B_{L+1}^\vee$ and $\tilde\Lambda=\Lambda_\Psi$. Then
   \[
     \varepsilon^*(L)
-    = \max_a \left| \frac{(\Lambda_{\Phi^{(L)}})_{aa}}{\pi(a)} - 1 \right|
-    = \max_a \chisq{\Lambda_{W^*} e_a}{\pi_a} ,
+    = \max_a \left| \frac{\Lambda^{(L)}_{aa}}{\pi(a)} - 1 \right|
+    = \max_a \chisq{\tilde\Lambda e_a}{\pi_a} ,
   \]
-  and $\varepsilon^*(L) = |(\Lambda_{\Phi^{(L)}})_{aa}/\pi(a) - 1|$ for some $a$. The
+  and $\varepsilon^*(L) = |\Lambda^{(L)}_{aa}/\pi(a) - 1|$ for some $a$. The
   second Lean name shows that $\Tr(\Pi_a \Phi_H(\Pi_a)) > 0$ and that
-  $|(\Lambda_{\Phi^{(L)}})_{aa}/\pi(a) - 1| = |\Tr(\Pi_a \Phi^{(L)}(\Pi_a))/\Tr(\Pi_a
+  $|\Lambda^{(L)}_{aa}/\pi(a) - 1| = |\Tr(\Pi_a \Phi^{(L)}(\Pi_a))/\Tr(\Pi_a
   \Phi_H(\Pi_a)) - 1|$.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{thm:openBrickworkMoment_sector_reduction, lem:openBrickworkMoment_mul_dual_self, lem:openBrickworkMoment_dual, lem:prod_momentOp_twoCopySector_mem_span, lem:twoCopySectorKernel_mul_of_mem_span, thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord, lem:trace_twoCopySector, lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff, lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}
-  By Lemma~\ref{lem:openBrickworkMoment_dual}, $W^*$ is the moment of the gates of $W$
-  in reverse order, so it maps every $E_b$ into the span of the sectors
-  (Lemma~\ref{lem:prod_momentOp_twoCopySector_mem_span}), and
-  Lemma~\ref{lem:twoCopySectorKernel_mul_of_mem_span} gives
-  $\Lambda_{W W^*} = \Lambda_W \Lambda_{W^*}$. With $\Phi^{(L)} = W W^*$
-  (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}) and the sector expansion of
-  $\Phi^{(L)}$ (Theorem~\ref{thm:openBrickworkMoment_sector_reduction}),
-  Theorem~\ref{thm:prod_momentOp_optimal_error_eq_diagonal_of_halfWord} applies. For the
-  second name, $\Tr(\Pi_a T(\Pi_a)) = (\Lambda_T)_{aa}/\Tr E_a$ for every $T$, with
-  $\Tr E_a > 0$ (Lemma~\ref{lem:trace_twoCopySector}) and $J_{aa} > 0$
-  (Lemma~\ref{lem:twoCopySectorKernel_haarMoment_re_ne_zero_iff}).
+  \uses{thm:openBrickworkMoment_operator_expansion, lem:openBrickworkMoment_mul_dual_self, lem:openBrickworkMoment_dual, lem:prod_momentOp_bitstringProjector_mem_span, lem:transitionMatrix_mul_of_mem_span, thm:prod_momentOp_optimal_error_eq_diagonal_of_factorization, lem:trace_bitstringProjector, lem:transitionMatrix_haarMoment_re_ne_zero_iff, lem:transitionMatrix_prod_momentOp_mem_colStochastic}
+  By Lemma~\ref{lem:openBrickworkMoment_dual}, $\Psi=B_{L+1}^\vee$ is obtained by reversing the order of the Haar gates in $B_{L+1}$. It therefore maps every $P_b$ into the span of the $P_a$
+  (Lemma~\ref{lem:prod_momentOp_bitstringProjector_mem_span}), and
+  Lemma~\ref{lem:transitionMatrix_mul_of_mem_span} gives
+  $\Lambda_{\Psi^\vee \Psi} = \Lambda_{\Psi^\vee} \tilde\Lambda$. With $\Phi^{(L)} = \Psi^\vee \Psi$
+  (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}) and the expansion in the $P_a$ of
+  $\Phi^{(L)}$ (Theorem~\ref{thm:openBrickworkMoment_operator_expansion}),
+  Theorem~\ref{thm:prod_momentOp_optimal_error_eq_diagonal_of_factorization} applies. For the
+  second name, $\Tr(\Pi_a T(\Pi_a)) = 2^n(\Lambda_T)_{aa}/\Tr P_a$ for every $T$, with
+  $\Tr P_a > 0$ (Lemma~\ref{lem:trace_bitstringProjector}) and $J_{aa} > 0$
+  (Lemma~\ref{lem:transitionMatrix_haarMoment_re_ne_zero_iff}).
 \end{proof}
 
 \begin{remark}
-  \texttt{main.tex} asserts that the brickwork moment is positive semidefinite (l.128)
-  and cites the literature for the restriction to $a = b$ (l.504); it proves neither. Lean
-  derives the restriction from $\Phi^{(L)} = W W^*$ and weighted Cauchy-Schwarz
-  (Lemma~\ref{lem:abs_weighted_reverse_mul_div_sub_one_le}). The manuscript writes the
-  diagonal ratio with $\Pi_a$, as in the second Lean name. See \texttt{docs/Guide.md},
-  ``Gaps''.
+  The manuscript's ``Second moment and distance to a 2 design'' now supplies a
+  factorization $(\Psi-\Phi_H)^\vee(\Psi-\Phi_H)=\Phi^{(L)}-\Phi_H$ and a Cauchy-Schwarz argument for the diagonal
+  restriction. Its claim that the Haar denominator is constant within a parity
+  class is correct for the normalized $\Pi_a$, but not for the unnormalized $P_a$. If $a,b$ have parity $p$ and $Z_p=q^n(q^n+(-1)^p)/2$, then
+  \[
+    \Tr(\Pi_b\Phi_H(\Pi_a))=Z_p^{-1},\qquad
+    \Tr(P_b\Phi_H(P_a))=\frac{\Tr(P_a)\Tr(P_b)}{Z_p}.
+  \]
+  The unnormalized denominator is the geometric mean of the two diagonal denominators. Lean uses the corresponding weighted Cauchy-Schwarz inequality
+  (Lemma~\ref{lem:abs_weighted_reverse_mul_div_sub_one_le}), so these factors are
+  accounted for. See the diagonal optimal-error discussion in \texttt{docs/Guide.md}.
 \end{remark}
 
-\begin{theorem}[Lemma~4 of main.tex, corrected]\label{thm:openBrickworkMoment_diagonal_eq_chiSquared}
+\begin{theorem}[$\chi^2$ identity on one parity sector]\label{thm:openBrickworkMoment_diagonal_eq_chiSquared}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_diagonal_eq_chiSquared}\leanok
-  \uses{def:circuit, def:twoCopySectorKernel, def:chiSquared, def:dual}
-  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let $W = B_{L+1}$. For every
+  \uses{def:circuit, def:transitionMatrix, def:chiSquared, def:dual}
+  Let $q \ge 2$, $m > 0$ and $L \ge 0$, and put $\Psi=B_{L+1}^\vee$ and $\tilde\Lambda=\Lambda_\Psi$. For every
   $a \in \{0,1\}^n$,
   \[
-    \frac{(\Lambda_{\Phi^{(L)}})_{aa}}{\pi(a)} - 1
-    = \chisq{\Lambda_{W^*} e_a}{\pi_a}
-    = \sum_{x} \frac{(\Lambda_{W^*})_{xa}^2}{\pi(x)} - 1 ,
+    \frac{\Lambda^{(L)}_{aa}}{\pi(a)} - 1
+    = \chisq{\tilde\Lambda e_a}{\pi_a}
+    = \sum_{x} \frac{(\tilde\Lambda)_{xa}^2}{\pi(x)} - 1 ,
   \]
   where $x$ runs over the strings with the parity of $a$. On that class $\pi_a > 0$, and
-  $\pi_a$ and the column $\Lambda_{W^*} e_a$ both sum to $1$, so
+  $\pi_a$ and the column $\tilde\Lambda e_a$ both sum to $1$, so
   Lemma~\ref{lem:chiSquared_eq_sum_sq} turns the right side into the centered sum of
   \texttt{main.tex}, taken over the parity class of $a$; Lean uses this in cumulative-parity coordinates
-  (Lemma~\ref{lem:openSpinLayers_chiSquared_nonneg}). The statement holds for every $L$,
+  (Lemma~\ref{lem:openCumulativeParityLayers_chiSquared_nonneg}). The statement holds for every $L$,
   with no case split on its parity.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord, lem:openBrickworkMoment_mul_dual_self, lem:openBrickworkMoment_dual, lem:prod_momentOp_twoCopySector_mem_span, lem:twoCopySectorKernel_mul_of_mem_span}
+  \uses{lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization, lem:openBrickworkMoment_mul_dual_self, lem:openBrickworkMoment_dual, lem:prod_momentOp_bitstringProjector_mem_span, lem:transitionMatrix_mul_of_mem_span}
   As in the proof of Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal},
-  $\Lambda_{\Phi^{(L)}} = \Lambda_W \Lambda_{W^*}$ and $W^*$ is the moment of a gate
-  schedule. Lemma~\ref{lem:twoCopySectorKernel_diagonal_eq_chiSquared_of_halfWord} gives
+  $\Lambda^{(L)} = \Lambda_{\Psi^\vee} \tilde\Lambda$ and $\Psi$ is the moment of a gate
+  schedule. Lemma~\ref{lem:transitionMatrix_diagonal_eq_chiSquared_of_factorization} gives
   the first equality; the second is the definition of $\chi^2$ with $x/0 = 0$, since
   $\pi_a$ vanishes off the parity class of $a$.
 \end{proof}
 
 \begin{remark}
-  In Lemma~4 of \texttt{main.tex} (l.758-768, proof l.829-833) the sums run over all
-  $2^n$ strings. Since $\pi$ is normalized within each parity class (l.177), it sums to
-  $2$ over all strings, so $\sum_x \pi(x) = 1$ (l.831) is false, and the centered sum and
-  the $\chi^2$ term exceed $(\Lambda_{\Phi^{(L)}})_{aa}/\pi(a) - 1$ by exactly $1$. Lean's
+  In the manuscript's $\chi^2$ identity (\texttt{lemma:\allowbreak{}chi\_\allowbreak{}square\_\allowbreak{}distance}) the
+  displayed sums run over all $2^n$ strings. Since $\pi$ is normalized within each
+  parity class, it sums to $2$ over all strings, so the unrestricted normalization
+  $\sum_x \pi(x) = 1$ is false. In that interpretation the centered expression
+  $\sum_x(\tilde\Lambda_{xa}-\pi(x))^2/\pi(x)$ exceeds
+  $\Lambda^{(L)}_{aa}/\pi(a)-1$ by exactly $1$, and its second argument is not a probability distribution. Lean's
   reference is the Haar column $\pi_a$, which restricts the sums to the parity class of
-  $a$. See \texttt{docs/Guide.md}, ``Errors''.
+  $a$. See the normalization discussion in \texttt{docs/Guide.md}.
 \end{remark}

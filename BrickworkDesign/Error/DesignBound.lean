@@ -2,21 +2,17 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Error.SectorCP
+import BrickworkDesign.Error.CompletePositivity
 
 /-!
-# From physical half-word mixing to the periodic design bound
+# A conditional design bound for the periodic chain
 
-The remaining probabilistic input is a uniform χ² estimate for the actual
-physical half-word, in both parity sectors. Given that input with exponent
-`m = n / 2`, this module proves the relative CP bound for the periodic chain with
-the same exponent and literal matching depth `2 * L + 1`. The manuscript states this
-exponent for the open chain and the weaker exponent `n` in its appendix.
-
-This is a conditional assembly theorem for the periodic chain. It does not
-identify the periodic spin process with the physical circuit, or supply the
-missing mixing estimate. `OpenDesignBound` proves the estimate, and the
-unconditional bound, for the open chain.
+A uniform bound on `χ²(Λ̃ e_a ‖ π)` in both parity sectors gives the relative
+CP bound at depth `2*L+1` with exponent `m = n/2`. Here `Λ̃` is the transition
+matrix of `(circuit (L+1)).dual`, the trace dual of the first `L+1` layers.
+This is a conditional periodic-chain theorem: it does not prove the required
+periodic mixing estimate. `OpenDesignBound` supplies an unconditional open-chain
+bound. The manuscript's periodic appendix uses the weaker exponent `n`.
 -/
 
 noncomputable section
@@ -24,14 +20,11 @@ open MeasureTheory
 open SchurWeyl.Circuits
 namespace SchurWeyl.BrickworkDesign
 
-/-- The physical half-word χ² estimate implies the relative CP bound for the periodic chain.
-The half-word is chronological: `(circuit (L + 1)).dual` is the trace dual
-of the Heisenberg moment of the last `L + 1` layers, whose sector
-columns evolve an input sector forward in physical time.
-The rate and constant are exactly `r = 2*q/(q^2+1)` and
-`c = (q+1)^2/(q-1)^2`. The sole remaining application premise is the displayed
-mixing estimate. All depths count individual matching layers. -/
-theorem brickworkMoment_cp_bound_of_halfWord_mixing {q m : ℕ}
+/-- A uniform estimate on `χ²(Λ̃ e_a ‖ π)` implies the periodic relative CP bound.
+Here `Λ̃` is the transition matrix of `(circuit (L+1)).dual`, the trace dual of
+the first `L+1` layers. The rate and constant are `r = 2*q/(q^2+1)` and
+`c = (q+1)^2/(q-1)^2`; the displayed χ² estimate remains a hypothesis. -/
+theorem brickworkMoment_cp_bound_of_chiSquared_le {q m : ℕ}
     (hq : 2 ≤ q) (hm : 0 < m) (L : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
@@ -41,8 +34,8 @@ theorem brickworkMoment_cp_bound_of_halfWord_mixing {q m : ℕ}
           (ringPairs m t).toEmbedding)).prod).prod
     ∀ (_hχ : ∀ a : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (circuit (L + 1)).dual x a).re)
-        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) ≤
+        (fun x => (transitionMatrix q (circuit (L + 1)).dual x a).re)
+        (fun x => (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) x a).re) ≤
           (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *
             (2 * (q : ℝ) / ((q : ℝ) ^ 2 + 1)) ^ L) ^ m - 1),
     let ε := (1 + ((q : ℝ) + 1) ^ 2 / ((q : ℝ) - 1) ^ 2 *

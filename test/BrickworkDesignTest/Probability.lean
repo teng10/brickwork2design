@@ -1,10 +1,10 @@
 import BrickworkDesign.Probability.Checkerboard
-import BrickworkDesign.Probability.RandomMap
-import BrickworkDesign.Spin.SpinStationary
-import BrickworkDesign.Spin.SpinMixing
+import BrickworkDesign.Probability.BooleanMarginal
+import BrickworkDesign.Probability.ChiSquared
+import BrickworkDesign.Probability.FiniteProcess
 
-/-! Regression checks for graph order, coalescence, singular references and the ordinary
-single-cell model. All checks use the Lean kernel; no native evaluation is used. -/
+/-! Regression checks for graph order, coalescence, and singular references.
+All checks use the Lean kernel; no native evaluation is used. -/
 
 open scoped BigOperators
 open SchurWeyl.BrickworkDesign
@@ -29,29 +29,10 @@ theorem noncommuting_kernel_order :
       if (if t.val = 0 then false else true) = y then (1 : ℝ) else 0)).prod false true = 1 := by
   norm_num [List.ofFn_succ, Matrix.mul_apply]
 
--- The public spinLayer codomain selects matrix multiplication rather than pointwise products.
-theorem spinLayer_mul_apply {J : Type*} [Fintype J] [DecidableEq J]
-    (ρ : ℝ) (σ : J ≃ J) (y x : Bool × J → Bool) :
-    (spinLayer ρ σ false * spinLayer ρ σ true) y x =
-      ∑ z, spinLayer ρ σ false y z * spinLayer ρ σ true z x := by
-  rw [Matrix.mul_apply]
-
 -- A reference with zero mass off its support is allowed.
 theorem chiSquared_supported_pointMass : chiSquared (fun b : Bool => if b then 0 else 1)
     (fun b : Bool => if b then 0 else 1) = 0 := by
   norm_num [chiSquared]
-
--- With one cell, both copy choices read the same neighbor.
-theorem single_cell (x y : Bool × Unit → Bool) (hfixed : y (false, ()) = x (false, ())) :
-    spinLayer (2 * (2 : ℝ) / (2 ^ 2 + 1)) (Equiv.refl Unit) true y x =
-      if y (true, ()) = x (false, ()) then 9 / 10 else 1 / 10 := by
-  simp only [spinLayer, Matrix.of_apply, Fintype.prod_prod_type, Bool.not_true, Fintype.prod_bool,
-    Fintype.prod_unique, Bool.false_eq_true, ↓reduceIte,
-    hfixed, mul_one]
-  change copyRefresh (2 * (2 : ℝ) / (2 ^ 2 + 1)) (x (false, ()))
-    (x (false, ())) (y (true, ())) =
-      if y (true, ()) = x (false, ()) then 9 / 10 else 1 / 10
-  cases x (false, ()) <;> cases y (true, ()) <;> norm_num [copyRefresh]
 
 end BrickworkDesignTest.Probability
 
@@ -60,18 +41,3 @@ end BrickworkDesignTest.Probability
 
 /-- info: 'SchurWeyl.BrickworkDesign.inv_boolean_marginal_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.inv_boolean_marginal_le
-
-/-- info: 'SchurWeyl.BrickworkDesign.spinLayer_mem_colStochastic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.spinLayer_mem_colStochastic
-
-/-- info: 'SchurWeyl.BrickworkDesign.spinLayer_stationary' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.spinLayer_stationary
-
-/-- info: 'SchurWeyl.BrickworkDesign.checkerboard_ancestors_pgf_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.checkerboard_ancestors_pgf_le
-
-/-- info: 'SchurWeyl.BrickworkDesign.finite_graph_noise_kernel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.finite_graph_noise_kernel
-
-/-- info: 'SchurWeyl.BrickworkDesign.spinLayers_chiSquared_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in #print axioms SchurWeyl.BrickworkDesign.spinLayers_chiSquared_le

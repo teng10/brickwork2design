@@ -3,29 +3,27 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.Data.Nat.Choose.Sum
-import BrickworkDesign.Probability.PartialMixing
+import BrickworkDesign.Probability.ChiSquared
+import BrickworkDesign.Probability.FiniteProcess
+import BrickworkDesign.Probability.PartialCopy
 
 /-!
-# The random-graph argument of main.tex
+# Random graphs and ancestor bounds for partial copy processes
 
-This file follows main.tex, "Decomposition into a random graph and random fresh bits"
-and "Reduction to the number of ancestors of the graph", for an abstract partial copy
-process on Boolean registers `I → Bool` with `h + 1` layers.
+A graph fixes the copy/refresh choices of a Boolean process with `h + 1` layers.
+The fresh-bit law may depend on the graph. Layer `0` is the last chronological layer,
+so reverse ancestry starts with it.
 
-Layer `t` acts on the coordinates in `A t`. A graph `G` fixes a choice in `Ω` for every
-layer and coordinate: with it, a coordinate either copies its parent `par i (G t i)` or
-takes a fresh bit. Layer `0` is the last chronological layer, so reverse ancestry starts
-with it.
+* `graphOutput` and `graphAncestors` describe the output and its input dependencies.
+* `graphKernel` averages a fixed graph over its fresh bits.
+* `chiSquared_graphKernel_le` bounds the divergence by the input ancestor marginal,
+  using data processing with support conditions.
+* `graph_subset_ancestors_le` controls joint ancestry from the in-flow bound.
+* `graph_choose_ancestors_le` and `graph_pow_ancestors_le` turn this subset bound into
+  a binomial-moment bound.
 
-* `graphKernel` is the paper's `Λ̂_G`, the kernel of a fixed graph when only the fresh
-  bits are random, and `graphAncestors` is the ancestor set `A_G`.
-* `chiSquared_graphKernel_le` is Lemma 7.
-* `graph_subset_ancestors_le` is the step of Lemma 9 that main.tex states without a
-  proof: `k` given coordinates are all ancestors with probability at most `r^(k h)`.
-  It uses the in-flow bound: each coordinate is chosen as a parent with total
-  probability at most `r`.
-* `graph_choose_ancestors_le` and `graph_pow_ancestors_le` are the two displays in the
-  proof of Lemma 9.
+These results are independent of the spin-chain geometry and circuit realization.
+They implement the ancestor-marginal and ancestor-count arguments of `main.tex`.
 -/
 
 namespace SchurWeyl.BrickworkDesign
@@ -56,7 +54,7 @@ noncomputable def graphKernel {I Ω : Type*} [Fintype I] [DecidableEq I] {h : �
     (v : (Fin (h + 1) → I → Bool) → ℝ) (G : Fin (h + 1) → I → Ω) (y x : I → Bool) : ℝ :=
   ∑ n, v n * if graphOutput A retain par G n x = y then 1 else 0
 
-/-! ### Lemma 7 -/
+/-! ### Dependence on the ancestor marginal -/
 
 /-- The output of a fixed graph and fixed fresh bits depends only on the input on the
 ancestor set; this is the paper's `Λ̂_G = Λ̂_G R_G`. -/
@@ -87,14 +85,15 @@ theorem graphOutput_congr {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
   funext i
   simpa only [hright] using hdep i (Finset.mem_univ i)
 
-/-- **Lemma 7** (main.tex, `lemma:upper_bound_ancestors`). For a fixed graph `G`, the
+/-- The ancestor-marginal bound (`main.tex`, `lemma:upper_bound_ancestors`).
+For a fixed graph `G`, the
 output law of the point mass at `x` is within χ² divergence `1 / π_{A_G}(x) - 1` of the
 output law of `π`, where `π_{A_G}(x)` is the `π`-mass of the inputs that agree with `x`
 on the ancestors.
 
 The proof is the paper's: the kernel factors through the ancestor marginal `R_G`, data
-processing (Lemma 6) removes the kernel, and a point mass has χ² divergence
-`1 / ν(a) - 1`. Lemma 6 is used in its support form, because the reference `R_G π` is
+processing removes the kernel, and a point mass has χ² divergence
+`1 / ν(a) - 1`. Data processing is used in its support form, because `R_G π` is
 zero off the observed patterns and `Λ̂_G π` may vanish as well. -/
 theorem chiSquared_graphKernel_le {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
     (A : ℕ → Finset I) (retain : I → Ω → Bool) (par : I → Ω → I)
@@ -151,7 +150,7 @@ theorem chiSquared_graphKernel_le {I Ω : Type*} [Fintype I] [DecidableEq I] {h 
   rw [h1, h2] at hDPI
   exact hDPI
 
-/-! ### Lemma 9 -/
+/-! ### Joint ancestry and binomial moments -/
 
 /-- Retained coordinates of a layer have parents outside the layer, so a layer leaves its
 ancestors outside its active set. -/
@@ -305,7 +304,7 @@ private theorem sum_layers_snoc {X : Type*} [Fintype X] (W : X → ℝ) (h : ℕ
     Fin.snoc_last]
   ring
 
-/-- The step of Lemma 9 that main.tex asserts: `|T|` given coordinates are all ancestors
+/-- The joint-ancestry estimate: `|T|` given coordinates are all ancestors
 with probability at most `r^(|T| h)`. Here `r` bounds the in-flow, the total
 probability that some coordinate copies a given parent. The bound holds although the
 coordinates' ancestries are dependent: by induction over reverse layers, an injective
@@ -382,7 +381,7 @@ theorem graph_subset_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fi
                 rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe]
       _ = r ^ (T.card * (h + 1)) := by ring
 
-/-- The first display in the proof of Lemma 9: the expected number of `k`-element sets
+/-- The expected number of `k`-element sets
 of ancestors is at most `binom(|C|, k) r^(k h)`, where `C = (A h)ᶜ` is the class that
 contains every ancestor set. -/
 theorem graph_choose_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fintype Ω]
@@ -421,7 +420,7 @@ theorem graph_choose_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fi
     _ = _ := by
         rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
 
-/-- **Lemma 9** (main.tex, `lemma:expectation_graph`), proved as in main.tex: expand
+/-- The ancestor-count moment bound (`main.tex`, `lemma:expectation_graph`): expand
 `(1 + c)^|A_G|` in binomial coefficients and count `k`-element sets of ancestors. The
 exponent is the size of the class `(A h)ᶜ` that contains the ancestors. -/
 theorem graph_pow_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fintype Ω]

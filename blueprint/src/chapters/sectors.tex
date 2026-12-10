@@ -1,86 +1,96 @@
-This chapter defines the two-copy sectors $E_a$ and the sector matrix $\Lambda_T$ of a map $T$, computes the sector matrix of Haar averaging (Lemma 1 of \texttt{main.tex}), and shows that circuits of two-site Haar gates act on the sectors by real, column stochastic, parity preserving matrices that compose. It ends with the expansion of the brickwork moment $\Phi^{(L)}$ in the sectors for every input, which \texttt{main.tex} uses without proof.
+This chapter follows the manuscript's ``Mapping the design error to a Markov chain'': it defines the operators $P_a$ and their normalized versions $\Pi_a$, computes the transition matrix in the $\Pi_a$ basis, and identifies the stationary distribution $\pi$ in each parity sector. It also proves the expansion of the brickwork second moment channel for every input operator; the complete first and last layers are needed for this step.
 
-Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings are $a\in\{0,1\}^n$ (Lean uses booleans, with $1$ read as true), $|a|$ is the number of ones of $a$, and Lean writes the parity sign $(-1)^{|a|}$ as $\prod_i(-1)^{a_i}$. For a finite measure $\mu$ on $U(q^n)$ we write $\Phi_\mu(X)=\int U^{\dagger\otimes 2}XU^{\otimes 2}\,d\mu(U)$ for its second moment (Definition~\ref{def:momentOp}), and $\Phi_H$ for the moment of the Haar probability measure on $U(q^n)$ (Definition~\ref{def:haarProb}). For an ordered pair $g$ of distinct sites, $\Phi_g$ is the moment of a Haar unitary on $U(q^2)$ placed on $g$ (Definition~\ref{def:localGate}). A circuit is a finite list of such pairs $g_1,\dots,g_N$, which may overlap and need not cover the register; its moment is the composition $\Phi_{g_1}\cdots\Phi_{g_N}$, first gate on the left.
+Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings are $a\in\{0,1\}^n$ (Lean uses booleans, with $1$ read as true), $|a|$ is the number of ones of $a$, and Lean writes the parity sign $(-1)^{|a|}$ as $\prod_i(-1)^{a_i}$. For a finite measure $\mu$ on $U(q^n)$ we write $\Phi_\mu(X)=\int U^{\dagger\otimes 2}XU^{\otimes 2}\,d\mu(U)$ for its second moment (Definition~\ref{def:momentOp}), and $\Phi_H$ for the moment of the Haar probability measure on $U(q^n)$ (Definition~\ref{def:haarProb}). For an ordered pair $g$ of distinct sites, $\Phi_g$ is the moment of a Haar unitary on $U(q^2)$ placed on $g$ (Definition~\ref{def:localGate}). A circuit is a finite list of such pairs $g_1,\dots,g_N$, which may overlap and need not cover the register; its moment is the composition $\Phi_{g_1}\cdots\Phi_{g_N}$, first physical gate on the left in this Heisenberg convention.
 
-\section{The sector projectors}
+\section{The operators \texorpdfstring{$P_a$}{P\_a} and \texorpdfstring{$\Pi_a$}{Pi\_a}}
 
-\begin{definition}[Two-copy sectors]\label{def:twoCopySector}
-  \lean{SchurWeyl.Circuits.twoCopySector}\leanok
-  Let $F$ be the swap of the two copies of one site, $F|x,y\rangle=|y,x\rangle$ for $x,y\in\{0,\dots,q-1\}$. For $a\in\{0,1\}^n$ let
+\begin{definition}[The operators $P_a$]\label{def:bitstringProjector}
+  \lean{SchurWeyl.Circuits.bitstringProjector}\leanok
+  Let $F$ exchange the two copies of one site. As in \texttt{main.tex}, define
   \[
-    E_a=\bigotimes_{i=1}^n\frac{I+(-1)^{a_i}F}{2}.
+    P_a=\bigotimes_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr),
+    \qquad \Pi_a=\frac{P_a}{\Tr(P_a)}.
   \]
-  The tensor product is taken site by site and then reindexed, so that rows and columns of $E_a$ are pairs $(x_1,x_2)$ of basis states of the register, one for each copy. Thus $E_a=P_a/2^n$ for the operators $P_a$ of \texttt{main.tex} (l.122), and $a_i=1$ selects the antisymmetric factor on site $i$.
+  The tensor product is taken site by site and reindexed so that rows and columns are pairs of register basis states. The choice $a_i=1$ gives the antisymmetric factor on site $i$. For $q\ge2$, the denominator defining $\Pi_a$ is positive.
+
+  \emph{Lean normalization.} The definition \texttt{bitstringProjector} is $P_a/2^n$, an orthogonal projector. Its trace-one normalization is exactly $\Pi_a$. The statements below are written with the manuscript's $P_a$; the factors $2^n$ convert the linked Lean statements to this notation. Where a trace vanishes for smaller $q$, Lean uses $0^{-1}=0$.
 \end{definition}
 
-\begin{lemma}[Orthogonal idempotents]\label{lem:twoCopySector_mul}
-  \lean{SchurWeyl.Circuits.twoCopySector_mul, SchurWeyl.Circuits.twoCopySector_isHermitian, SchurWeyl.Circuits.twoCopySector_posSemidef, SchurWeyl.Circuits.sum_twoCopySector, SchurWeyl.Circuits.inner_matrixVec_twoCopySector}\leanok
-  \uses{def:twoCopySector, def:matrixVec}
-  For every $q$ and all $a,b\in\{0,1\}^n$, $E_aE_b=\delta_{ab}E_a$. This is $P_aP_b=2^n\delta_{ab}P_a$ of \texttt{main.tex} (l.438). The other Lean names add that each $E_a$ is Hermitian and positive semidefinite, that $\sum_aE_a=I$, and that $\langle\operatorname{vec}(E_a),\operatorname{vec}(E_b)\rangle=\delta_{ab}\Tr E_a$. Here $\operatorname{vec}$ is LeanHaar's vectorization, which sends a matrix to the vector of its entries, so that $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$.
+\begin{lemma}[Orthogonality of the operators $P_a$]\label{lem:bitstringProjector_mul}
+  \lean{SchurWeyl.Circuits.bitstringProjector_mul, SchurWeyl.Circuits.bitstringProjector_isHermitian, SchurWeyl.Circuits.bitstringProjector_posSemidef, SchurWeyl.Circuits.sum_bitstringProjector, SchurWeyl.Circuits.inner_matrixVec_bitstringProjector}\leanok
+  \uses{def:bitstringProjector, def:matrixVec}
+  For every $q$ and all $a,b\in\{0,1\}^n$,
+  \[
+    P_aP_b=2^n\delta_{ab}P_a,\qquad \sum_aP_a=2^n I.
+  \]
+  Each $P_a$ is Hermitian and positive semidefinite, and
+  $\langle\operatorname{vec}(P_a),\operatorname{vec}(P_b)\rangle
+  =2^n\delta_{ab}\Tr(P_a)$. Here $\operatorname{vec}$ lists the entries of a matrix, with
+  $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$.
 \end{lemma}
 
 \begin{proof}\leanok
-  Since $F$ is Hermitian and $F^2=I$, each local factor $(I\pm F)/2$ is a Hermitian idempotent and $(I+F)(I-F)=0$. Lean multiplies the two tensor products factor by factor; if $a\neq b$, the factor at a site where they differ vanishes. Positive semidefiniteness follows from $E_a=E_aE_a^\dagger$. The sum over $a$ is the tensor product over sites of $\frac{I+F}{2}+\frac{I-F}{2}=I$. The inner product formula combines $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$ with the first two claims.
+  Since $F$ is Hermitian and $F^2=I$, $(I\pm F)^2=2(I\pm F)$ and $(I+F)(I-F)=0$. Multiplication of the tensor products gives the first formula, including zero when $a\ne b$. Positive semidefiniteness follows from $P_a=2^{-n}P_aP_a^\dagger$. Summing each local factor gives $(I+F)+(I-F)=2I$, which proves the second formula. The inner product identity follows by taking the trace of $P_aP_b$.
 \end{proof}
 
-\begin{lemma}[Sector traces]\label{lem:trace_twoCopySector}
-  \lean{SchurWeyl.Circuits.trace_twoCopySector, SchurWeyl.Circuits.trace_twoCopySector_eq_ofReal, SchurWeyl.Circuits.trace_twoCopySector_re_pos, SchurWeyl.Circuits.matrixVec_twoCopySector_apply}\leanok
-  \uses{def:twoCopySector}
+\begin{lemma}[Traces of the operators $P_a$]\label{lem:trace_bitstringProjector}
+  \lean{SchurWeyl.Circuits.trace_bitstringProjector, SchurWeyl.Circuits.trace_bitstringProjector_eq_ofReal, SchurWeyl.Circuits.trace_bitstringProjector_re_pos, SchurWeyl.Circuits.matrixVec_bitstringProjector_apply}\leanok
+  \uses{def:bitstringProjector}
   For every $q$ and $a$,
   \[
-    \Tr E_a=\prod_{i=1}^n\frac{q\,\bigl(q+(-1)^{a_i}\bigr)}{2}.
+    \Tr(P_a)=\prod_{i=1}^n q\bigl(q+(-1)^{a_i}\bigr)
+    =q^n(q+1)^{n-|a|}(q-1)^{|a|}.
   \]
-  This is $\Tr(P_a)/2^n$ with $\Tr(P_a)=\prod_i(q^2+(-1)^{a_i}q)$ as in \texttt{main.tex} (l.440). The second and third Lean names say that $\Tr E_a$ is real and, for $q\ge2$, positive. The fourth says that the entries of $E_a$ factor over sites: if $x=(x_1,x_2)$ and $y=(y_1,y_2)$ are pairs of register basis states and $x_c^{(i)}$ is the state of copy $c$ at site $i$, then
+  This trace is real and, for $q\ge2$, positive. The entries also factor over sites: if $x=(x_1,x_2)$ and $y=(y_1,y_2)$ are pairs of register basis states, then
   \[
-    (E_a)_{x,y}=\prod_{i=1}^n\frac12\bigl(I+(-1)^{a_i}F\bigr)_{(x_1^{(i)},x_2^{(i)}),\,(y_1^{(i)},y_2^{(i)})}.
+    (P_a)_{x,y}=\prod_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr)_{(x_1^{(i)},x_2^{(i)}),\,(y_1^{(i)},y_2^{(i)})}.
   \]
 \end{lemma}
 
 \begin{proof}\leanok
-  Reindexing does not change the trace, and the trace of a tensor product is the product of the traces. On one site $\Tr I=q^2$ and $\Tr F=q$, so the local factor has trace $q(q\pm1)/2$, which is positive for $q\ge2$. The entry formula unfolds the definition.
+  Reindexing preserves the trace, and the trace of a tensor product is the product of the traces. On one site $\Tr I=q^2$ and $\Tr F=q$, so the factor has trace $q(q\pm1)$. The entry formula follows from the tensor product definition. Lean states these formulas for $P_a/2^n$.
 \end{proof}
 
-\begin{lemma}[The global swap on a sector]\label{lem:twoCopySector_mul_swap}
-  \lean{SchurWeyl.Circuits.twoCopySector_mul_swap, SchurWeyl.Circuits.swap_mul_twoCopySector}\leanok
-  \uses{def:twoCopySector}
-  Let $F^{\otimes n}$ be the swap of the two copies of the whole register. For every $q$ and $a$,
+\begin{lemma}[Action of the global swap]\label{lem:bitstringProjector_mul_swap}
+  \lean{SchurWeyl.Circuits.bitstringProjector_mul_swap, SchurWeyl.Circuits.swap_mul_bitstringProjector}\leanok
+  \uses{def:bitstringProjector}
+  For every $q$ and $a$,
   \[
-    E_aF^{\otimes n}=(-1)^{|a|}E_a,
+    P_aF^{\otimes n}=F^{\otimes n}P_a=(-1)^{|a|}P_a.
   \]
-  and the second Lean name gives $F^{\otimes n}E_a=(-1)^{|a|}E_a$. This is $P_aF^{\otimes n}=(-1)^{|a|}P_a$ of \texttt{main.tex} (l.439).
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul}
-  After the reindexing of Definition~\ref{def:twoCopySector}, the global swap is the tensor product of the local swaps $F$. On one site $\frac{I\pm F}{2}F=\pm\frac{I\pm F}{2}$, and the product over sites gives the sign $\prod_i(-1)^{a_i}$. The version with $F^{\otimes n}$ on the left follows by taking conjugate transposes, since $E_a$ and $F^{\otimes n}$ are Hermitian.
+  \uses{lem:bitstringProjector_mul}
+  The global swap is the tensor product of the local swaps. The identity $(I\pm F)F=\pm(I\pm F)$ gives the sign $\prod_i(-1)^{a_i}$. Taking conjugate transposes gives the other order of multiplication.
 \end{proof}
 
-\section{Sector matrices}
+\section{Transition matrices in the \texorpdfstring{$\Pi_a$}{Pi\_a} basis}
 
-\begin{definition}[Sector matrix]\label{def:twoCopySectorKernel}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel}\leanok
-  \uses{def:twoCopySector}
-  Let $\Pi_b=E_b/\Tr E_b$, which equals $P_b/\Tr(P_b)$ of \texttt{main.tex}. For a linear map $T$ on matrices over two copies of the register, its sector matrix $\Lambda_T$ is the complex matrix indexed by $\{0,1\}^n\times\{0,1\}^n$ with entries
+\begin{definition}[Coefficients in the $\Pi_a$ basis]\label{def:transitionMatrix}
+  \lean{SchurWeyl.Circuits.transitionMatrix}\leanok
+  \uses{def:bitstringProjector}
+  For a linear map $T$ on matrices over two copies of the register, define the complex matrix $\Lambda_T$ by
   \[
-    (\Lambda_T)_{ab}=\Tr\bigl(E_a\,T(\Pi_b)\bigr).
+    (\Lambda_T)_{ab}=\frac{1}{2^n}\Tr\bigl(P_a\,T(\Pi_b)\bigr).
   \]
-  Rows are output sectors and columns are input sectors. If $q\ge2$ and $T(\Pi_b)$ lies in the span of the $E_c$, then $T(\Pi_b)=\sum_a(\Lambda_T)_{ab}\Pi_a$ by Lemmas~\ref{lem:twoCopySector_mul} and~\ref{lem:trace_twoCopySector}. This is how \texttt{main.tex} introduces its transition matrices (l.531, l.628).
+  Rows index output bitstrings and columns index input bitstrings. If $q\ge2$ and $T(\Pi_b)$ lies in the span of the $P_c$, then $T(\Pi_b)=\sum_a(\Lambda_T)_{ab}\Pi_a$ by Lemmas~\ref{lem:bitstringProjector_mul} and~\ref{lem:trace_bitstringProjector}. This is how \texttt{main.tex} introduces its transition matrices (in ``Mapping the design error to a Markov chain'').
 \end{definition}
 
-\begin{lemma}[Sector coefficients as traces]\label{lem:twoCopySectorKernel_eq_trace}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_eq_trace, SchurWeyl.Circuits.inner_matrixVec_twoCopySector_eq_trace, SchurWeyl.Circuits.twoCopySectorKernel_one}\leanok
-  \uses{def:twoCopySectorKernel, def:matrixVec}
-  For every map $T$, $(\Lambda_T)_{ab}=\Tr(E_aT(\Pi_b))$. The second Lean name gives $\langle\operatorname{vec}(E_a),\operatorname{vec}(X)\rangle=\Tr(E_aX)$ for every matrix $X$, so that $(\Lambda_T)_{ab}=\langle\operatorname{vec}(E_a),\operatorname{vec}(T(\Pi_b))\rangle$. The third says that for $q\ge2$ the identity map has the identity sector matrix: $\Lambda_{\mathrm{id}}=I$.
+\begin{lemma}[Coefficients as traces]\label{lem:transitionMatrix_eq_trace}
+  \lean{SchurWeyl.Circuits.transitionMatrix_eq_trace, SchurWeyl.Circuits.inner_matrixVec_bitstringProjector_eq_trace, SchurWeyl.Circuits.transitionMatrix_one}\leanok
+  \uses{def:transitionMatrix, def:matrixVec}
+  For every map $T$, $(\Lambda_T)_{ab}=2^{-n}\Tr(P_aT(\Pi_b))$. Since $P_a$ is Hermitian, this also equals $2^{-n}\langle\operatorname{vec}(P_a),\operatorname{vec}(T(\Pi_b))\rangle$. For $q\ge2$, the identity map has coefficient matrix $\Lambda_{\mathrm{id}}=I$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul, lem:trace_twoCopySector}
-  The first identity is the definition. The second is $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$ with $E_a^\dagger=E_a$. For the identity map, $\Tr(E_a\Pi_b)=\delta_{ab}\Tr E_a/\Tr E_b$ by orthogonality, and $\Tr E_a\neq0$ for $q\ge2$.
+  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector}
+  The first identity is the definition. The second is $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$ with $P_a^\dagger=P_a$. For the identity map, $2^{-n}\Tr(P_a\Pi_b)=\delta_{ab}\Tr P_a/\Tr P_b$ by orthogonality, and $\Tr P_a\neq0$ for $q\ge2$.
 \end{proof}
 
-\begin{lemma}[Coefficients of an ensemble are averages]\label{lem:twoCopySectorKernel_integral}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_integral}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp}
+\begin{lemma}[Coefficients of an ensemble are averages]\label{lem:transitionMatrix_integral}
+  \lean{SchurWeyl.Circuits.transitionMatrix_integral}\leanok
+  \uses{def:transitionMatrix, def:momentOp}
   For every $q$, every finite measure $\mu$ on $U(q^n)$ and all $a,b$,
   \[
     (\Lambda_{\Phi_\mu})_{ab}=\int(\Lambda_{\Phi_{\delta_U}})_{ab}\,d\mu(U),
@@ -89,16 +99,16 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_eq_trace, lem:momentOp_circuit}
-  LeanHaar's trace formula for moments moves the trace inside the integral: $\Tr(Y\Phi_\mu(X))=\int\Tr(YU^{\dagger\otimes2}XU^{\otimes2})\,d\mu(U)$. The moment of $\delta_U$ is conjugation by $U^{\otimes2}$, so the integrand is $(\Lambda_{\Phi_{\delta_U}})_{ab}=\Tr(E_aU^{\dagger\otimes2}\Pi_bU^{\otimes2})$.
+  \uses{lem:transitionMatrix_eq_trace, lem:momentOp_circuit}
+  LeanHaar's trace formula for moments moves the trace inside the integral: $\Tr(Y\Phi_\mu(X))=\int\Tr(YU^{\dagger\otimes2}XU^{\otimes2})\,d\mu(U)$. The moment of $\delta_U$ is conjugation by $U^{\otimes2}$, so the integrand is $(\Lambda_{\Phi_{\delta_U}})_{ab}=2^{-n}\Tr(P_aU^{\dagger\otimes2}\Pi_bU^{\otimes2})$.
 \end{proof}
 
-\section{Sector expansion}
+\section{Expanding a channel in the operators \texorpdfstring{$P_a$}{P\_a}}
 
-A map $T$ has a sector expansion if $T(X)=\sum_{a,b}(\Lambda_T)_{ab}\Tr(E_bX)\Pi_a$ for every matrix $X$, not only for $X$ in the span of the sectors. The next lemma gives such an expansion when the projection onto the span of the sectors absorbs $T$ on both sides. We write $|x\rangle\langle y|$ for the map $z\mapsto\langle y,z\rangle x$, with the inner product conjugate linear in its first argument.
+The operator expansion used below is $T(X)=2^{-n}\sum_{a,b}(\Lambda_T)_{ab}\Tr(P_bX)\Pi_a$ for every matrix $X$, not only for $X$ in the span of the $P_a$. The next lemma gives such an expansion when the projection onto the span of the $P_a$ absorbs $T$ on both sides. We write $|x\rangle\langle y|$ for the map $z\mapsto\langle y,z\rangle x$, with the inner product conjugate linear in its first argument.
 
-\begin{lemma}[Expansion from two-sided compression]\label{lem:sector_expansion_of_compressed}
-  \lean{SchurWeyl.Circuits.sector_expansion_of_compressed, SchurWeyl.Circuits.weighted_rankOne_sum_apply, SchurWeyl.Circuits.weighted_rankOne_sum_apply_of_mem_span, SchurWeyl.Circuits.weighted_rankOne_sum_adjoint, SchurWeyl.Circuits.rankOne_mul_weighted_rankOne_sum, SchurWeyl.Circuits.weighted_rankOne_sum_mul_rankOne}\leanok
+\begin{lemma}[Expansion from $QT=T=TQ$]\label{lem:operator_expansion_of_compressed}
+  \lean{SchurWeyl.Circuits.operator_expansion_of_compressed, SchurWeyl.Circuits.weighted_rankOne_sum_apply, SchurWeyl.Circuits.weighted_rankOne_sum_apply_of_mem_span, SchurWeyl.Circuits.weighted_rankOne_sum_adjoint, SchurWeyl.Circuits.rankOne_mul_weighted_rankOne_sum, SchurWeyl.Circuits.weighted_rankOne_sum_mul_rankOne}\leanok
   Let $V$ be a complex inner product space, let $v_i\in V$ and $w_i\in\mathbb{R}$ for $i$ in a finite set, and let $Q=\sum_jw_j^{-1}|v_j\rangle\langle v_j|$, where $0^{-1}=0$ as in Lean. If a continuous linear map $T$ on $V$ satisfies $QT=T$ and $TQ=T$, then for every $x\in V$
   \[
     Tx=\sum_{a,b}\bigl\langle v_a,T(w_b^{-1}v_b)\bigr\rangle\,\langle v_b,x\rangle\,w_a^{-1}v_a.
@@ -110,55 +120,55 @@ A map $T$ has a sector expansion if $T(X)=\sum_{a,b}(\Lambda_T)_{ab}\Tr(E_bX)\Pi
   The hypotheses give $Tx=Q(T(Qx))$, and expanding both copies of $Q$ gives the double sum. By orthogonality $Qv_i=\sum_jw_j^{-1}\langle v_j,v_i\rangle v_j=v_i$, which extends to the span by linearity. Each $|v_j\rangle\langle v_j|$ is self-adjoint and the weights are real. The absorption laws follow from $Q\,|x\rangle\langle y|=|Qx\rangle\langle y|$ and $|x\rangle\langle y|\,Q=|x\rangle\langle Q^\dagger y|$.
 \end{proof}
 
-We apply this with $V$ the vectorized two-copy matrices, $v_a=\operatorname{vec}(E_a)$ and $w_a=\Tr E_a$. By Lemmas~\ref{lem:twoCopySector_mul} and~\ref{lem:twoCopySectorKernel_eq_trace}, $Q$ is then the vectorized orthogonal projection $X\mapsto\sum_a\Tr(E_aX)\Pi_a$ onto the span of the sectors, $\langle v_b,\operatorname{vec}(X)\rangle=\Tr(E_bX)$, and $\langle v_a,T(w_b^{-1}v_b)\rangle=(\Lambda_T)_{ab}$. Below, $Q$ denotes this projection.
+For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_a)$. Lemmas~\ref{lem:bitstringProjector_mul} and~\ref{lem:transitionMatrix_eq_trace} identify $Q$ with the orthogonal projection $X\mapsto 2^{-n}\sum_a\Tr(P_aX)\Pi_a$ onto the span of the $P_a$. Moreover, $\langle v_b,\operatorname{vec}(X)\rangle=\Tr(P_bX)$ and $\langle v_a,T(w_b^{-1}v_b)\rangle=(\Lambda_T)_{ab}$. Below, $Q$ denotes this projection. Lean applies the same linear algebra with $v_a=\operatorname{vec}(P_a/2^n)$ and $w_a=\Tr(P_a)/2^n$.
 
-\begin{lemma}[Sector expansion of the Haar moment]\label{lem:haarMoment_sector_reduction}
-  \lean{SchurWeyl.Circuits.haarMoment_sector_reduction}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb}
+\begin{lemma}[Expansion of the Haar second moment channel]\label{lem:haarMoment_operator_expansion}
+  \lean{SchurWeyl.Circuits.haarMoment_operator_expansion}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb}
   Let $q\ge2$ and $n\ge1$; $n$ may be odd. For every matrix $X$ on two copies of the register,
   \[
-    \Phi_H(X)=\sum_{a,b}(\Lambda_{\Phi_H})_{ab}\,\Tr(E_bX)\,\Pi_a.
+    \Phi_H(X)=2^{-n}\sum_{a,b}(\Lambda_{\Phi_H})_{ab}\,\Tr(P_bX)\,\Pi_a.
   \]
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:sector_expansion_of_compressed, lem:twoCopySector_mul, lem:twoCopySector_mul_swap, lem:trace_twoCopySector, lem:twoCopySectorKernel_eq_trace, lem:k2_moment}
-  Since $2\le q^n$, LeanHaar's Weingarten formula writes the vectorized Haar moment as a combination of the maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$ with $P,P'\in\{I,F^{\otimes n}\}$. Both operators lie in the span of the sectors: $I=\sum_aE_a$ and $F^{\otimes n}=\sum_a(-1)^{|a|}E_a$. So $Q$ absorbs the Haar moment on both sides, and Lemma~\ref{lem:sector_expansion_of_compressed} gives the expansion, with coefficients rewritten as traces by Lemma~\ref{lem:twoCopySectorKernel_eq_trace}.
+  \uses{lem:operator_expansion_of_compressed, lem:bitstringProjector_mul, lem:bitstringProjector_mul_swap, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace, lem:k2_moment}
+  Since $2\le q^n$, LeanHaar's Weingarten formula writes the vectorized Haar moment as a combination of the maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$ with $P,P'\in\{I,F^{\otimes n}\}$. Both operators lie in the span of the $P_a$: $I=2^{-n}\sum_aP_a$ and $F^{\otimes n}=2^{-n}\sum_a(-1)^{|a|}P_a$. So $Q$ absorbs the Haar moment on both sides, and Lemma~\ref{lem:operator_expansion_of_compressed} gives the expansion, with coefficients rewritten as traces by Lemma~\ref{lem:transitionMatrix_eq_trace}.
 \end{proof}
 
-\section{The Haar sector matrix}
+\section{The stationary distribution}
 
-\begin{lemma}[Haar sector matrix, the law $\pi$ of Lemma 1 of main.tex]\label{lem:twoCopySectorKernel_haarMoment}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_haarMoment, SchurWeyl.Circuits.twoCopySectorKernel_haarMoment_eq_parityWeight, SchurWeyl.Circuits.sum_trace_twoCopySector_same_parity}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb}
+\begin{lemma}[Haar averaging and the stationary distribution]\label{lem:transitionMatrix_haarMoment}
+  \lean{SchurWeyl.Circuits.transitionMatrix_haarMoment, SchurWeyl.Circuits.transitionMatrix_haarMoment_eq_parityWeight, SchurWeyl.Circuits.sum_trace_bitstringProjector_same_parity}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb}
   Let $q\ge2$ and $n\ge1$. For all $a,b\in\{0,1\}^n$,
   \[
     (\Lambda_{\Phi_H})_{ab}=
     \begin{cases}
-      \dfrac{2\Tr E_a}{q^n\bigl(q^n+(-1)^{|b|}\bigr)} & \text{if } (-1)^{|a|}=(-1)^{|b|},\\[2ex]
+      \dfrac{2\Tr P_a}{2^nq^n\bigl(q^n+(-1)^{|b|}\bigr)} & \text{if } (-1)^{|a|}=(-1)^{|b|},\\[2ex]
       0 & \text{otherwise.}
     \end{cases}
   \]
   The third Lean name says that, for every $q$ and $b$, the traces of one parity class sum to
   \[
-    \sum_{c:\,(-1)^{|c|}=(-1)^{|b|}}\Tr E_c=\frac{q^n\bigl(q^n+(-1)^{|b|}\bigr)}{2},
+    \sum_{c:\,(-1)^{|c|}=(-1)^{|b|}}\Tr P_c=2^{n-1}q^n\bigl(q^n+(-1)^{|b|}\bigr),
   \]
-  and the second combines the two: the nonzero entries are $\pi(a)=\Tr E_a\big/\sum_{c:\,(-1)^{|c|}=(-1)^{|b|}}\Tr E_c$. This is the law $\pi$ of Lemma 1 of \texttt{main.tex} (l.540), normalized within each parity class; the factor $2^n$ between $E_c$ and $P_c$ cancels. So the Haar column of $b$ is $\pi$ on the parity class of $b$ and $0$ on the other class. Since $\Tr(\Pi_aT(\Pi_b))=(\Lambda_T)_{ab}/\Tr E_a$, the ratio $\Tr(\Pi_aT(\Pi_a))/\Tr(\Pi_a\Phi_H(\Pi_a))$ of Lemma 1 of \texttt{main.tex} equals $(\Lambda_T)_{aa}/\pi(a)$ for every map $T$.
+  and the second combines the two: the nonzero entries are $\pi(a)=\Tr P_a\big/\sum_{c:\,(-1)^{|c|}=(-1)^{|b|}}\Tr P_c$. This is the stationary distribution $\pi$ of \texttt{main.tex} (\texttt{lemma:\allowbreak{}invariant\_\allowbreak{}distribution}), normalized within each parity class. So the Haar column of $b$ is $\pi$ on the parity class of $b$ and $0$ on the other class. Since $\Tr(\Pi_aT(\Pi_b))=2^n(\Lambda_T)_{ab}/\Tr P_a$, the normalized trace ratio $\Tr(\Pi_aT(\Pi_a))/\Tr(\Pi_a\Phi_H(\Pi_a))$ in \texttt{main.tex} equals $(\Lambda_T)_{aa}/\pi(a)$ for every map $T$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul, lem:twoCopySector_mul_swap, lem:trace_twoCopySector, lem:twoCopySectorKernel_eq_trace, lem:k2_moment}
-  LeanHaar's formula for the second Haar moment on $U(d)$, $d=q^n\ge2$, writes $\Phi_H(X)$ as a combination of $I$ and $F^{\otimes n}$ whose coefficients depend on $\Tr X$ and $\Tr(F^{\otimes n}X)$. With $\Tr\Pi_b=1$ and $\Tr(F^{\otimes n}\Pi_b)=(-1)^{|b|}$ (Lemma~\ref{lem:twoCopySector_mul_swap}) it gives
+  \uses{lem:bitstringProjector_mul, lem:bitstringProjector_mul_swap, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace, lem:k2_moment}
+  LeanHaar's formula for the second Haar moment on $U(d)$, $d=q^n\ge2$, writes $\Phi_H(X)$ as a combination of $I$ and $F^{\otimes n}$ whose coefficients depend on $\Tr X$ and $\Tr(F^{\otimes n}X)$. With $\Tr\Pi_b=1$ and $\Tr(F^{\otimes n}\Pi_b)=(-1)^{|b|}$ (Lemma~\ref{lem:bitstringProjector_mul_swap}) it gives
   \[
     \Phi_H(\Pi_b)=\frac{I+(-1)^{|b|}F^{\otimes n}}{q^n\bigl(q^n+(-1)^{|b|}\bigr)}.
   \]
-  Multiplying by $E_a$ and taking the trace gives $\Tr E_a\,(1+(-1)^{|a|+|b|})$ over the same denominator. For the parity sums, $\sum_c\Tr E_c=\Tr I=q^{2n}$ and $\sum_c(-1)^{|c|}\Tr E_c=\Tr F^{\otimes n}=q^n$, and the sum over one class is half their sum or half their difference.
+  Multiplying by $P_a/2^n$ and taking the trace gives the displayed coefficient. For the parity sums, $\sum_c\Tr P_c=2^n q^{2n}$ and $\sum_c(-1)^{|c|}\Tr P_c=2^n q^n$; the sum over one class is half their sum or half their difference.
 \end{proof}
 
-\begin{lemma}[Lemma 1 of main.tex]\label{lem:twoCopySectorKernel_haar_two_sites}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_haar_two_sites}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb}
-  Let $q\ge2$ and $n=2$, and let $\Gamma=\Lambda_{\Phi_H}$ be the sector matrix of the Haar moment on $U(q^2)$. For $a=(a_1,a_2)$ and $b=(b_1,b_2)$, $\Gamma_{ab}=0$ if $a_1\oplus a_2\neq b_1\oplus b_2$, and otherwise
+\begin{lemma}[Two-site Haar transition matrix]\label{lem:transitionMatrix_haar_two_sites}
+  \lean{SchurWeyl.Circuits.transitionMatrix_haar_two_sites}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb}
+  Let $q\ge2$ and $n=2$, and let $\Gamma=\Lambda_{\Phi_H}$ be the transition matrix of the Haar moment on $U(q^2)$. For $a=(a_1,a_2)$ and $b=(b_1,b_2)$, $\Gamma_{ab}=0$ if $a_1\oplus a_2\neq b_1\oplus b_2$, and otherwise
   \[
     \Gamma_{ab}=
     \begin{cases}
@@ -167,67 +177,67 @@ We apply this with $V$ the vectorized two-copy matrices, $v_a=\operatorname{vec}
       \tfrac12 & \text{if } a\in\{01,10\}.
     \end{cases}
   \]
-  In the order $00,01,10,11$ this is the matrix $\Gamma$ of Lemma 1 of \texttt{main.tex} (l.521). The other claims of that lemma are proved in this chapter: the law $\pi$ in Lemma~\ref{lem:twoCopySectorKernel_haarMoment}; column stochasticity and parity, for general circuits, in Lemmas~\ref{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic} and~\ref{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}; and products over disjoint gates in Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_disjoint}.
+  In the order $00,01,10,11$ this is the elementary transition matrix $\Gamma$ of \texttt{main.tex} (\texttt{eqn:\allowbreak{}elementary\_\allowbreak{}markov\_\allowbreak{}matrix}). The related properties are proved in this chapter: the law $\pi$ in Lemma~\ref{lem:transitionMatrix_haarMoment}; column stochasticity and parity, for general circuits, in Lemmas~\ref{lem:transitionMatrix_prod_momentOp_mem_colStochastic} and~\ref{lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne}; and products over disjoint gates in Lemma~\ref{lem:transitionMatrix_prod_momentOp_disjoint}.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_haarMoment, lem:trace_twoCopySector}
-  Take $n=2$ in Lemma~\ref{lem:twoCopySectorKernel_haarMoment} and insert $\Tr E_a$ from Lemma~\ref{lem:trace_twoCopySector}; Lean checks the sixteen pairs $(a,b)$. For example $\Tr E_{00}=q^2(q+1)^2/4$ gives $2\Tr E_{00}/(q^2(q^2+1))=\alpha$. \texttt{main.tex} computes $\Gamma$ from the action of the gate on $\{I,F\}^{\otimes2}$ instead; Lean uses the global Haar formula on two sites.
+  \uses{lem:transitionMatrix_haarMoment, lem:trace_bitstringProjector}
+  Take $n=2$ in Lemma~\ref{lem:transitionMatrix_haarMoment} and insert $\Tr P_a$ from Lemma~\ref{lem:trace_bitstringProjector}; Lean checks the sixteen pairs $(a,b)$. For example $\Tr P_{00}=q^2(q+1)^2$ gives $\Tr P_{00}/(2q^2(q^2+1))=\alpha$. \texttt{main.tex} computes $\Gamma$ from the action of the gate on $\{I,F\}^{\otimes2}$ instead; Lean uses the global Haar formula on two sites.
 \end{proof}
 
 \section{Circuits of two-site gates}
 
-\begin{lemma}[Circuits preserve the sector span]\label{lem:prod_momentOp_twoCopySector_mem_span}
-  \lean{SchurWeyl.Circuits.prod_momentOp_twoCopySector_mem_span}\leanok
-  \uses{def:twoCopySector, def:momentOp, def:haarProb, def:localGate}
-  Let $q\ge2$. For every circuit $g_1,\dots,g_N$ of two-site gates and every $b$, the matrix $\Phi_{g_1}\cdots\Phi_{g_N}(E_b)$ lies in the span of the $E_a$.
+\begin{lemma}[Circuits preserve the span of the $P_a$]\label{lem:prod_momentOp_bitstringProjector_mem_span}
+  \lean{SchurWeyl.Circuits.prod_momentOp_bitstringProjector_mem_span}\leanok
+  \uses{def:bitstringProjector, def:momentOp, def:haarProb, def:localGate}
+  Let $q\ge2$. For every circuit $g_1,\dots,g_N$ of two-site gates and every $b$, the matrix $\Phi_{g_1}\cdots\Phi_{g_N}(P_b)$ lies in the span of the $P_a$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:haarMoment_sector_reduction, lem:trace_twoCopySector, lem:twoCopySector_mul}
-  By induction on $N$ it suffices to treat one gate $g$. An entry of $\Phi_g$ applied to a matrix unit is the corresponding entry of the two-site Haar moment on the pair $g$, times a delta on the idle sites of both copies. Since the entries of $E_b$ factor over sites (Lemma~\ref{lem:trace_twoCopySector}), $\Phi_g(E_b)=\sum_{a\in\{0,1\}^2}c_a\,E_{b[g\leftarrow a]}$, where $b[g\leftarrow a]$ agrees with $a$ on the pair $g$ and with $b$ elsewhere, and the $c_a$ are the sector coordinates of the two-site Haar moment applied to $E_{b|_g}$. Here $b|_g=(b_{g(1)},b_{g(2)})$ is the restriction of $b$ to the ordered pair $g$. These coordinates exist because the two-site Haar moment maps every sector into the sector span (Lemma~\ref{lem:haarMoment_sector_reduction} with $n=2$).
+  \uses{lem:haarMoment_operator_expansion, lem:trace_bitstringProjector, lem:bitstringProjector_mul}
+  By induction on $N$ it suffices to treat one gate $g$. An entry of $\Phi_g$ applied to a matrix unit is the corresponding entry of the two-site Haar moment on the pair $g$, times a delta on the idle sites of both copies. Since the entries of $P_b$ factor over sites (Lemma~\ref{lem:trace_bitstringProjector}), $\Phi_g(P_b)=\sum_{a\in\{0,1\}^2}c_a\,P_{b[g\leftarrow a]}$, where $b[g\leftarrow a]$ agrees with $a$ on the pair $g$ and with $b$ elsewhere, and the $c_a$ are the coefficients of the two-site Haar moment applied to $P_{b|_g}$. Here $b|_g=(b_{g(1)},b_{g(2)})$ is the restriction of $b$ to the ordered pair $g$. These coordinates exist because the two-site Haar moment maps each $P_a$ into the span of the $P_a$ (Lemma~\ref{lem:haarMoment_operator_expansion} with $n=2$).
 \end{proof}
 
-\begin{lemma}[Sector matrices compose]\label{lem:twoCopySectorKernel_mul_of_mem_span}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_mul_of_mem_span, SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_eq_prod}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:localGate}
-  Let $q\ge2$ and let $S,T$ be linear maps on two-copy matrices. If $T(E_b)$ lies in the span of the $E_a$ for every $b$, then $\Lambda_{ST}=\Lambda_S\Lambda_T$. The second Lean name applies this to circuits of two-site gates: $\Lambda_{\Phi_{g_1}\cdots\Phi_{g_N}}=\Lambda_{\Phi_{g_1}}\cdots\Lambda_{\Phi_{g_N}}$, in the order of the moments.
+\begin{lemma}[Composition of transition matrices]\label{lem:transitionMatrix_mul_of_mem_span}
+  \lean{SchurWeyl.Circuits.transitionMatrix_mul_of_mem_span, SchurWeyl.Circuits.transitionMatrix_prod_momentOp_eq_prod}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb, def:localGate}
+  Let $q\ge2$ and let $S,T$ be linear maps on matrices over two copies of the register. If $T(P_b)$ lies in the span of the $P_a$ for every $b$, then $\Lambda_{ST}=\Lambda_S\Lambda_T$. The second Lean name applies this to circuits of two-site gates: $\Lambda_{\Phi_{g_1}\cdots\Phi_{g_N}}=\Lambda_{\Phi_{g_1}}\cdots\Lambda_{\Phi_{g_N}}$, in the order of the moments.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul, lem:trace_twoCopySector, lem:prod_momentOp_twoCopySector_mem_span, lem:twoCopySectorKernel_eq_trace}
-  By orthogonality and $\Tr E_c\neq0$, a matrix $Y$ in the sector span equals $\sum_c\Tr(E_cY)\Pi_c$. Applied to $Y=T(\Pi_b)$, linearity of $S$ gives $\Tr(E_aS(T(\Pi_b)))=\sum_c(\Lambda_S)_{ac}(\Lambda_T)_{cb}$. The statement for circuits follows by induction on $N$, with Lemma~\ref{lem:prod_momentOp_twoCopySector_mem_span} for the hypothesis and $\Lambda_{\mathrm{id}}=I$ for the empty circuit.
+  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:prod_momentOp_bitstringProjector_mem_span, lem:transitionMatrix_eq_trace}
+  Orthogonality gives $Y=2^{-n}\sum_c\Tr(P_cY)\Pi_c$ on the span of the $P_a$. Applied to $Y=T(\Pi_b)$, linearity of $S$ gives $2^{-n}\Tr(P_aS(T(\Pi_b)))=\sum_c(\Lambda_S)_{ac}(\Lambda_T)_{cb}$. The statement for circuits follows by induction on $N$, with Lemma~\ref{lem:prod_momentOp_bitstringProjector_mem_span} for the hypothesis and $\Lambda_{\mathrm{id}}=I$ for the empty circuit.
 \end{proof}
 
-\begin{lemma}[Lemma 1 of main.tex for disjoint gates]\label{lem:twoCopySectorKernel_prod_momentOp_disjoint}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_disjoint}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:localGate}
-  Let $q\ge2$ and let $g_1,\dots,g_N$ be two-site gates with pairwise disjoint supports. Let $\Gamma$ be the sector matrix of the Haar moment on two sites, and write $a|_g=(a_{g(1)},a_{g(2)})$ for the restriction of $a$ to the ordered pair $g$. Then for all $a,b$
+\begin{lemma}[Transition probabilities for disjoint gates]\label{lem:transitionMatrix_prod_momentOp_disjoint}
+  \lean{SchurWeyl.Circuits.transitionMatrix_prod_momentOp_disjoint}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb, def:localGate}
+  Let $q\ge2$ and let $g_1,\dots,g_N$ be two-site gates with pairwise disjoint supports. Let $\Gamma$ be the transition matrix of the Haar moment on two sites, and write $a|_g=(a_{g(1)},a_{g(2)})$ for the restriction of $a$ to the ordered pair $g$. Then for all $a,b$
   \[
     (\Lambda_{\Phi_{g_1}\cdots\Phi_{g_N}})_{ab}=\prod_{j=1}^{N}\Gamma_{a|_{g_j},\,b|_{g_j}}\cdot\prod_{i\notin g_1\cup\dots\cup g_N}\delta_{a_ib_i}.
   \]
-  By Lemma~\ref{lem:twoCopySectorKernel_haar_two_sites}, $\Gamma$ is the matrix of Lemma 1 of \texttt{main.tex}, so a set of disjoint gates acts by $\Gamma$ on each gate and by the identity on the idle sites. The case $N=1$ is a single gate.
+  By Lemma~\ref{lem:transitionMatrix_haar_two_sites}, $\Gamma$ is the elementary transition matrix of \texttt{main.tex}, so a set of disjoint gates acts by $\Gamma$ on each gate and by the identity on the idle sites. The case $N=1$ is a single gate.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySectorKernel_mul_of_mem_span, lem:prod_momentOp_twoCopySector_mem_span, lem:haarMoment_sector_reduction, lem:trace_twoCopySector, lem:twoCopySector_mul, lem:twoCopySectorKernel_eq_trace}
-  For one gate $g$, the expansion of $\Phi_g(E_b)$ from the proof of Lemma~\ref{lem:prod_momentOp_twoCopySector_mem_span} gives $(\Lambda_{\Phi_g})_{ab}=\Gamma_{a|_g,b|_g}$ if $a$ and $b$ agree off $g$, and $0$ otherwise; the trace factors of the idle sites cancel. For $N+1$ gates, Lemma~\ref{lem:twoCopySectorKernel_mul_of_mem_span} splits off the first gate. In the sum over the intermediate sector $c$ only one term survives, $c$ equal to $b$ on $g_1$ and to $a$ elsewhere, because the other gates do not touch $g_1$. The empty circuit has $\Lambda_{\mathrm{id}}=I$.
+  \uses{lem:transitionMatrix_mul_of_mem_span, lem:prod_momentOp_bitstringProjector_mem_span, lem:haarMoment_operator_expansion, lem:trace_bitstringProjector, lem:bitstringProjector_mul, lem:transitionMatrix_eq_trace}
+  For one gate $g$, the expansion of $\Phi_g(P_b)$ from the proof of Lemma~\ref{lem:prod_momentOp_bitstringProjector_mem_span} gives $(\Lambda_{\Phi_g})_{ab}=\Gamma_{a|_g,b|_g}$ if $a$ and $b$ agree off $g$, and $0$ otherwise; the trace factors of the idle sites cancel. For $N+1$ gates, Lemma~\ref{lem:transitionMatrix_mul_of_mem_span} splits off the first gate. In the sum over the intermediate bitstring $c$ only one term survives, $c$ equal to $b$ on $g_1$ and to $a$ elsewhere, because the other gates do not touch $g_1$. The empty circuit has $\Lambda_{\mathrm{id}}=I$.
 \end{proof}
 
-\begin{lemma}[Circuit sector matrices are column stochastic]\label{lem:twoCopySectorKernel_prod_momentOp_mem_colStochastic}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_mem_colStochastic, SchurWeyl.Circuits.sum_twoCopySectorKernel_prod_momentOp, SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_nonneg, SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_eq_re, SchurWeyl.Circuits.sum_twoCopySectorKernel_haarMoment, SchurWeyl.Circuits.twoCopySectorKernel_haarMoment_nonneg}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:localGate}
+\begin{lemma}[Circuit transition matrices are column stochastic]\label{lem:transitionMatrix_prod_momentOp_mem_colStochastic}
+  \lean{SchurWeyl.Circuits.transitionMatrix_prod_momentOp_mem_colStochastic, SchurWeyl.Circuits.sum_transitionMatrix_prod_momentOp, SchurWeyl.Circuits.transitionMatrix_prod_momentOp_nonneg, SchurWeyl.Circuits.transitionMatrix_prod_momentOp_eq_re, SchurWeyl.Circuits.sum_transitionMatrix_haarMoment, SchurWeyl.Circuits.transitionMatrix_haarMoment_nonneg}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb, def:localGate}
   Let $q\ge2$ and let $\Lambda=\Lambda_{\Phi_{g_1}\cdots\Phi_{g_N}}$ for any circuit, with no covering or disjointness assumption. The matrix of real parts of $\Lambda$ is column stochastic. The next three Lean names say that the columns of $\Lambda$ sum to $1$, that its entries are real and nonnegative, and that $\Lambda$ equals its matrix of real parts, so taking real parts loses nothing. Lean states all of this for gates on any number $s$ of sites, each a Haar unitary on $U(q^s)$ placed on an ordered $s$-tuple of distinct sites. The last two names give nonnegative real entries and unit column sums for $\Lambda_{\Phi_H}$, for every $n$, including $n=0$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul, lem:trace_twoCopySector, lem:twoCopySectorKernel_eq_trace, lem:momentOp_circuit}
-  A circuit moment is the moment of the product ensemble of its gates (LeanHaar), so it is completely positive and trace preserving, and so is $\Phi_H$. For a positive map $T$, $(\Lambda_T)_{ab}=\Tr(E_aT(\Pi_b))$ is the trace of a product of two positive semidefinite matrices, because $E_a$ and $\Pi_b$ are positive semidefinite ($\Tr E_b>0$); such a trace is real and nonnegative. For a trace preserving $T$, $\sum_a(\Lambda_T)_{ab}=\Tr T(\Pi_b)=\Tr\Pi_b=1$, using $\sum_aE_a=I$.
+  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace, lem:momentOp_circuit}
+  A circuit moment is the moment of the product ensemble of its gates (LeanHaar), so it is completely positive and trace preserving, and so is $\Phi_H$. For a positive map $T$, $(\Lambda_T)_{ab}=2^{-n}\Tr(P_aT(\Pi_b))$ is a positive multiple of the trace of a product of two positive semidefinite matrices, because $P_a$ and $\Pi_b$ are positive semidefinite ($\Tr P_b>0$); such a trace is real and nonnegative. For a trace preserving $T$, $\sum_a(\Lambda_T)_{ab}=\Tr T(\Pi_b)=\Tr\Pi_b=1$, using $\sum_aP_a=2^n I$.
 \end{proof}
 
-\begin{lemma}[Circuits preserve the parity]\label{lem:twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne}
-  \lean{SchurWeyl.Circuits.twoCopySectorKernel_prod_momentOp_eq_zero_of_parity_ne, SchurWeyl.Circuits.twoCopySectorKernel_momentOp_dirac_eq_zero_of_parity_ne}\leanok
-  \uses{def:twoCopySectorKernel, def:momentOp, def:haarProb, def:localGate}
+\begin{lemma}[Circuits preserve the parity]\label{lem:transitionMatrix_prod_momentOp_eq_zero_of_parity_ne}
+  \lean{SchurWeyl.Circuits.transitionMatrix_prod_momentOp_eq_zero_of_parity_ne, SchurWeyl.Circuits.transitionMatrix_momentOp_dirac_eq_zero_of_parity_ne}\leanok
+  \uses{def:transitionMatrix, def:momentOp, def:haarProb, def:localGate}
   For every $q$, every circuit (again with gates on any number of sites) and all $a,b$ with $(-1)^{|a|}\neq(-1)^{|b|}$,
   \[
     (\Lambda_{\Phi_{g_1}\cdots\Phi_{g_N}})_{ab}=0.
@@ -236,29 +246,30 @@ We apply this with $V$ the vectorized two-copy matrices, $v_a=\operatorname{vec}
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:twoCopySector_mul_swap, lem:twoCopySectorKernel_integral, lem:twoCopySectorKernel_eq_trace, lem:momentOp_circuit}
-  Let $t=\Tr(E_aU^{\dagger\otimes2}E_bU^{\otimes2})$. The global swap commutes with $U^{\otimes2}$, so inserting $F^{\otimes n}$ between the two factors and applying Lemma~\ref{lem:twoCopySector_mul_swap} on each side gives $(-1)^{|a|}t=(-1)^{|b|}t$, hence $t=0$. A circuit moment is the moment of its product ensemble, and Lemma~\ref{lem:twoCopySectorKernel_integral} writes its coefficients as averages of such terms.
+  \uses{lem:bitstringProjector_mul_swap, lem:transitionMatrix_integral, lem:transitionMatrix_eq_trace, lem:momentOp_circuit}
+  Let $t=\Tr(P_aU^{\dagger\otimes2}P_bU^{\otimes2})$. The global swap commutes with $U^{\otimes2}$, so inserting $F^{\otimes n}$ between the two factors and applying Lemma~\ref{lem:bitstringProjector_mul_swap} on each side gives $(-1)^{|a|}t=(-1)^{|b|}t$, hence $t=0$. A circuit moment is the moment of its product ensemble, and Lemma~\ref{lem:transitionMatrix_integral} writes its coefficients as averages of the corresponding normalized traces.
 \end{proof}
 
 \section{The brickwork circuit}
 
-\begin{theorem}[Sector expansion of the brickwork moment]\label{thm:openBrickworkMoment_sector_reduction}
-  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_sector_reduction, SchurWeyl.Circuits.brickworkMoment_sector_reduction}\leanok
-  \uses{def:circuit, def:twoCopySector, def:twoCopySectorKernel}
+\begin{theorem}[Expansion of the brickwork second moment channel]\label{thm:openBrickworkMoment_operator_expansion}
+  \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_operator_expansion, SchurWeyl.Circuits.brickworkMoment_operator_expansion}\leanok
+  \uses{def:circuit, def:bitstringProjector, def:transitionMatrix}
   Let $q\ge2$, $n=2m$ for any $m$, and $L\ge0$. Let $\Phi^{(L)}$ be the moment of the open chain and $\Lambda^{(L)}=\Lambda_{\Phi^{(L)}}$. For every matrix $X$ on two copies of the register,
   \[
-    \Phi^{(L)}(X)=\sum_{a,b}\Lambda^{(L)}_{ab}\,\Tr(E_bX)\,\Pi_a.
+    \Phi^{(L)}(X)=2^{-n}\sum_{a,b}\Lambda^{(L)}_{ab}\,\Tr(P_bX)\,\Pi_a.
   \]
-  The second Lean name proves the same expansion, with its own sector matrix, for the periodic chain, whose even layers also contain the gate on sites $(n,1)$. There it holds at every depth $d\ge1$, for the product of the first $d$ layers starting with $\Phiodd$.
+  Equivalently, this is the manuscript's formula $\Phi^{(L)}(X)=\sum_{a,b}c_{ab}\Tr(P_bX)P_a$ with $c_{ab}=\Lambda^{(L)}_{ab}/(2^n\Tr(P_a))$.
+  The second Lean name proves the same expansion, with its own transition matrix, for the periodic chain, whose even layers also contain the gate on sites $(n,1)$. There it holds at every depth $d\ge1$, for the product of the first $d$ layers starting with $\Phiodd$.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:sector_expansion_of_compressed, lem:trace_twoCopySector, lem:twoCopySector_mul, lem:twoCopySectorKernel_eq_trace, lem:openBrickworkMoment_dual, lem:openBrickworkMoment_mul_dual_self, lem:dual_mul, lem:twoCopySectorKernel_mul_of_mem_span, lem:prod_momentOp_twoCopySector_mem_span, lem:prod_momentOp_eq_weingarten_sum, lem:dual_prod_momentOp_of_disjoint}
-  Lean proves the periodic case first. Each periodic layer is a full matching of disjoint two-site gates. LeanHaar's Weingarten formula for such a layer writes its vectorized moment as a combination of maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$, where $P$ and $P'$ are tensor products over the gates of copy permutations. Each such $P$ is a signed sum of sectors, by the entry formula of Lemma~\ref{lem:trace_twoCopySector}, so $Q$ absorbs every layer on both sides. Hence $Q$ absorbs the circuit on the left through its first layer (by induction over the layers) and on the right through its last layer, and Lemma~\ref{lem:sector_expansion_of_compressed} gives the expansion.
+  \uses{lem:operator_expansion_of_compressed, lem:trace_bitstringProjector, lem:bitstringProjector_mul, lem:transitionMatrix_eq_trace, lem:openBrickworkMoment_dual, lem:openBrickworkMoment_mul_dual_self, lem:dual_mul, lem:transitionMatrix_mul_of_mem_span, lem:prod_momentOp_bitstringProjector_mem_span, lem:prod_momentOp_eq_weingarten_sum, lem:dual_prod_momentOp_of_disjoint}
+  Lean proves the periodic case first. Each periodic layer is a full matching of disjoint two-site gates. LeanHaar's Weingarten formula for such a layer writes its vectorized moment as a combination of maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$, where $P$ and $P'$ are tensor products over the gates of copy permutations. Each such $P$ is a linear combination of the $P_a$, by the entry formula of Lemma~\ref{lem:trace_bitstringProjector}, so $Q$ absorbs every layer on both sides. Hence $Q$ absorbs the circuit on the left through its first layer (by induction over the layers) and on the right through its last layer, and Lemma~\ref{lem:operator_expansion_of_compressed} gives the expansion.
 
-  In the open chain the even layers leave the end sites idle, so Lean shows instead that $\Phiodd\,\Phi^{(L)}\,\Phiodd=\Phi^{(L)}$. The layer $\Phiodd$ is idempotent and equal to its trace dual. If $W$ is the product of the first $L+1$ layers, then $\Phiodd W=W$, hence $W^*\Phiodd=W^*$ for the trace dual $W^*$ (Lemma~\ref{lem:dual_mul}), and $\Phi^{(L)}=WW^*$ (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}). Now $\Phiodd$ is the periodic circuit of depth one and has the expansion. Writing $\Phi^{(L)}$ as one list of gates, Lemmas~\ref{lem:twoCopySectorKernel_mul_of_mem_span} and~\ref{lem:prod_momentOp_twoCopySector_mem_span} give $\Lambda^{(L)}=\Lambda_{\Phiodd}\,\Lambda^{(L)}\,\Lambda_{\Phiodd}$. Expanding the two outer factors $\Phiodd$ in $\Phiodd\,\Phi^{(L)}\,\Phiodd$ then gives the expansion with this coefficient matrix.
+  In the open chain the even layers leave the end sites idle, so Lean shows instead that $\Phiodd\,\Phi^{(L)}\,\Phiodd=\Phi^{(L)}$. The layer $\Phiodd$ is idempotent and equal to its trace dual. Put $\Psi=B_{L+1}^\vee$, where $B_{L+1}$ is the second moment channel of the first $L+1$ layers. Then $\Phiodd\Psi^\vee=\Psi^\vee$, and taking trace duals gives $\Psi\Phiodd=\Psi$ (Lemma~\ref{lem:dual_mul}). Together with $\Phi^{(L)}=\Psi^\vee\Psi$ (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}), these identities give the required equality. Now $\Phiodd$ is the periodic circuit of depth one and has the expansion. Writing $\Phi^{(L)}$ as one list of gates, Lemmas~\ref{lem:transitionMatrix_mul_of_mem_span} and~\ref{lem:prod_momentOp_bitstringProjector_mem_span} give $\Lambda^{(L)}=\Lambda_{\Phiodd}\,\Lambda^{(L)}\,\Lambda_{\Phiodd}$. Expanding the two outer factors $\Phiodd$ in $\Phiodd\,\Phi^{(L)}\,\Phiodd$ then gives the expansion with this coefficient matrix.
 \end{proof}
 
-\begin{remark}[Gap in main.tex: one gate has no sector expansion]
-  \texttt{main.tex} expands the moment of a circuit of two-qudit Haar gates as $\Phi(X)=\sum_{a,b}c_{ab}\Tr(P_bX)P_a$ for every $X$ (l.476, and l.122 for the resulting reduction of the error), on the grounds that the gates are two-qudit Haar gates. That reason also covers a single gate, where the expansion fails. Take $n=4$ and one gate on sites $1,2$, with moment $\Phi$. For every operator $Y$ on the two copies of sites $3$ and $4$, $\Phi(I\otimes Y)=I\otimes Y$. Every operator in the span of the $P_a$ commutes with $W^{\otimes2}$ for every product unitary $W=W_1\otimes\cdots\otimes W_4$, since $I$ and $F$ commute with $W_i\otimes W_i$. For $Y=|0000\rangle\langle0000|$ the operator $I\otimes Y$ does not commute with $W^{\otimes 2}$ when $W_3$ exchanges $|0\rangle$ and $|1\rangle$, so $\Phi(I\otimes Y)$ is not in the span of the $P_a$. Theorem~\ref{thm:openBrickworkMoment_sector_reduction} holds because the first and last layers of $\Phi^{(L)}$ are the full matching, which acts on every site. The sector matrix of a single gate needs no expansion, and Lemma 1 of \texttt{main.tex} holds for one gate as stated (Lemma~\ref{lem:twoCopySectorKernel_prod_momentOp_disjoint} with $N=1$). See \texttt{docs/Guide.md}, section Gaps.
+\begin{remark}[Why the complete boundary layers are needed]
+  \texttt{main.tex} expands the moment of a circuit of two-qudit Haar gates as $\Phi(X)=\sum_{a,b}c_{ab}\Tr(P_bX)P_a$ for every $X$ (in ``Second moment and distance to a 2 design''), on the grounds that the gates are two-qudit Haar gates. That reason also covers a single gate, where the expansion fails. Take $n=4$ and one gate on sites $1,2$, with moment $\Phi$. For every operator $Y$ on the two copies of sites $3$ and $4$, $\Phi(I\otimes Y)=I\otimes Y$. Every operator in the span of the $P_a$ commutes with $W^{\otimes2}$ for every product unitary $W=W_1\otimes\cdots\otimes W_4$, since $I$ and $F$ commute with $W_i\otimes W_i$. For $Y=|0000\rangle\langle0000|$ the operator $I\otimes Y$ does not commute with $W^{\otimes 2}$ when $W_3$ exchanges $|0\rangle$ and $|1\rangle$, so $\Phi(I\otimes Y)$ is not in the span of the $P_a$. Theorem~\ref{thm:openBrickworkMoment_operator_expansion} holds because the first and last layers of $\Phi^{(L)}$ are the full matching, which acts on every site. The transition matrix of a single gate needs no expansion: the disjoint-gate formula still holds (Lemma~\ref{lem:transitionMatrix_prod_momentOp_disjoint} with $N=1$). See \texttt{docs/Guide.md}.
 \end{remark}

@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Ring
 
 /-!
 # Finite chi-square estimates
@@ -23,6 +24,19 @@ namespace SchurWeyl.BrickworkDesign
 when `ν x = 0` implies `μ x = 0`; it then agrees with the usual chi-square divergence. -/
 noncomputable def chiSquared {X : Type*} [Fintype X] (μ ν : X → ℝ) : ℝ :=
   ∑ x, μ x ^ 2 / ν x - 1
+
+/-- With both arguments normalized and a positive reference, χ² is the weighted sum of
+squares `∑ (μ - ν)^2 / ν`. -/
+theorem chiSquared_eq_sum_sq {X : Type*} [Fintype X] (μ ν : X → ℝ) (hν : ∀ x, 0 < ν x)
+    (hμsum : ∑ x, μ x = 1) (hνsum : ∑ x, ν x = 1) :
+    chiSquared μ ν = ∑ x, (μ x - ν x) ^ 2 / ν x := by
+  have hx (x : X) : (μ x - ν x) ^ 2 / ν x = μ x ^ 2 / ν x - 2 * μ x + ν x := by
+    have := (hν x).ne'
+    field_simp
+    ring
+  simp only [chiSquared, hx, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    hμsum, hνsum]
+  ring
 
 private lemma sum_sq_div_le {I : Type*} [Fintype I] (a b : I → ℝ)
     (hb : ∀ i, 0 ≤ b i) (hsupport : ∀ i, b i = 0 → a i = 0) :

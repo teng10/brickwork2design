@@ -67,8 +67,8 @@ theorem emptyBrickwork (q m : ℕ) :
   intro Φ circuit
   simp [circuit]
 
--- Both half-word parities use literal matching depth: two layers give three, three give five.
-theorem brickworkHalfWordDepths (q k m : ℕ) :
+-- Both factorization parities use literal matching depth: two layers give three, three give five.
+theorem brickworkFactorizationDepths (q k m : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
     let circuit := fun depth : ℕ =>

@@ -6,18 +6,19 @@ import LeanHaar.Circuits.Layer
 import Mathlib.Tactic
 
 /-!
-# Periodic brickwork half-word identities
+# Periodic brickwork channel identities
 
 The geometry `ringPairs` comes from `LeanHaar.Circuits.Layer`. Channels are
-theorem-local products of the existing gate moments. This file proves the
-odd-depth and centered half-word identities used by the design bounds.
+local products of the existing gate moments. The alternating matching moments
+are self-dual idempotents, giving the odd-depth identity `Φ = Ψ.dual * Ψ`
+and its version after subtracting the global Haar moment. These identities
+hold at every moment order.
 
-The index `t` starts at zero: the manuscript calls the unshifted matching "odd"
-and the shifted matching "even". Moments use `O ↦ U† O U`, with the first physical
-layer as the leftmost factor.
-
-The Schrödinger direction is Physlib's trace dual `MatrixMap.dual`. Moments commute
-with `ᴴ`, so on them it agrees with the Hilbert–Schmidt adjoint.
+The index `t` starts at zero: the manuscript calls the unshifted matching odd
+and the shifted matching even. Moments use `O ↦ U† O U`, with the first physical
+layer as the leftmost factor. The map `Ψ` is the trace dual of the moment of
+the first `h+1` layers. On these moments the trace dual `MatrixMap.dual`
+agrees with the Hilbert–Schmidt adjoint.
 -/
 
 namespace MatrixMap
@@ -143,7 +144,7 @@ theorem brickworkChannel_entry (q k m depth : ℕ)
   rw [h]
   exact prod_momentOp_apply_entry q k sites X i j
 
-/-- The odd-depth word is the manuscript's `(odd * even)^h * odd`. -/
+/-- The odd-depth product is the manuscript's `(odd * even)^h * odd`. -/
 theorem brickworkMoment_odd (q k m h : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
@@ -182,8 +183,8 @@ private theorem dual_prod_ofFn {ι : Type*} [Fintype ι] [DecidableEq ι] {d : �
       List.concat_eq_append, List.prod_append, List.prod_singleton]
     simp only [Fin.rev_last, Fin.rev_castSucc]
 
-/-- A word in trace self-dual idempotent letters that depend only on parity: the
-first `h+1` letters followed by their trace dual give the word of length `2*h+1`. -/
+/-- For alternating self-dual idempotent maps, the product of the first `h+1`
+maps times its trace dual equals the product of the first `2*h+1` maps. -/
 theorem prod_ofFn_mul_dual_self {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ℕ → MatrixMap ι ι ℂ) (hdual : ∀ t, MatrixMap.dual (f t) = f t)
     (hmul : ∀ t, f t * f t = f t) (hpar : ∀ t t', t % 2 = t' % 2 → f t = f t') (h : ℕ) :
@@ -212,7 +213,8 @@ theorem prod_ofFn_mul_dual_self {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [hlong, ← hrev, hsucc, MatrixMap.dual_mul, hdual, mul_assoc, ← mul_assoc (f h), hmul,
     ← mul_assoc]
 
-/-- The first half-word and its trace dual give the full odd-depth channel. -/
+/-- The moment of the first `h+1` layers times its trace dual equals the moment
+of all `2*h+1` layers, namely the paper's `Ψ.dual * Ψ`. -/
 theorem brickworkMoment_mul_dual_self (q k m h : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))
@@ -226,9 +228,9 @@ theorem brickworkMoment_mul_dual_self (q k m h : ℕ) :
     (fun t => prod_momentOp_mul_self_of_disjoint q k _ (pairwise_disjoint_sites (ringPairs m t)))
     (fun _ _ ht => by simp only [ringPairs, ht]) h
 
-/-- The centered half-word identity. The trace dual agrees with the Hilbert–Schmidt
-adjoint here, so the right-hand side is Hilbert–Schmidt positive. This identity
-alone does not assert complete positivity. -/
+/-- Subtracting Haar gives `(Ψ - Φ_Haar).dual * (Ψ - Φ_Haar)`.
+The trace dual here agrees with the Hilbert–Schmidt adjoint, so this is positive
+as a Hilbert–Schmidt operator. The identity does not assert complete positivity. -/
 theorem brickworkMoment_sub_haarMoment (q k m h : ℕ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
       momentOp k ((haarProb (q ^ 2)).map (localGate q block))

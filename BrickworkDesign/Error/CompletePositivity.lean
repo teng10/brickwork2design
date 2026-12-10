@@ -2,27 +2,22 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Error.SectorHalfWord
+import BrickworkDesign.Error.DiagonalError
 import QuantumInfo.Channels.Dual
 
 /-!
-# Physical sector bounds and relative complete positivity
+# Relative complete positivity and transition entries
 
-A nonnegative measure-and-prepare expansion has a positive Choi matrix:
-its input effects are transposed, and its output states are not. Applying
-this finite fact to the full-input sector expansions of brickwork and Haar
-turns coefficient bounds into the manuscript's two CP inequalities. Testing
-the CP differences on normalized sectors proves the converse, giving an exact
-criterion for each error parameter.
+A positive operator expansion is completely positive, as follows from its Choi
+matrix. Applying this fact to the circuit and Haar expansions in `P_a` and
+`Π_a` turns entrywise relative bounds on `Λ` into CP-order inequalities valid
+with arbitrary ancillas. Testing the CP differences on `Π_b` against
+`P_a / 2^n` gives the converse.
 
-The final theorem consumes a uniform physical half-word χ² estimate. All
-coordinate, sector, support and complete-positivity obligations are proved here.
-`OpenDesignBound` proves the estimate for the open chain; for the periodic chain
-`DesignBound` keeps it as a hypothesis.
-No new circuit, channel, order or probability-law definition is introduced.
-The forward bridge holds for any physical circuit with a full-input sector
-expansion, and the converse for any matrix map; `OpenSectors` applies both
-to the open chain.
+The forward implication uses an expansion valid for every input. The converse
+holds for arbitrary linear maps on matrices over two copies. `OpenChainError`
+specializes these results to the open chain; the final periodic theorem here
+retains a uniform bound on `χ²(Λ̃ e_a ‖ π)` as a premise.
 -/
 
 noncomputable section
@@ -61,14 +56,14 @@ theorem isCompletelyPositive_of_posSemidef_expansion
   intro j _
   exact (Matrix.PosSemidef.PosSemidef_kronecker (hP i) (hQ j).transpose).smul (hc i j)
 
-private theorem normalized_sector_posSemidef {n q : ℕ} (hq : 2 ≤ q)
+private theorem normalized_projector_posSemidef {n q : ℕ} (hq : 2 ≤ q)
     (a : Fin n → Bool) :
-    ((twoCopySector q a).trace⁻¹ • twoCopySector q a).PosSemidef := by
-  apply (twoCopySector_posSemidef q a).smul
-  rw [trace_twoCopySector_eq_ofReal, ← Complex.ofReal_inv, Complex.zero_le_real]
+    ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a).PosSemidef := by
+  apply (bitstringProjector_posSemidef q a).smul
+  rw [trace_bitstringProjector_eq_ofReal, ← Complex.ofReal_inv, Complex.zero_le_real]
   apply inv_nonneg.mpr
-  have hp := trace_twoCopySector_re_pos hq a
-  rw [trace_twoCopySector_eq_ofReal, Complex.ofReal_re] at hp
+  have hp := trace_bitstringProjector_re_pos hq a
+  rw [trace_bitstringProjector_eq_ofReal, Complex.ofReal_re] at hp
   exact hp.le
 
 private theorem expansion_sub {I J A : Type*} [Fintype I] [Fintype J] [Fintype A]
@@ -89,8 +84,8 @@ private theorem expansion_sub {I J A : Type*} [Fintype I] [Fintype J] [Fintype A
   congr 1
   ring
 
-/-- Entrywise relative bounds on the sector matrix of a physical circuit with a
-full-input sector expansion imply both CP-order inequalities for arbitrary
+/-- Entrywise relative bounds on the transition matrix of a physical circuit with an
+operator expansion valid for every input imply both CP-order inequalities for arbitrary
 ancillas. Both the periodic and the open brickwork circuits have such an
 expansion. -/
 theorem prod_momentOp_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
@@ -100,28 +95,28 @@ theorem prod_momentOp_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 
     let H := momentOp 2 (haarProb (q ^ n))
     (∀ X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ,
       C X = ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
-        (twoCopySectorKernel q C a b * (twoCopySector q b * X).trace) •
-          ((twoCopySector q a).trace⁻¹ • twoCopySector q a)) →
+        (transitionMatrix q C a b * (bitstringProjector q b * X).trace) •
+          ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a)) →
     (∀ a b : Fin n → Bool,
-      |(twoCopySectorKernel q C a b).re - (twoCopySectorKernel q H a b).re| ≤
-        ε * (twoCopySectorKernel q H a b).re) →
+      |(transitionMatrix q C a b).re - (transitionMatrix q H a b).re| ≤
+        ε * (transitionMatrix q H a b).re) →
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C) := by
   classical
   intro Φ C H hexp hK
-  let Q := fun a : Fin n → Bool => twoCopySector q a
-  let P := fun a : Fin n → Bool => (twoCopySector q a).trace⁻¹ • Q a
-  let c := twoCopySectorKernel q C
-  let d := twoCopySectorKernel q H
-  have hP (a : Fin n → Bool) : (P a).PosSemidef := normalized_sector_posSemidef hq a
-  have hQ (a : Fin n → Bool) : (Q a).PosSemidef := twoCopySector_posSemidef q a
+  let Q := fun a : Fin n → Bool => bitstringProjector q a
+  let P := fun a : Fin n → Bool => (bitstringProjector q a).trace⁻¹ • Q a
+  let c := transitionMatrix q C
+  let d := transitionMatrix q H
+  have hP (a : Fin n → Bool) : (P a).PosSemidef := normalized_projector_posSemidef hq a
+  have hQ (a : Fin n → Bool) : (Q a).PosSemidef := bitstringProjector_posSemidef q a
   have hC (X) : C X = ∑ a, ∑ b, (c a b * (Q b * X).trace) • P a := hexp X
   have hH (X) : H X = ∑ a, ∑ b, (d a b * (Q b * X).trace) • P a :=
-    haarMoment_sector_reduction hq hn X
+    haarMoment_operator_expansion hq hn X
   have hc (a b : Fin n → Bool) : c a b = ((c a b).re : ℂ) :=
-    twoCopySectorKernel_prod_momentOp_eq_re hq sites a b
+    transitionMatrix_prod_momentOp_eq_re hq sites a b
   have hd (a b : Fin n → Bool) : d a b = ((d a b).re : ℂ) :=
-    Complex.eq_re_of_ofReal_le (twoCopySectorKernel_haarMoment_nonneg hq a b)
+    Complex.eq_re_of_ofReal_le (transitionMatrix_haarMoment_nonneg hq a b)
   have hlo (a b : Fin n → Bool) :
       0 ≤ c a b - ((1 - ε : ℝ) : ℂ) * d a b := by
     rw [hc, hd, ← Complex.ofReal_mul, ← Complex.ofReal_sub, Complex.zero_le_real]
@@ -148,36 +143,36 @@ theorem prod_momentOp_cp_of_entrywise {n q s length : ℕ} (hq : 2 ≤ q) (hn : 
       (expansion_sub H C P Q d c hH hC _ 1)
     simpa only [one_smul] using hcp
 
-/-- The relative CP inequalities force every sector coefficient bound, for any
-two-copy matrix map. Testing each CP difference on a normalized sector and
-taking its overlap with a positive sector projector proves the converse of
+/-- The relative CP inequalities force every transition coefficient bound, for any
+linear map on matrices over two copies. Testing each CP difference on a normalized operator Π_b and
+taking its overlap with a positive projector P_a / 2^n proves the converse of
 `prod_momentOp_cp_of_entrywise`, without any mixing hypothesis. -/
-theorem twoCopySectorKernel_entrywise_of_cp {n q : ℕ} (hq : 2 ≤ q)
+theorem transitionMatrix_entrywise_of_cp {n q : ℕ} (hq : 2 ≤ q)
     (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) {ε : ℝ}
     (hCP :
       let H := momentOp 2 (haarProb (q ^ n))
       MatrixMap.IsCompletelyPositive (T - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - T)) :
     ∀ a b : Fin n → Bool,
-      |(twoCopySectorKernel q T a b).re -
-          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) a b).re| ≤
-        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ n))) a b).re := by
+      |(transitionMatrix q T a b).re -
+          (transitionMatrix q (momentOp 2 (haarProb (q ^ n))) a b).re| ≤
+        ε * (transitionMatrix q (momentOp 2 (haarProb (q ^ n))) a b).re := by
   rcases hCP with ⟨hlo, hhi⟩
   intro a b
-  have hlo' := (twoCopySector_posSemidef q a).trace_mul_nonneg
-    (hlo.IsPositive (normalized_sector_posSemidef hq b))
-  have hhi' := (twoCopySector_posSemidef q a).trace_mul_nonneg
-    (hhi.IsPositive (normalized_sector_posSemidef hq b))
+  have hlo' := (bitstringProjector_posSemidef q a).trace_mul_nonneg
+    (hlo.IsPositive (normalized_projector_posSemidef hq b))
+  have hhi' := (bitstringProjector_posSemidef q a).trace_mul_nonneg
+    (hhi.IsPositive (normalized_projector_posSemidef hq b))
   simp only [LinearMap.sub_apply, LinearMap.smul_apply, Matrix.mul_sub,
     Matrix.mul_smul, Matrix.trace_sub, Matrix.trace_smul, smul_eq_mul,
-    ← twoCopySectorKernel_eq_trace] at hlo' hhi'
+    ← transitionMatrix_eq_trace] at hlo' hhi'
   have hl := (Complex.nonneg_iff.mp hlo').1
   have hh := (Complex.nonneg_iff.mp hhi').1
   simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, sub_zero] at hl hh
   exact abs_le.mpr ⟨by nlinarith, by nlinarith⟩
 
-/-- Entrywise relative bounds on the actual sector matrix imply both CP-order
+/-- Entrywise relative bounds on the actual transition matrix imply both CP-order
 inequalities for every positive brickwork depth and arbitrary ancillas. -/
 theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (depth : ℕ) {ε : ℝ} :
@@ -188,9 +183,9 @@ theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
         Φ ((Function.Embedding.sectR g (Fin 2)).trans
           (ringPairs m t).toEmbedding)).prod).prod
     ∀ (_hK : ∀ a b : Fin (2 * m) → Bool,
-      |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
-          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re),
+      |(transitionMatrix q (circuit (depth + 1)) a b).re -
+          (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+        ε * (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re),
     let C := circuit (depth + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
@@ -205,11 +200,11 @@ theorem brickworkMoment_cp_of_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
   dsimp only [Φ] at hflat
   dsimp only at hcp
   rw [← hflat] at hcp
-  exact hcp (brickworkMoment_sector_reduction hq m depth) hK
+  exact hcp (brickworkMoment_operator_expansion hq m depth) hK
 
-/-- The relative CP inequalities force every physical sector coefficient bound.
-Testing each CP difference on a normalized sector and taking its overlap with a
-positive sector projector proves the converse, without any mixing hypothesis. -/
+/-- The relative CP inequalities force every physical transition coefficient bound.
+Testing each CP difference on a normalized operator Π_b and taking its overlap with a
+positive projector P_a / 2^n proves the converse, without any mixing hypothesis. -/
 theorem brickworkMoment_entrywise_of_cp {q m : ℕ} (hq : 2 ≤ q)
     (depth : ℕ) {ε : ℝ} :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
@@ -224,15 +219,15 @@ theorem brickworkMoment_entrywise_of_cp {q m : ℕ} (hq : 2 ≤ q)
       MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
         MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)),
     ∀ a b : Fin (2 * m) → Bool,
-      |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
-          (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-        ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
+      |(transitionMatrix q (circuit (depth + 1)) a b).re -
+          (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+        ε * (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
   intro Φ circuit hCP
   exact
-    twoCopySectorKernel_entrywise_of_cp hq _ hCP
+    transitionMatrix_entrywise_of_cp hq _ hCP
 
 /-- For positive-depth brickwork, the manuscript's relative CP inequalities are
-exactly the division-free bounds on all sector coefficients. Entries across
+exactly the division-free bounds on all transition coefficients. Entries across
 parity vanish; no division by a zero Haar coefficient is used. -/
 theorem brickworkMoment_cp_iff_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (depth : ℕ) (ε : ℝ) :
@@ -247,16 +242,16 @@ theorem brickworkMoment_cp_iff_entrywise {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧
       MatrixMap.IsCompletelyPositive (((1 + ε : ℝ) : ℂ) • H - C)) ↔
       ∀ a b : Fin (2 * m) → Bool,
-        |(twoCopySectorKernel q (circuit (depth + 1)) a b).re -
-            (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
-          ε * (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
+        |(transitionMatrix q (circuit (depth + 1)) a b).re -
+            (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re| ≤
+          ε * (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) a b).re := by
   intro Φ circuit
   exact
     ⟨brickworkMoment_entrywise_of_cp hq depth, brickworkMoment_cp_of_entrywise hq hm depth⟩
 
-/-- A uniform physical half-word χ² estimate implies the manuscript's two
+/-- A uniform bound on χ²(Λ̃ e_a ‖ π) implies the manuscript's two
 relative CP bounds at literal depth `2*h+1`. The mixing estimate remains the
-only probabilistic premise; the sector and CP bridges are discharged here. -/
+only probabilistic premise; the operator expansion and CP comparison are discharged here. -/
 theorem brickworkMoment_cp_of_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
     (h : ℕ) {ε : ℝ} :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
@@ -267,8 +262,8 @@ theorem brickworkMoment_cp_of_chiSquared {q m : ℕ} (hq : 2 ≤ q) (hm : 0 < m)
           (ringPairs m t).toEmbedding)).prod).prod
     ∀ (_hχ : ∀ b : Fin (2 * m) → Bool,
       chiSquared
-        (fun x => (twoCopySectorKernel q (circuit (h + 1)).dual x b).re)
-        (fun x => (twoCopySectorKernel q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε),
+        (fun x => (transitionMatrix q (circuit (h + 1)).dual x b).re)
+        (fun x => (transitionMatrix q (momentOp 2 (haarProb (q ^ (2 * m)))) x b).re) ≤ ε),
     let C := circuit (2 * h + 1)
     let H := momentOp 2 (haarProb (q ^ (2 * m)))
     MatrixMap.IsCompletelyPositive (C - ((1 - ε : ℝ) : ℂ) • H) ∧

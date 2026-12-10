@@ -1,5 +1,5 @@
-import BrickworkDesign.Error.SectorCP
-import BrickworkDesignTest.SectorHalfWord
+import BrickworkDesign.Error.CompletePositivity
+import BrickworkDesignTest.TransitionFactorization
 import Mathlib.Tactic.NormNum
 
 open MeasureTheory
@@ -8,7 +8,7 @@ open scoped BigOperators Matrix Kronecker ComplexOrder MatrixOrder
 
 open SchurWeyl SchurWeyl.Circuits SchurWeyl.BrickworkDesign
 
-namespace BrickworkDesignTest.SectorCP
+namespace BrickworkDesignTest.CompletePositivity
 
 -- Nonreal effects distinguish transpose from adjoint; unequal diagonal weights
 -- distinguish the output/input order in the Choi coordinates.
@@ -56,10 +56,10 @@ theorem twoSiteExactCP :
   have h := brickworkMoment_cp_of_entrywise (q := 2) (m := 1)
     (by decide) (by decide) 0 (ε := 0) (by
       intro a b
-      simpa using BrickworkDesignTest.SectorHalfWord.twoSiteExactEntrywise a b)
+      simpa using BrickworkDesignTest.TransitionFactorization.twoSiteExactEntrywise a b)
   simpa only [sub_zero, add_zero, Complex.ofReal_one, one_smul] using h
 
-end BrickworkDesignTest.SectorCP
+end BrickworkDesignTest.CompletePositivity
 
 /-- info: 'SchurWeyl.BrickworkDesign.isCompletelyPositive_of_posSemidef_expansion' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.BrickworkDesign.isCompletelyPositive_of_posSemidef_expansion
@@ -70,5 +70,5 @@ end BrickworkDesignTest.SectorCP
 /-- info: 'SchurWeyl.BrickworkDesign.brickworkMoment_cp_of_chiSquared' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms SchurWeyl.BrickworkDesign.brickworkMoment_cp_of_chiSquared
 
-/-- info: 'SchurWeyl.Circuits.haarMoment_sector_reduction' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.haarMoment_sector_reduction
+/-- info: 'SchurWeyl.Circuits.haarMoment_operator_expansion' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms SchurWeyl.Circuits.haarMoment_operator_expansion

@@ -1,111 +1,87 @@
-# Periodic boundary correction
+# Closed chain: the manuscript's additional coordinate
 
-This is a proposal for completing the periodic chain. It awaits the user's
-decision under [guidefromuser.md](../guidefromuser.md), and none of it is
-implemented. It changes one auxiliary step of the manuscript's proof; the
-circuit, the constants `r` and `c` and the main bound stay as they are.
+The open-chain theorem is proved. The closed-chain section of the current
+`main.tex` introduces $h_0$ and $h_i$ to handle the gate $(n,1)$, but its
+ancestor argument and final bound remain unfinished. This document describes
+that construction and the remaining formalization work. It replaces the older
+proposal here with the manuscript's notation; it does not implement a change.
 
-For the periodic chain, `brickworkMoment_cp_bound_of_halfWord_mixing`
-([DesignBound](../BrickworkDesign/Error/DesignBound.lean)) assumes a χ² bound for every
-input column of the chronological half-word, the trace dual of the local
-`(L + 1)`-layer product, against the Haar column. The proposal below would prove that hypothesis.
+## Why the gate $(n,1)$ is different
 
-Sites below use the manuscript's numbering `1, ..., n` with `n = 2m`. Lean site
-`j` is manuscript site `j + 1`, so the wrap pair `(2m-1, 0)` of `ringPairs m 1`
-is the manuscript's gate `(n, 1)`. Lean layer `0` is the manuscript's odd layer.
-Sector kernels have output rows and input columns.
+In the open chain, the cumulative parities satisfy
 
-## Why the open chain needs no correction
-
-In [OpenCoordinates](../BrickworkDesign/Parity/OpenCoordinates.lean), `pinnedBits m p`
-is a bijection from the free coordinates `y_1, ..., y_{n-1}` onto the bitstrings
-of parity `p` (`pinnedBits_injective`, `parity_pinnedBits`, `exists_pinnedBits`).
-Every open-chain gate sits on Lean sites `(k, k+1)` with `k + 1 ≤ n - 1`, so it
-updates the single free coordinate `y_{k+1}` (`twoCopySectorKernel_gate_pinned`).
-The pinned coordinates are exact, and `chiSquared_openHalfWord_eq` transfers
-`openSpinLayers_chiSquared_le` to the circuit with equality.
-
-## Obstruction for the periodic chain
-
-For four qubits, the manuscript's even layer, which contains the wrap gate
-`(4, 1)`, sends `0000` to `1001` with probability `9/100`. In the pinned
-coordinates `y_0, ..., y_4` this is `00000 → 01110`: three interior coordinates
-change, so Lemma 5 fails at the wrap gate.
-`periodic_pinned_cumulative_counterexample` in the
-[boundary tests](../test/BrickworkDesignTest/PeriodicBoundary.lean) checks the
-coefficient and both coordinate strings.
-
-The ring theorem `spinLayers_chiSquared_le` does not fill the gap. Neighbor
-differences around a ring of plain copies have even total parity
-(`ordinary_periodic_walls_even`), so it can describe at most the even sector, and
-no theorem connects it to the periodic circuit channel. Neither fact contradicts the
-manuscript's main theorem.
-
-## Proposed correction
-
-Fix the parity `p` of the input sector. Use free spins `y_0, ..., y_{n-1}` and
-the wall map
-
-```
-(d_p y)_i = y_{i-1} ⊕ y_i           for 1 ≤ i < n,
-(d_p y)_n = y_{n-1} ⊕ y_0 ⊕ p.
+```math
+y_0=0,\qquad y_i=a_1\oplus\cdots\oplus a_i,\qquad y_n=p.
 ```
 
-This is the boundary relation `y_n = y_0 ⊕ p`. Every bitstring of parity `p` has
-exactly two lifts, which differ by flipping every spin. The lifted stationary
-law is
+An interior gate $(i,i+1)$ changes only $y_i$. By contrast, the gate $(n,1)$
+can flip both $a_n$ and $a_1$. It then flips every $y_i$ with $1\le i<n$,
+while the total parity $y_n=p$ remains fixed.
 
+For four qubits, the even layer sends $0000$ to $1001$ with probability
+$9/100$. The cumulative-parity strings change from $00000$ to $01110$.
+The theorem `periodic_cumulativeParity_counterexample` verifies this example
+in the [boundary tests](../test/BrickworkDesignTest/PeriodicBoundary.lean).
+It explains why the open-chain single-coordinate update cannot be applied
+unchanged to the closing gate.
+
+## The variables $h_0$ and $h_i$
+
+The manuscript initializes $h_0=0$ and sets
+
+```math
+h_i=h_0\oplus y_i,\qquad h_n=h_0\oplus p.
 ```
-π̃_p(y) = π_p(d_p y) / 2  ∝  ∏_i w_q((d_p y)_i),   w_q(0) = q + 1,  w_q(1) = q - 1,
+
+If the closing gate flips $(a_n,a_1)$ by the common bit $d$, set
+$h'_0=h_0\oplus d$. Since $y'_i=y_i\oplus d$ for $1\le i<n$,
+
+```math
+h'_i=(h_0\oplus d)\oplus(y_i\oplus d)=h_i.
 ```
 
-with `w_q(0) = q + 1` and `w_q(1) = q - 1`. A gate on `(i, i+1)` updates `y_i` by
-`copyRefresh` from its two neighbors, and the wrap gate `(n, 1)` updates `y_0`.
-Across the cut between `y_{n-1}` and `y_0`, a copied value is complemented
-exactly when `p = 1`. The choice probabilities stay `1 - r`, `r/2`, `r/2`
-(`copyChoiceWeight`), and no boundary parameter enters beyond the sector parity
-`p`.
+Thus this gate changes $h_0$ while the interior $h_i$ stay fixed. The proposed
+transition in `main.tex` is
 
-In the example above, the transition `0000 → 1001` lifts to free spins
-`0000 → 1000`, changing only `y_0`. Pinning the output back to `y_0 = 0` flips all
-four spins to `0111`, with `y_4 = y_0 ⊕ p = 0`: the nonlocal change
-`00000 → 01110`.
+```math
+h'_0=\begin{cases}
+\xi,&\text{with probability }1-r,\quad\xi\sim\operatorname{Bernoulli}(1/2),\\
+h_1,&\text{with probability }r/2,\\
+h_{n-1}\oplus p,&\text{with probability }r/2,
+\end{cases}
+\qquad r=\frac{2q}{q^2+1}.
+```
 
-## Changes to the TeX proof
+The parity in the last branch is necessary: $h_{n-1}\oplus p=h_0\oplus a_n$.
+Interior gates use the same neighbor-copying and fresh-bit rule as before,
+with $h_n=h_0\oplus p$ at the boundary. This is the manuscript's construction,
+not a new boundary parameter.
 
-1. Replace the pinned bijection `y_0 = 0` by the two-to-one lift `d_p`, or track
-   the global flips in pinned coordinates. Telescoping the wall differences
-   forces `y_n = y_0 ⊕ p`.
-2. State the update at the cut with parity-adjusted neighbors: for `p = 1`, a
-   copy across the cut is complemented, with the same probabilities.
-3. Transfer the χ² estimate through `d_p` by data processing (Lemma 6) in place
-   of a bijective identification.
+Recovering $a$ uses $a_i=h_{i-1}\oplus h_i$ for $1\le i\le n$.
+Allowing either value of $h_0$ gives two representations of the same $a$,
+related by complementing every $h_i$. Consequently the open-chain bijection
+proof is not directly reusable.
 
-## Proof obligations after approval
+## What remains to prove
 
-The work mirrors the open chain's `OpenCoordinates` and `OpenSpin`.
+The existing theorem
+[`brickworkMoment_cp_bound_of_chiSquared_le`](../BrickworkDesign/Error/DesignBound.lean)
+reduces the periodic circuit bound to a uniform $\chi^2$ estimate for the
+$L+1$ layers defining $\widetilde\Lambda$. It still assumes that estimate.
+Completing the manuscript's route requires:
 
-1. Coordinates. Prove that `d_p` is two-to-one onto parity `p`, and Lemma 5 in
-   lifted coordinates for every gate, including the wrap gate and the two-site
-   ring: the gate's sector kernel at `(d_p y', d_p y)` is the sum of the lifted
-   kernel over both lifts of the output. Assemble layers with
-   `twoCopySectorKernel_ringPairs` and the half-word with
-   `brickworkMoment_dual_sectorKernel_succ`, and show that the Haar column is
-   the pushforward of `π̃_p`, as `twoCopySectorKernel_haarMoment_pinned` does
-   for the open chain.
-2. Mixing. Prove stationarity of `π̃_p` under the lifted layers. A single spin
-   flip changes two edge factors, so the flip constant `c = ((q+1)/(q-1))^2` is
-   unchanged. `chiSquared_partialCopyProcess_le` is stated for plain copies
-   (`partialCopyStep`), so the complemented copy needs its own dependence lemma.
-   `chiSquared_random_map_le` accepts any finite random map that depends only on
-   a sampled set, and `checkerboard_ancestors_pgf_le` bounds that set's
-   generating function by `(1 + c r^h)^m`. The public copy-process API stays as
-   it is.
-3. Transfer. Push the lifted bound through `d_p` with `chiSquared_dataProcessing`.
-   This gives the hypothesis of `brickworkMoment_cp_bound_of_halfWord_mixing` in
-   both parities with exponent `m`, and that theorem yields the relative CP
-   bound with exponent `m = n/2`.
+1. Prove that the updates of $h$ give exactly the Haar transition matrix
+   $\Gamma$ on every gate, including $(n,1)$, after mapping back to $a$.
+2. Identify a stationary distribution on the $h$ variables whose image is
+   the Haar distribution $\pi$ in each parity sector.
+3. Prove the graph and ancestor bounds with the parity-dependent copy at
+   the boundary. The manuscript's claim about graphs with one ancestor is
+   currently unfinished.
+4. Transfer the resulting estimate to the distribution on $a$, accounting
+   for its two representations, and apply the circuit reduction.
 
-The final theorem would keep the hypotheses of `openBrickworkMoment_cp_bound`,
-`2 ≤ q` and `0 < m`. The lift, the support checks and the sampled graph stay
-inside the proof.
+The existing theorem for ordinary neighbor copies around a ring does not
+establish these steps: cyclic differences without the parity term always have
+even total parity (`ordinary_periodic_walls_even` in the boundary tests).
+No unconditional periodic circuit bound is claimed here. Any mathematical
+extension beyond `main.tex` remains subject to [the user's guidance](../guidefromuser.md).

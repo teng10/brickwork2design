@@ -1,4 +1,4 @@
-import BrickworkDesign.Error.HalfWord
+import BrickworkDesign.Error.WeightedReversal
 import Mathlib.LinearAlgebra.Matrix.Stochastic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -9,7 +9,7 @@ weighted reverse and exercise the public entrywise bound. -/
 open scoped BigOperators Matrix
 open SchurWeyl.BrickworkDesign
 
-namespace BrickworkDesignTest.HalfWord
+namespace BrickworkDesignTest.WeightedReversal
 
 /-- The weighted reverse differs from the forward kernel and from the ordinary transpose.
 The off-diagonal relative error is negative, so an absolute bound is essential. -/
@@ -52,7 +52,7 @@ theorem nonreversible_nonuniform :
 
 /-- A separate invariant block may act nontrivially where the chosen reference
 vanishes. Neither global weighted reversal nor positivity of every reference entry
-is required by the supported half-word estimates. -/
+is required by the supported factorization estimates. -/
 theorem nonreversible_supported :
     let π : Fin 4 → ℝ := ![1 / 2, 1 / 3, 1 / 6, 0]
     let K : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -88,7 +88,7 @@ theorem nonreversible_supported :
       fin_cases i <;> norm_num [chiSquared, K, π, Fin.sum_univ_succ] at *
 
 
-end BrickworkDesignTest.HalfWord
+end BrickworkDesignTest.WeightedReversal
 
 /-- info: 'SchurWeyl.BrickworkDesign.sq_weighted_overlap_sub_one_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms SchurWeyl.BrickworkDesign.sq_weighted_overlap_sub_one_le

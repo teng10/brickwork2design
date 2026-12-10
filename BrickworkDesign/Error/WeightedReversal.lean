@@ -8,16 +8,16 @@ import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.Ring
 
 /-!
-# From half-word chi-square to relative entries
+# Weighted transpose products and relative entries
 
-For a positive reference law, the weighted reverse of a real matrix has entries
-`R a b = π a / π b * K b a`. A diagonal entry of `R * K` is exactly the
-chi-square expression for a column of `K`; weighted Cauchy--Schwarz controls the
-other relative entries by the column divergences. The half-word `K` need not be
-reversible. These finite algebraic results do not assume stationarity or introduce
-a new kernel or adjoint structure. The support-aware variants restrict internally
-to the nonzero reference weights, as needed for one parity sector. The physical
-reversed-circuit identification is supplied separately by `SectorHalfWord`.
+For real matrices satisfying `R a b = π a / π b * K b a`, the diagonal relative
+entry at `a` with `π a ≠ 0` equals `∑_b (K b a)^2 / π b - 1`. This identity needs
+neither normalization nor stationarity. With a positive reference and normalized
+columns and reference,
+weighted Cauchy–Schwarz bounds all relative entries by the column χ² expressions.
+No reversibility of `K` is required. Versions restricted to the nonzero reference
+weights apply within each parity sector. `DiagonalError` identifies these generic
+matrices with the circuit transition matrices.
 -/
 
 namespace SchurWeyl.BrickworkDesign
@@ -73,9 +73,9 @@ private theorem weighted_reverse_mul_div {I : Type*} [Fintype I]
         (π a / π a) * (K x a * K x b) / π x := by ring
     _ = K x a * K x b / π x := by rw [div_self hπa, one_mul]
 
-/-- A weighted-reverse half-word product has diagonal relative error equal to
-the chi-square expression of the corresponding column. Normalization and
-stationarity are unnecessary for this identity. -/
+/-- A weighted transpose product has diagonal relative error equal to the
+column expression `∑_b (K b a)^2 / π b - 1`. Normalization and stationarity are
+unnecessary for this identity. -/
 theorem weighted_reverse_mul_diagonal {I : Type*} [Fintype I]
     (K R : Matrix I I ℝ) (π : I → ℝ)
     (hreverse : ∀ a b, R a b = π a / π b * K b a)
@@ -85,7 +85,7 @@ theorem weighted_reverse_mul_diagonal {I : Type*} [Fintype I]
   simp only [chiSquared, pow_two]
 
 /-- Uniform column chi-square bounds control every relative entry of a
-weighted-reverse half-word product. The columns and reference are normalized;
+weighted transpose product. The columns and reference are normalized;
 no reversibility, stationarity, or sign assumption on the matrix is needed. -/
 theorem abs_weighted_reverse_mul_div_sub_one_le {I : Type*} [Fintype I]
     (K R : Matrix I I ℝ) (π : I → ℝ) (hπ : ∀ i, 0 < π i)
@@ -130,9 +130,9 @@ private theorem mul_on_support {I : Type*} [Fintype I]
   simp only [Matrix.mul_apply, Matrix.submatrix_apply]
   exact sum_on_support _ _ (fun i hi => by rw [hsupport i b b.property (not_not.mp hi), mul_zero])
 
-/-- The diagonal half-word identity on the support of a reference law.
-Only columns starting in that support must stay there; the weighted reverse
-relation is needed only between supported indices. -/
+/-- The diagonal identity restricted to the nonzero reference weights.
+Columns starting in that support must stay there; the weighted transpose relation
+is required only between supported indices. -/
 theorem weighted_reverse_mul_diagonal_of_support {I : Type*} [Fintype I]
     (K R : Matrix I I ℝ) (π : I → ℝ)
     (hsupport : ∀ x a, π a ≠ 0 → π x = 0 → K x a = 0)

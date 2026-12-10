@@ -8,13 +8,14 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Orthogonal sector coordinates
+# Operator expansions from orthogonal vectors
 
-For the application's genuine sector projectors `E_a`, take `v a = matrixVec E_a`
-and `w a = Tr(E_a)`. The normalized sector vector is `(w a)⁻¹ • v a`.
-These lemmas use existing rank-one maps and inner products directly: no new
-projection, kernel, or channel carrier is introduced. Compression on both sides
-gives the full-input formula; output compression suffices for composition.
+These generic inner-product lemmas use a finite orthogonal family `v` and real
+weights `w`. In the application, `v a = matrixVec (P_a / 2^n)` and
+`w a = Tr(P_a) / 2^n`, so `(w a)⁻¹ • v a` is the vectorization of `Π_a`.
+Absorption on both sides by the weighted rank-one sum gives an expansion valid
+for every input. Absorption on the output side suffices for composition.
+No new projection, matrix, or channel type is introduced.
 -/
 
 noncomputable section
@@ -27,7 +28,7 @@ open InnerProductSpace
 variable {I E : Type*} [Fintype I] [NormedAddCommGroup E]
   [InnerProductSpace ℂ E]
 
-/-- The weighted rank-one sum fixes every vector of an orthogonal sector family. -/
+/-- The weighted rank-one sum fixes every vector of the orthogonal family. -/
 theorem weighted_rankOne_sum_apply [DecidableEq I] (v : I → E) (w : I → ℝ)
     (hw : ∀ i, w i ≠ 0)
     (hinner : ∀ i j, inner ℂ (v i) (v j) = if i = j then (w i : ℂ) else 0)
@@ -38,7 +39,7 @@ theorem weighted_rankOne_sum_apply [DecidableEq I] (v : I → E) (w : I → ℝ)
     rankOne_apply, hinner, smul_smul]
   simp [hw]
 
-/-- The weighted rank-one sum fixes the span of the sector vectors. -/
+/-- The weighted rank-one sum fixes the span of the orthogonal family. -/
 theorem weighted_rankOne_sum_apply_of_mem_span [DecidableEq I] (v : I → E) (w : I → ℝ)
     (hw : ∀ i, w i ≠ 0)
     (hinner : ∀ i j, inner ℂ (v i) (v j) = if i = j then (w i : ℂ) else 0)
@@ -54,7 +55,7 @@ theorem weighted_rankOne_sum_apply_of_mem_span [DecidableEq I] (v : I → E) (w 
 
 variable [CompleteSpace E]
 
-/-- Real weights make the sector rank-one sum self-adjoint. -/
+/-- Real weights make the weighted rank-one sum self-adjoint. -/
 theorem weighted_rankOne_sum_adjoint (v : I → E) (w : I → ℝ) :
     (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)).adjoint =
       ∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j) := by
@@ -62,7 +63,7 @@ theorem weighted_rankOne_sum_adjoint (v : I → E) (w : I → ℝ) :
   simp
 
 omit [CompleteSpace E] in
-/-- Left absorption of a rank-one map whose output vector lies in the sector span. -/
+/-- Left absorption when the output vector lies in the span of the orthogonal family. -/
 theorem weighted_rankOne_sum_mul_rankOne [DecidableEq I] (v : I → E) (w : I → ℝ)
     (hw : ∀ i, w i ≠ 0)
     (hinner : ∀ i j, inner ℂ (v i) (v j) = if i = j then (w i : ℂ) else 0)
@@ -72,7 +73,7 @@ theorem weighted_rankOne_sum_mul_rankOne [DecidableEq I] (v : I → E) (w : I �
   change (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)).comp (rankOne ℂ x y) = _
   rw [comp_rankOne, weighted_rankOne_sum_apply_of_mem_span v w hw hinner hx]
 
-/-- Right absorption of a rank-one map whose input vector lies in the sector span. -/
+/-- Right absorption when the input vector lies in the span of the orthogonal family. -/
 theorem rankOne_mul_weighted_rankOne_sum [DecidableEq I] (v : I → E) (w : I → ℝ)
     (hw : ∀ i, w i ≠ 0)
     (hinner : ∀ i j, inner ℂ (v i) (v j) = if i = j then (w i : ℂ) else 0)
@@ -86,8 +87,8 @@ theorem rankOne_mul_weighted_rankOne_sum [DecidableEq I] (v : I → E) (w : I �
     weighted_rankOne_sum_apply_of_mem_span v w hw hinner hy]
 
 omit [CompleteSpace E] in
-/-- Both-sided sector compression yields the full-input coefficient formula. -/
-theorem sector_expansion_of_compressed (v : I → E) (w : I → ℝ) (T : E →L[ℂ] E)
+/-- Absorption on both sides gives the coefficient expansion for every input. -/
+theorem operator_expansion_of_compressed (v : I → E) (w : I → ℝ) (T : E →L[ℂ] E)
     (hleft : (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)) * T = T)
     (hright : T * (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)) = T)
     (x : E) :
@@ -112,8 +113,8 @@ theorem sector_expansion_of_compressed (v : I → E) (w : I → ℝ) (T : E →L
       ring
 
 omit [CompleteSpace E] in
-/-- Sector coefficients multiply whenever the right-hand map has sector-valued output. -/
-theorem weighted_sector_inner_mul (v : I → E) (w : I → ℝ) (S T : E →L[ℂ] E)
+/-- Coefficient matrices multiply when the right map has output in the given span. -/
+theorem weighted_inner_mul_of_compressed (v : I → E) (w : I → ℝ) (S T : E →L[ℂ] E)
     (hleft : (∑ j, (w j : ℂ)⁻¹ • rankOne ℂ (v j) (v j)) * T = T)
     (a b : I) :
     inner ℂ (v a) ((S * T) ((w b : ℂ)⁻¹ • v b)) =

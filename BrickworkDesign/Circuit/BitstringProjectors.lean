@@ -9,63 +9,64 @@ import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic
 
 /-!
-# The paper's two-copy sectors
+# The operators P_a and their orthogonal projectors
 
-`twoCopySector q a` is the orthogonal projector
-`E_a = ⊗ᵢ ((I + (-1)^(aᵢ) F) / 2)`, read in the register's coordinates.
-Thus `E_a = P_a / 2^n` for the unnormalized operators in the manuscript.
+The manuscript uses `P_a = ⊗ᵢ (I + (-1)^(aᵢ) F)` and `Π_a = P_a / Tr(P_a)`.
+`bitstringProjector q a` stores `P_a / 2^n`, the tensor product of the local
+symmetric/antisymmetric projectors. Dividing this stored projector by its trace
+gives exactly `Π_a`. The projectors are mutually orthogonal, sum to the identity,
+and have the trace dimensions computed below.
 -/
 
 noncomputable section
 namespace SchurWeyl.Circuits
 open scoped BigOperators InnerProductSpace Matrix ComplexOrder
 
-/-- The tensor product of the local symmetric/antisymmetric projectors,
-with rows and columns indexed by two copies of the register. -/
-def twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+/-- The orthogonal projector `P_a / 2^n`, with rows and columns indexed by two
+copies of the register. Dividing by its trace gives the paper's `Π_a`. -/
+def bitstringProjector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
     Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ :=
   let e : (Fin 2 → Fin (q ^ n)) ≃ (Fin n → Fin 2 → Fin q) :=
     (Equiv.piCongrRight fun _ => finFunctionFinEquiv.symm).trans (Equiv.piComm _)
   (Matrix.piProd fun i => (2 : ℂ)⁻¹ •
     (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)).submatrix e e
 
-/-- In the register's own coordinates, the sector is the product of the local
-projector entries. -/
-theorem matrixVec_twoCopySector_apply {n : ℕ} (q : ℕ) (a : Fin n → Bool)
+/-- Entries of `P_a / 2^n` factor into local projector entries. -/
+theorem matrixVec_bitstringProjector_apply {n : ℕ} (q : ℕ) (a : Fin n → Bool)
     (p : (Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) :
-    matrixVec (twoCopySector q a) p =
+    matrixVec (bitstringProjector q a) p =
       ∏ i, (1 + (if a i then (-1 : ℂ) else 1) • 𝔽 q)
         (fun c => finFunctionFinEquiv.symm (p.1 c) i)
         (fun c => finFunctionFinEquiv.symm (p.2 c) i) / 2 := by
-  simp only [matrixVec_apply, twoCopySector, Matrix.submatrix_apply, Matrix.piProd,
+  simp only [matrixVec_apply, bitstringProjector, Matrix.submatrix_apply, Matrix.piProd,
     Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, div_eq_mul_inv, mul_comm]
   rfl
 
-/-- The exact dimension of the symmetric/antisymmetric tensor sector. -/
-theorem trace_twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (twoCopySector q a).trace =
+/-- The trace of `P_a / 2^n`, the product of local symmetric/antisymmetric dimensions. -/
+theorem trace_bitstringProjector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    (bitstringProjector q a).trace =
       ∏ i, ((q : ℂ) * (q + if a i then -1 else 1) / 2) := by
-  rw [twoCopySector, Matrix.trace_submatrix, Matrix.trace_piProd]
+  rw [bitstringProjector, Matrix.trace_submatrix, Matrix.trace_piProd]
   apply Finset.prod_congr rfl
   intro i _
   simp only [Matrix.trace_smul, Matrix.trace_add, Matrix.trace_one, trace_k2_swap,
     Fintype.card_fun, Fintype.card_fin, smul_eq_mul, Nat.cast_pow]
   split_ifs <;> ring
 
-/-- The sector trace is the complex cast of its real product formula. -/
-theorem trace_twoCopySector_eq_ofReal {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (twoCopySector q a).trace =
+/-- The projector trace is the complex cast of its real product formula. -/
+theorem trace_bitstringProjector_eq_ofReal {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    (bitstringProjector q a).trace =
       ((∏ i, ((q : ℝ) * (q + if a i then -1 else 1) / 2) : ℝ) : ℂ) := by
-  rw [trace_twoCopySector]
+  rw [trace_bitstringProjector]
   push_cast
   apply Finset.prod_congr rfl
   intro i _
   cases a i <;> simp
 
-/-- Every sector is nonzero in the paper's regime `q ≥ 2`. -/
-theorem trace_twoCopySector_re_pos {n : ℕ} {q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
-    0 < (twoCopySector q a).trace.re := by
-  rw [trace_twoCopySector_eq_ofReal, Complex.ofReal_re]
+/-- Every projector has positive trace when `q ≥ 2`. -/
+theorem trace_bitstringProjector_re_pos {n : ℕ} {q : ℕ} (hq : 2 ≤ q) (a : Fin n → Bool) :
+    0 < (bitstringProjector q a).trace.re := by
+  rw [trace_bitstringProjector_eq_ofReal, Complex.ofReal_re]
   apply Finset.prod_pos
   intro i _
   have hq' : (2 : ℝ) ≤ q := by exact_mod_cast hq
@@ -77,11 +78,11 @@ private theorem swap_conjTranspose (q : ℕ) : (𝔽 q)ᴴ = 𝔽 q := by
   simp only [𝔽, Matrix.permMatrixHom_apply, Matrix.conjTranspose_permMatrix, inv_inv]
   congr 1
 
-/-- Each two-copy sector is Hermitian. -/
-theorem twoCopySector_isHermitian {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (twoCopySector q a).IsHermitian := by
+/-- Each projector `P_a / 2^n` is Hermitian. -/
+theorem bitstringProjector_isHermitian {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    (bitstringProjector q a).IsHermitian := by
   unfold Matrix.IsHermitian
-  simp only [twoCopySector, Matrix.conjTranspose_submatrix, Matrix.conjTranspose_piProd]
+  simp only [bitstringProjector, Matrix.conjTranspose_submatrix, Matrix.conjTranspose_piProd]
   congr 2
   funext i
   cases a i <;> simp [Matrix.conjTranspose_smul, swap_conjTranspose]
@@ -93,9 +94,9 @@ private theorem local_projector_mul (q : ℕ) (a b : Bool) :
   cases a <;> cases b <;>
     simp [mul_add, add_mul, swap_swap] <;> module
 
-/-- The sectors are mutually orthogonal idempotents, with no dimension restriction. -/
-theorem twoCopySector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
-    twoCopySector q a * twoCopySector q b = if a = b then twoCopySector q a else 0 := by
+/-- The projectors `P_a / 2^n` are mutually orthogonal idempotents. -/
+theorem bitstringProjector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
+    bitstringProjector q a * bitstringProjector q b = if a = b then bitstringProjector q a else 0 := by
   classical
   let e : (Fin 2 → Fin (q ^ n)) ≃ (Fin n → Fin 2 → Fin q) :=
     (Equiv.piCongrRight fun _ => finFunctionFinEquiv.symm).trans (Equiv.piComm _)
@@ -116,16 +117,16 @@ theorem twoCopySector_mul {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
     exact Finset.prod_eq_zero (Finset.mem_univ i)
       (by simp only [ite_eq_right hi, Matrix.zero_apply])
 
-/-- Distinct sector kets are orthogonal; a sector's squared norm is its trace. -/
-theorem inner_matrixVec_twoCopySector {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
-    inner ℂ (matrixVec (twoCopySector q a)) (matrixVec (twoCopySector q b)) =
-      if a = b then (twoCopySector q a).trace else 0 := by
-  rw [inner_matrixVec_matrixVec, (twoCopySector_isHermitian q a).eq, twoCopySector_mul]
+/-- Vectorized projectors are orthogonal, with squared norm equal to their trace. -/
+theorem inner_matrixVec_bitstringProjector {n : ℕ} (q : ℕ) (a b : Fin n → Bool) :
+    inner ℂ (matrixVec (bitstringProjector q a)) (matrixVec (bitstringProjector q b)) =
+      if a = b then (bitstringProjector q a).trace else 0 := by
+  rw [inner_matrixVec_matrixVec, (bitstringProjector_isHermitian q a).eq, bitstringProjector_mul]
   split_ifs <;> simp
 
-/-- The two-copy sectors form a complete decomposition of the identity. -/
-theorem sum_twoCopySector {n : ℕ} (q : ℕ) :
-    (∑ a : Fin n → Bool, twoCopySector q a) = 1 := by
+/-- The projectors `P_a / 2^n` sum to the identity. -/
+theorem sum_bitstringProjector {n : ℕ} (q : ℕ) :
+    (∑ a : Fin n → Bool, bitstringProjector q a) = 1 := by
   classical
   let e : (Fin 2 → Fin (q ^ n)) ≃ (Fin n → Fin 2 → Fin q) :=
     (Equiv.piCongrRight fun _ => finFunctionFinEquiv.symm).trans (Equiv.piComm _)
@@ -166,10 +167,10 @@ private theorem swap_eq_piProd {n : ℕ} (q : ℕ) :
     funext j
     exact congrFun (h j) c
 
-/-- The global two-copy swap acts on a sector by its parity sign. -/
-theorem twoCopySector_mul_swap {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    twoCopySector q a * 𝔽 (q ^ n) =
-      (∏ i, if a i then (-1 : ℂ) else 1) • twoCopySector q a := by
+/-- The global copy swap acts on `P_a / 2^n` by its parity sign. -/
+theorem bitstringProjector_mul_swap {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    bitstringProjector q a * 𝔽 (q ^ n) =
+      (∏ i, if a i then (-1 : ℂ) else 1) • bitstringProjector q a := by
   classical
   let e : (Fin 2 → Fin (q ^ n)) ≃ (Fin n → Fin 2 → Fin q) :=
     (Equiv.piCongrRight fun _ => finFunctionFinEquiv.symm).trans (Equiv.piComm _)
@@ -185,23 +186,23 @@ theorem twoCopySector_mul_swap {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
   rw [Matrix.submatrix_mul_equiv, ← Matrix.piProd_mul]
   simp only [hlocal]
   ext I J
-  simp only [twoCopySector, Matrix.smul_apply, Matrix.submatrix_apply, Matrix.piProd,
+  simp only [bitstringProjector, Matrix.smul_apply, Matrix.submatrix_apply, Matrix.piProd,
     Matrix.of_apply, smul_eq_mul, Finset.prod_mul_distrib]
   rfl
 
 /-- The same parity action holds when the global swap is applied on the left. -/
-theorem swap_mul_twoCopySector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    𝔽 (q ^ n) * twoCopySector q a =
-      (∏ i, if a i then (-1 : ℂ) else 1) • twoCopySector q a := by
-  have h := congrArg Matrix.conjTranspose (twoCopySector_mul_swap q a)
+theorem swap_mul_bitstringProjector {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    𝔽 (q ^ n) * bitstringProjector q a =
+      (∏ i, if a i then (-1 : ℂ) else 1) • bitstringProjector q a := by
+  have h := congrArg Matrix.conjTranspose (bitstringProjector_mul_swap q a)
   simpa only [Matrix.conjTranspose_mul, swap_conjTranspose,
-    (twoCopySector_isHermitian q a).eq, Matrix.conjTranspose_smul,
+    (bitstringProjector_isHermitian q a).eq, Matrix.conjTranspose_smul,
     star_prod, apply_ite, star_neg, star_one] using h
 
-/-- The genuine two-copy sectors are positive semidefinite matrices. -/
-theorem twoCopySector_posSemidef {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
-    (twoCopySector q a).PosSemidef := by
-  have hp := Matrix.posSemidef_self_mul_conjTranspose (twoCopySector q a)
-  simpa only [(twoCopySector_isHermitian q a).eq, twoCopySector_mul, ite_true] using hp
+/-- Each projector `P_a / 2^n` is positive semidefinite. -/
+theorem bitstringProjector_posSemidef {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
+    (bitstringProjector q a).PosSemidef := by
+  have hp := Matrix.posSemidef_self_mul_conjTranspose (bitstringProjector q a)
+  simpa only [(bitstringProjector_isHermitian q a).eq, bitstringProjector_mul, ite_true] using hp
 
 end SchurWeyl.Circuits
