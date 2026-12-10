@@ -110,8 +110,9 @@ $r=2q/(q^2+1)$ and $c=(q+1)^2/(q-1)^2$, the conclusion is exactly
 
 Thus the best relative error tends to zero as the depth increases, since $r<1$.
 
-For the correspondence between proof concepts, the manuscript, and Lean modules, see
-the [Guide](docs/Guide.md).
+For the key proof steps, their mathematical statements, Lean code, and definitions,
+see [Key theorems](docs/KeyTheorems.md). The [Guide](docs/Guide.md) gives the module
+map and the correspondence with the manuscript.
 
 ## Build
 
