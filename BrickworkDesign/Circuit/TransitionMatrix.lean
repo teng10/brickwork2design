@@ -3,7 +3,6 @@ Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import BrickworkDesign.Circuit.BitstringProjectors
-import BrickworkDesign.Circuit.OperatorExpansion
 import BrickworkDesign.Circuit.Brickwork
 
 /-!
@@ -15,12 +14,12 @@ Rows label output bitstrings and columns label input bitstrings. For `q ≥ 2`, 
 preserves the span of the `P_a`, these are its coefficients in the `Π_a` basis.
 For an arbitrary linear map they may be complex and need not be stochastic.
 
-Complete matching layers supply absorption on both sides, so the operator
-expansions below hold for every input matrix. The trace-dual identity is a
+Complete matching layers put the ranges of a circuit and its trace dual in the
+span of the `P_a`, giving operator expansions for every input matrix. The trace-dual identity is a
 weighted transpose with no complex conjugation: the trace pairing is bilinear.
 `CircuitStochastic` proves stochasticity, and `HaarTransition` identifies `Γ` and
-the Haar stationary law. `LocalTransitions` treats embedded gates; `OperatorExpansion`
-supplies the inner-product algebra. Complete positivity is treated separately.
+the Haar stationary law. `LocalTransitions` treats embedded gates. Complete
+positivity is treated separately.
 -/
 
 noncomputable section
@@ -39,23 +38,22 @@ def transitionMatrix {n : ℕ} (q : ℕ)
   Matrix.of fun a b =>
     (bitstringProjector q a * T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b)).trace
 
-/-! ### Vectorization bridge -/
+/-! ### Transition coefficients -/
 
-/-- Row–column vectorization of a matrix map, used only inside proofs. -/
-private abbrev vec {ι : Type*} [Fintype ι] [DecidableEq ι] (T : MatrixMap ι ι ℂ) :
-    EuclideanSpace ℂ (ι × ι) →L[ℂ] EuclideanSpace ℂ (ι × ι) :=
-  Matrix.toEuclideanCLM (𝕜 := ℂ) (n := ι × ι) (MatrixMap.toMatrix T)
+/-- The defining trace formula `Λ_T(a,b) = 2⁻ⁿ Tr(P_a T(Π_b))`. -/
+theorem transitionMatrix_eq_trace {n : ℕ} (q : ℕ)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
+    transitionMatrix q T a b =
+      (bitstringProjector q a * T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b)).trace :=
+  rfl
 
-private theorem vec_matrixVec {ι : Type*} [Fintype ι] [DecidableEq ι] (T : MatrixMap ι ι ℂ)
-    (X : Matrix ι ι ℂ) : vec T (matrixVec X) = matrixVec (T X) :=
-  transfer_matrixVec T X
-
-private theorem vec_mul {ι : Type*} [Fintype ι] [DecidableEq ι] (S T : MatrixMap ι ι ℂ) :
-    vec (S * T) = vec S * vec T := by
-  ext1 x
-  obtain ⟨X, rfl⟩ := matrixVec.surjective x
-  rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, vec_matrixVec, vec_matrixVec,
-    vec_matrixVec, Module.End.mul_apply]
+/-- Multiplying a transition entry by `Tr(P_b / 2^n)` undoes the normalized input. -/
+theorem transitionMatrix_mul_trace {n q : ℕ} (hq : 2 ≤ q)
+    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
+    transitionMatrix q T a b * (bitstringProjector q b).trace =
+      (bitstringProjector q a * T (bitstringProjector q b)).trace := by
+  rw [transitionMatrix_eq_trace, map_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
+    mul_right_comm, inv_mul_cancel₀ (trace_bitstringProjector_ne_zero hq b), one_mul]
 
 /-- Pairing the vectorized projector with `X` gives `Tr(P_a X) / 2^n`. -/
 theorem inner_matrixVec_bitstringProjector_eq_trace {n : ℕ} (q : ℕ) (a : Fin n → Bool)
@@ -63,19 +61,23 @@ theorem inner_matrixVec_bitstringProjector_eq_trace {n : ℕ} (q : ℕ) (a : Fin
     inner ℂ (matrixVec (bitstringProjector q a)) (matrixVec X) = (bitstringProjector q a * X).trace := by
   rw [inner_matrixVec_matrixVec, (bitstringProjector_isHermitian q a).eq]
 
-/-- The trace-form coefficient is the vectorized inner-product coefficient. -/
-private theorem transitionMatrix_eq_inner {n : ℕ} (q : ℕ)
-    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
-    transitionMatrix q T a b = inner ℂ (matrixVec (bitstringProjector q a))
-      (vec T ((bitstringProjector q b).trace⁻¹ • matrixVec (bitstringProjector q b))) := by
-  rw [← map_smul, vec_matrixVec, inner_matrixVec_bitstringProjector_eq_trace]
-  rfl
-
-private abbrev bitstringProjection {n : ℕ} (q : ℕ) :
-    EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) →L[ℂ]
-      EuclideanSpace ℂ ((Fin 2 → Fin (q ^ n)) × (Fin 2 → Fin (q ^ n))) :=
-  ∑ a : Fin n → Bool, (bitstringProjector q a).trace⁻¹ •
-    rankOne ℂ (matrixVec (bitstringProjector q a)) (matrixVec (bitstringProjector q a))
+/-- Transition matrices compose whenever the right factor maps every P_a into the
+span of the P_a. -/
+theorem transitionMatrix_mul_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
+    (S T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
+    (hT : ∀ b : Fin n → Bool, T (bitstringProjector q b) ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a)) :
+    transitionMatrix q (S * T) = transitionMatrix q S * transitionMatrix q T := by
+  ext a b
+  rw [Matrix.mul_apply]
+  have hx := eq_sum_bitstringProjector_of_mem_span hq
+    (X := T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b))
+    (by rw [map_smul]; exact Submodule.smul_mem _ _ (hT b))
+  simp only [transitionMatrix_eq_trace, Module.End.mul_apply]
+  conv_lhs => rw [hx]
+  simp only [map_sum, map_smul, Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum,
+    Matrix.trace_smul, smul_eq_mul]
+  exact Finset.sum_congr rfl fun c _ => by ring
 
 private theorem perm_two_spectral_entry (q : ℕ) (σ : Equiv.Perm (Fin 2))
     (u v : Fin 2 → Fin q) :
@@ -133,152 +135,6 @@ private theorem coveringPerm_eq_sum_bitstringProjector {m s n : ℕ} (q : ℕ)
   rfl
 
 
-private theorem matrixVec_mem_projector_span_of_eq_sum {n : ℕ} (q : ℕ)
-    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-    (c : (Fin n → Bool) → ℂ) (h : X = ∑ a, c a • bitstringProjector q a) :
-    matrixVec X ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (bitstringProjector q a)) := by
-  rw [h]
-  simp only [map_sum, map_smul]
-  exact Submodule.sum_mem _ fun a _ =>
-    Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
-
-private theorem bitstringProjection_rankOne {n q : ℕ} (hq : 2 ≤ q)
-    (X Y : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-    (hX : matrixVec X ∈ Submodule.span ℂ
-      (Set.range fun a : Fin n → Bool => matrixVec (bitstringProjector q a)))
-    (hY : matrixVec Y ∈ Submodule.span ℂ
-      (Set.range fun a : Fin n → Bool => matrixVec (bitstringProjector q a))) :
-    bitstringProjection q * rankOne ℂ (matrixVec X) (matrixVec Y) =
-        rankOne ℂ (matrixVec X) (matrixVec Y) ∧
-      rankOne ℂ (matrixVec X) (matrixVec Y) * bitstringProjection q =
-        rankOne ℂ (matrixVec X) (matrixVec Y) := by
-  let v := fun a : Fin n → Bool => matrixVec (bitstringProjector q a)
-  let w := fun a : Fin n → Bool => (bitstringProjector q a).trace.re
-  have hw (a) : w a ≠ 0 := (trace_bitstringProjector_re_pos hq a).ne'
-  have hi (a b) : inner ℂ (v a) (v b) = if a = b then (w a : ℂ) else 0 := by
-    simp only [v, w, inner_matrixVec_bitstringProjector, trace_bitstringProjector_eq_ofReal,
-      Complex.ofReal_re]
-  constructor
-  · simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
-      Complex.ofReal_re] using
-      weighted_rankOne_sum_mul_rankOne v w hw hi (matrixVec X) (matrixVec Y) hX
-  · simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
-      Complex.ofReal_re] using
-      rankOne_mul_weighted_rankOne_sum v w hw hi (matrixVec X) (matrixVec Y) hY
-
-private theorem bitstringProjection_covering {s n m q : ℕ} (hq : 2 ≤ q) (hs : 2 ≤ q ^ s)
-    (e : Fin m × Fin s ≃ Fin n) :
-    let L := vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
-      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod
-    bitstringProjection q * L = L ∧ L * bitstringProjection q = L := by
-  intro L
-  let G := Matrix.gram ℂ (fun σ : Equiv.Perm (Fin 2) =>
-    matrixVec (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ s))))))
-  let restrict := fun (z : Fin 2 → Fin (q ^ n)) (g : Fin m) =>
-    fun c => finFunctionFinEquiv (fun a => finFunctionFinEquiv.symm (z c) (e (g, a)))
-  let P := fun σ : Fin m → Equiv.Perm (Fin 2) =>
-    (Matrix.piProd fun g => (Matrix.permMatrixHom
-      ((σ g).arrowCongr (Equiv.refl (Fin (q ^ s)))) :
-        Matrix (Fin 2 → Fin (q ^ s)) (Fin 2 → Fin (q ^ s)) ℂ)).submatrix restrict restrict
-  have hP (σ) : matrixVec (P σ) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (bitstringProjector q a)) :=
-    matrixVec_mem_projector_span_of_eq_sum q (P σ) _
-      (coveringPerm_eq_sum_bitstringProjector q e σ)
-  have hL : L = ∑ σ : Fin m → Equiv.Perm (Fin 2), ∑ π : Fin m → Equiv.Perm (Fin 2),
-      (∏ g, G⁻¹ (σ g) (π g)) • rankOne ℂ (matrixVec (P σ)) (matrixVec (P π)) := by
-    dsimp only [L]
-    ext1 x
-    obtain ⟨X, rfl⟩ := matrixVec.surjective x
-    rw [vec_matrixVec, prod_momentOp_eq_weingarten_sum q hs e X]
-    simp only [G, P, restrict, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-      rankOne_apply, inner_matrixVec_matrixVec, smul_smul]
-  rw [hL]
-  constructor
-  · simp only [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro σ _
-    apply Finset.sum_congr rfl
-    intro τ _
-    change (bitstringProjection q).comp (_ • _) = _
-    rw [ContinuousLinearMap.comp_smul]
-    exact congrArg (fun A => _ • A)
-      (bitstringProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).1
-  · simp only [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro σ _
-    apply Finset.sum_congr rfl
-    intro τ _
-    change ContinuousLinearMap.comp (_ • _) (bitstringProjection q) = _
-    rw [ContinuousLinearMap.smul_comp]
-    exact congrArg (fun A => _ • A)
-      (bitstringProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).2
-
-private theorem bitstringProjection_matching {q : ℕ} (hq : 2 ≤ q) (m t : ℕ) :
-    let L := vec (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
-      (localGate q ((Function.Embedding.sectR g (Fin 2)).trans (ringPairs m t).toEmbedding)))).prod
-    bitstringProjection q * L = L ∧ L * bitstringProjection q = L :=
-  bitstringProjection_covering hq (by nlinarith) (ringPairs m t)
-
-private theorem bitstringProjection_brickwork {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
-      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    let circuit := fun depth : ℕ =>
-      (List.ofFn fun t : Fin depth =>
-        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
-            (ringPairs m t.val).toEmbedding)).prod).prod
-    bitstringProjection q * vec (circuit (depth + 1)) =
-        vec (circuit (depth + 1)) ∧
-      vec (circuit (depth + 1)) * bitstringProjection q =
-        vec (circuit (depth + 1)) := by
-  intro Φ circuit
-  dsimp only [circuit, Φ]
-  constructor
-  · induction depth with
-    | zero =>
-      simpa only [brickworkMoment_succ, brickworkMoment_zero, one_mul] using
-        (bitstringProjection_matching hq m 0).1
-    | succ depth ih =>
-      have hs := brickworkMoment_succ q 2 m (depth + 1)
-      dsimp only at hs
-      rw [hs, vec_mul, ← mul_assoc, ih]
-  · have hs := brickworkMoment_succ q 2 m depth
-    dsimp only at hs
-    rw [hs, vec_mul, mul_assoc, (bitstringProjection_matching hq m depth).2]
-
-/-- The trace dual of a brickwork moment has its last, self-dual, layer as the left factor. -/
-private theorem brickworkMoment_succ_dual (q m depth : ℕ) :
-    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
-      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    let circuit := fun depth : ℕ =>
-      (List.ofFn fun t : Fin depth =>
-        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
-            (ringPairs m t.val).toEmbedding)).prod).prod
-    (circuit (depth + 1)).dual =
-      (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
-        (localGate q ((Function.Embedding.sectR g (Fin 2)).trans
-          (ringPairs m depth).toEmbedding)))).prod *
-        (circuit depth).dual := by
-  intro Φ circuit
-  dsimp only [circuit, Φ]
-  have hs := brickworkMoment_succ q 2 m depth
-  dsimp only at hs
-  rw [hs, MatrixMap.dual_mul,
-    dual_prod_momentOp_of_disjoint q 2 _ (pairwise_disjoint_sites (ringPairs m depth))]
-
-private theorem bitstringProjection_brickwork_dual {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
-    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
-      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
-    let circuit := fun depth : ℕ =>
-      (List.ofFn fun t : Fin depth =>
-        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
-            (ringPairs m t.val).toEmbedding)).prod).prod
-    bitstringProjection q * vec (circuit (depth + 1)).dual =
-      vec (circuit (depth + 1)).dual := by
-  intro Φ circuit
-  dsimp only [circuit, Φ]
-  rw [brickworkMoment_succ_dual, vec_mul, ← mul_assoc, (bitstringProjection_matching hq m depth).1]
-
 private theorem permMatrix_eq_sum_bitstringProjector {n : ℕ} (q : ℕ)
     (σ : Equiv.Perm (Fin 2)) :
     (Matrix.permMatrixHom (σ.arrowCongr (Equiv.refl (Fin (q ^ n)))) :
@@ -302,93 +158,131 @@ private theorem permMatrix_eq_sum_bitstringProjector {n : ℕ} (q : ℕ)
       rw [sum_bitstringProjector, Matrix.mul_one], Finset.mul_sum]
     simp only [swap_mul_bitstringProjector, decide_true, Bool.and_true]
 
-private theorem bitstringProjection_haar {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n) :
-    bitstringProjection q * vec (momentOp 2 (haarProb (q ^ n))) =
-        vec (momentOp 2 (haarProb (q ^ n))) ∧
-      vec (momentOp 2 (haarProb (q ^ n))) * bitstringProjection q =
-        vec (momentOp 2 (haarProb (q ^ n))) := by
+/-! ### The ranges of complete layers and their products -/
+
+private theorem covering_moment_mem_span {s n m q : ℕ} (hs : 2 ≤ q ^ s)
+    (e : Fin m × Fin s ≃ Fin n)
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
+    (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ s)).map
+      (localGate q ((Function.Embedding.sectR g (Fin s)).trans e.toEmbedding)))).prod X ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) := by
+  rw [prod_momentOp_eq_weingarten_sum q hs e X]
+  refine Submodule.sum_mem _ fun σ _ => Submodule.sum_mem _ fun π _ =>
+    Submodule.smul_mem _ _ ?_
+  dsimp only
+  rw [coveringPerm_eq_sum_bitstringProjector q e σ]
+  exact Submodule.sum_mem _ fun a _ =>
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
+
+private theorem matching_moment_mem_span {q : ℕ} (hq : 2 ≤ q) (m t : ℕ)
+    (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
+    (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
+      (localGate q ((Function.Embedding.sectR g (Fin 2)).trans
+        (ringPairs m t).toEmbedding)))).prod X ∈
+      Submodule.span ℂ (Set.range fun a : Fin (2 * m) → Bool => bitstringProjector q a) :=
+  covering_moment_mem_span (by nlinarith) (ringPairs m t) X
+
+private theorem brickwork_moment_mem_span {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)
+    (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    circuit (depth + 1) X ∈
+      Submodule.span ℂ (Set.range fun a : Fin (2 * m) → Bool => bitstringProjector q a) := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  induction depth generalizing X with
+  | zero =>
+    simpa only [brickworkMoment_succ, brickworkMoment_zero, one_mul] using
+      matching_moment_mem_span hq m 0 X
+  | succ depth ih =>
+    have hs := brickworkMoment_succ q 2 m (depth + 1)
+    dsimp only at hs
+    rw [hs, Module.End.mul_apply]
+    exact ih _
+
+/-- The trace dual of a brickwork moment has its last, self-dual, layer as the left factor. -/
+private theorem brickworkMoment_succ_dual (q m depth : ℕ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    (circuit (depth + 1)).dual =
+      (List.ofFn fun g : Fin m => momentOp 2 ((haarProb (q ^ 2)).map
+        (localGate q ((Function.Embedding.sectR g (Fin 2)).trans
+          (ringPairs m depth).toEmbedding)))).prod *
+        (circuit depth).dual := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  have hs := brickworkMoment_succ q 2 m depth
+  dsimp only at hs
+  rw [hs, MatrixMap.dual_mul,
+    dual_prod_momentOp_of_disjoint q 2 _ (pairwise_disjoint_sites (ringPairs m depth))]
+
+private theorem brickwork_dual_mem_span {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)
+    (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
+    let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
+      momentOp 2 ((haarProb (q ^ 2)).map (localGate q block))
+    let circuit := fun depth : ℕ =>
+      (List.ofFn fun t : Fin depth =>
+        (List.ofFn fun g : Fin m => Φ ((Function.Embedding.sectR g (Fin 2)).trans
+            (ringPairs m t.val).toEmbedding)).prod).prod
+    (circuit (depth + 1)).dual X ∈
+      Submodule.span ℂ (Set.range fun a : Fin (2 * m) → Bool => bitstringProjector q a) := by
+  intro Φ circuit
+  dsimp only [circuit, Φ]
+  rw [brickworkMoment_succ_dual, Module.End.mul_apply]
+  exact matching_moment_mem_span hq m depth _
+
+private theorem haar_moment_mem_span {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
+    (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
+    momentOp 2 (haarProb (q ^ n)) X ∈
+      Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a) := by
   have hd : 2 ≤ q ^ n := hq.trans (le_self_pow (by omega) (by omega))
-  let P := fun σ : Equiv.Perm (Fin 2) => (Matrix.permMatrixHom
-    (σ.arrowCongr (Equiv.refl (Fin (q ^ n)))) :
-      Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-  let G := Matrix.gram ℂ (fun σ => matrixVec (P σ))
-  have hP (σ) : matrixVec (P σ) ∈
-      Submodule.span ℂ (Set.range fun a : Fin n → Bool => matrixVec (bitstringProjector q a)) :=
-    matrixVec_mem_projector_span_of_eq_sum q (P σ) _ (permMatrix_eq_sum_bitstringProjector q σ)
-  have hL : vec (momentOp 2 (haarProb (q ^ n))) =
-      ∑ σ : Equiv.Perm (Fin 2), ∑ τ : Equiv.Perm (Fin 2),
-        G⁻¹ σ τ • rankOne ℂ (matrixVec (P σ)) (matrixVec (P τ)) := by
-    ext1 x
-    obtain ⟨X, rfl⟩ := matrixVec.surjective x
-    rw [vec_matrixVec, momentOp_haar_eq_sum hd]
-    simp only [G, P, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
-      rankOne_apply, inner_matrixVec_matrixVec, Matrix.permMatrixHom_apply,
-      Matrix.conjTranspose_permMatrix, inv_inv, Matrix.mulVec, dotProduct, Finset.sum_smul, smul_smul]
-    rfl
-  rw [hL]
-  constructor
-  · simp only [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro σ _
-    apply Finset.sum_congr rfl
-    intro τ _
-    change (bitstringProjection q).comp (_ • _) = _
-    rw [ContinuousLinearMap.comp_smul]
-    exact congrArg (fun A => _ • A)
-      (bitstringProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).1
-  · simp only [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro σ _
-    apply Finset.sum_congr rfl
-    intro τ _
-    change ContinuousLinearMap.comp (_ • _) (bitstringProjection q) = _
-    rw [ContinuousLinearMap.smul_comp]
-    exact congrArg (fun A => _ • A)
-      (bitstringProjection_rankOne hq (P σ) (P τ) (hP σ) (hP τ)).2
+  rw [momentOp_haar_eq_sum hd]
+  refine Submodule.sum_mem _ fun σ _ => Submodule.smul_mem _ _ ?_
+  rw [permMatrix_eq_sum_bitstringProjector q σ]
+  exact Submodule.sum_mem _ fun a _ =>
+    Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
 
-/-! ### Transition coefficients -/
+/-! ### Channel expansion from the two ranges -/
 
-/-- The defining trace formula `Λ_T(a,b) = 2⁻ⁿ Tr(P_a T(Π_b))`. -/
-theorem transitionMatrix_eq_trace {n : ℕ} (q : ℕ)
-    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
-    transitionMatrix q T a b =
-      (bitstringProjector q a * T ((bitstringProjector q b).trace⁻¹ • bitstringProjector q b)).trace :=
-  rfl
-
-/-- Multiplying a transition entry by `Tr(P_b / 2^n)` undoes the normalized input. -/
-theorem transitionMatrix_mul_trace {n q : ℕ} (hq : 2 ≤ q)
-    (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) (a b : Fin n → Bool) :
-    transitionMatrix q T a b * (bitstringProjector q b).trace =
-      (bitstringProjector q a * T (bitstringProjector q b)).trace := by
-  rw [transitionMatrix_eq_trace, map_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul,
-    mul_right_comm, inv_mul_cancel₀ (trace_bitstringProjector_ne_zero hq b), one_mul]
-
-private theorem operator_expansion {n : ℕ} (q : ℕ)
+private theorem operator_expansion {n q : ℕ} (hq : 2 ≤ q)
     (T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-    (hc : bitstringProjection q * vec T = vec T ∧ vec T * bitstringProjection q = vec T)
+    (hT : ∀ X, T X ∈ Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a))
+    (hdual : ∀ a, T.dual (bitstringProjector q a) ∈
+      Submodule.span ℂ (Set.range fun b : Fin n → Bool => bitstringProjector q b))
     (X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ) :
     T X = ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
       (transitionMatrix q T a b * (bitstringProjector q b * X).trace) •
         ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a) := by
-  let v := fun a : Fin n → Bool => matrixVec (bitstringProjector q a)
-  let w := fun a : Fin n → Bool => (bitstringProjector q a).trace.re
-  have hleft : (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) * vec T = vec T := by
-    simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
-      Complex.ofReal_re] using hc.1
-  have hright : vec T * (∑ a, (w a : ℂ)⁻¹ • rankOne ℂ (v a) (v a)) = vec T := by
-    simpa only [v, w, bitstringProjection, trace_bitstringProjector_eq_ofReal,
-      Complex.ofReal_re] using hc.2
-  have he := operator_expansion_of_compressed v w _ hleft hright (matrixVec X)
-  simp only [v, w, trace_bitstringProjector_eq_ofReal, Complex.ofReal_re,
-    inner_matrixVec_bitstringProjector_eq_trace] at he
-  apply matrixVec.injective
-  rw [← vec_matrixVec, he]
-  simp only [map_sum, map_smul, transitionMatrix_eq_inner,
-    trace_bitstringProjector_eq_ofReal]
+  rw [eq_sum_bitstringProjector_of_mem_span hq (hT X)]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [← Finset.sum_smul]
+  congr 1
+  calc
+    (bitstringProjector q a * T X).trace = (T.dual (bitstringProjector q a) * X).trace := by
+      rw [Matrix.trace_mul_comm, MatrixMap.Dual.trace_eq, Matrix.trace_mul_comm]
+    _ = ∑ b : Fin n → Bool,
+        (bitstringProjector q b * T.dual (bitstringProjector q a)).trace *
+          (bitstringProjector q b).trace⁻¹ * (bitstringProjector q b * X).trace := by
+      conv_lhs => rw [eq_sum_bitstringProjector_of_mem_span hq (hdual a)]
+      simp only [Matrix.sum_mul, Matrix.smul_mul, Matrix.trace_sum, Matrix.trace_smul,
+        smul_eq_mul, mul_assoc]
+    _ = _ := by
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [← MatrixMap.Dual.trace_eq, Matrix.trace_mul_comm (T (bitstringProjector q b)),
+        transitionMatrix_eq_trace, map_smul, Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul]
+      ring
 
 /-- The exact expansion `Φ(X) = 2⁻ⁿ ∑_{a,b} Λ(a,b) Tr(P_b X) Π_a`.
-It holds for every input matrix `X`; complete matching layers give absorption
-on both sides. -/
+It holds for every input matrix `X`: complete matching layers put the ranges of
+the circuit and its trace dual in the span of the `P_a`. -/
 theorem brickworkMoment_operator_expansion {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ)
     (X : Matrix (Fin 2 → Fin (q ^ (2 * m))) (Fin 2 → Fin (q ^ (2 * m))) ℂ) :
     let Φ := fun block : Fin 2 ↪ Fin (2 * m) =>
@@ -404,7 +298,8 @@ theorem brickworkMoment_operator_expansion {q : ℕ} (hq : 2 ≤ q) (m depth : �
           ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a) := by
   intro Φ circuit
   dsimp only [circuit, Φ]
-  exact operator_expansion q _ (bitstringProjection_brickwork hq m depth) X
+  exact operator_expansion hq _ (brickwork_moment_mem_span hq m depth)
+    (fun a => brickwork_dual_mem_span hq m depth (bitstringProjector q a)) X
 
 /-- The global Haar moment has the expansion
 `Φ_Haar(X) = 2⁻ⁿ ∑_{a,b} Λ_Haar(a,b) Tr(P_b X) Π_a` for every input `X`. -/
@@ -414,8 +309,11 @@ theorem haarMoment_operator_expansion {n q : ℕ} (hq : 2 ≤ q) (hn : 0 < n)
       ∑ a : Fin n → Bool, ∑ b : Fin n → Bool,
         (transitionMatrix q (momentOp 2 (haarProb (q ^ n))) a b *
           (bitstringProjector q b * X).trace) •
-          ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a) :=
-  operator_expansion q _ (bitstringProjection_haar hq hn) X
+          ((bitstringProjector q a).trace⁻¹ • bitstringProjector q a) := by
+  refine operator_expansion hq _ (haar_moment_mem_span hq hn) ?_ X
+  intro a
+  rw [dual_momentOp_haar]
+  exact haar_moment_mem_span hq hn _
 
 /-- The trace dual gives the weighted transpose
 `Λ_{T.dual}(a,b) = Tr(P_a) / Tr(P_b) * Λ_T(b,a)`.
@@ -443,22 +341,6 @@ theorem transitionMatrix_dual {n q : ℕ} (hq : 2 ≤ q)
     simp [trace_bitstringProjector_ne_zero hq a]
   · simp [hab]
 
-private theorem transitionMatrix_mul_of_compressed {n : ℕ} (q : ℕ)
-    (S T : MatrixMap (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ)
-    (hc : bitstringProjection q * vec T = vec T) :
-    transitionMatrix q (S * T) = transitionMatrix q S * transitionMatrix q T := by
-  ext a b
-  rw [Matrix.mul_apply]
-  have hleft : (∑ a : Fin n → Bool, ((bitstringProjector q a).trace.re : ℂ)⁻¹ •
-      rankOne ℂ (matrixVec (bitstringProjector q a)) (matrixVec (bitstringProjector q a))) * vec T =
-        vec T := by
-    simpa only [bitstringProjection, trace_bitstringProjector_eq_ofReal, Complex.ofReal_re] using hc
-  have h := weighted_inner_mul_of_compressed (fun a => matrixVec (bitstringProjector q a))
-    (fun a => (bitstringProjector q a).trace.re) (vec S) (vec T) hleft a b
-  simp only [trace_bitstringProjector_eq_ofReal, Complex.ofReal_re] at h
-  simp only [transitionMatrix_eq_inner, vec_mul]
-  simpa only [trace_bitstringProjector_eq_ofReal] using h
-
 /-- Appending one later matching multiplies its transition matrix on the right,
 consistently with the Heisenberg circuit order. -/
 theorem brickworkMoment_transitionMatrix_succ {q : ℕ} (hq : 2 ≤ q) (m depth : ℕ) :
@@ -478,7 +360,8 @@ theorem brickworkMoment_transitionMatrix_succ {q : ℕ} (hq : 2 ≤ q) (m depth 
   have hs := brickworkMoment_succ q 2 m depth
   dsimp only at hs
   rw [hs]
-  exact transitionMatrix_mul_of_compressed q _ _ (bitstringProjection_matching hq m depth).1
+  exact transitionMatrix_mul_of_mem_span hq _ _
+    (fun b => matching_moment_mem_span hq m depth (bitstringProjector q b))
 
 /-- Chronological evolution of transition columns: the trace dual of the Heisenberg moment
 applies a newly appended matching last, so its transition matrix is the left factor. -/
@@ -501,7 +384,8 @@ theorem brickworkMoment_dual_transitionMatrix_succ {q : ℕ} (hq : 2 ≤ q) (m d
   | zero => simp only [brickworkMoment_zero, MatrixMap.dual_one, transitionMatrix_one hq,
       mul_one]
   | succ depth =>
-    exact transitionMatrix_mul_of_compressed q _ _ (bitstringProjection_brickwork_dual hq m depth)
+    exact transitionMatrix_mul_of_mem_span hq _ _
+      (fun b => brickwork_dual_mem_span hq m depth (bitstringProjector q b))
 
 /-- The odd-depth channel identity gives the matrix factorization
 `Λ = Λ_W * Λ_{W.dual}`, where `W` is the moment of the first `h+1` layers.
@@ -521,6 +405,7 @@ theorem brickworkMoment_transitionMatrix_mul_dual_self {q : ℕ} (hq : 2 ≤ q) 
   have hw := brickworkMoment_mul_dual_self q 2 m h
   dsimp only at hw
   rw [← hw]
-  exact transitionMatrix_mul_of_compressed q _ _ (bitstringProjection_brickwork_dual hq m h)
+  exact transitionMatrix_mul_of_mem_span hq _ _
+    (fun b => brickwork_dual_mem_span hq m h (bitstringProjector q b))
 
 end SchurWeyl.Circuits

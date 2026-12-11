@@ -88,31 +88,26 @@ theorem parity_bitstringOfCumulativeParities {m : ℕ} (hm : 0 < m) (p : Bool) (
   rw [Fin.prod_univ_eq_prod_range (fun n => s (Z n) * s (Z (n + 1))), htel, h0, hN]
   simp [s]
 
-/-- Cumulative parities of a bitstring. -/
-private def cumulativeParity {n : ℕ} (a : Fin n → Bool) : ℕ → Bool
-  | 0 => false
-  | j + 1 => cumulativeParity a j ^^ (if h : j < n then a ⟨j, h⟩ else false)
-
 /-- Every bitstring arises from its total parity and its cumulative parities. -/
 theorem exists_bitstringOfCumulativeParities {m : ℕ} (hm : 0 < m) (a : Fin (2 * m) → Bool) :
     ∃ p y, bitstringOfCumulativeParities m p y = a := by
-  refine ⟨cumulativeParity a (2 * m), fun k => cumulativeParity a (k.val + 1), ?_⟩
+  let y : ℕ → Bool := Nat.rec false (fun j b => b ^^ (if h : j < 2 * m then a ⟨j, h⟩ else false))
+  refine ⟨y (2 * m), fun k => y (k.val + 1), ?_⟩
   have hY (j : Fin (2 * m + 1)) :
-      extendCumulativeParities m (cumulativeParity a (2 * m)) (fun k => cumulativeParity a (k.val + 1)) j =
-        cumulativeParity a j.val := by
+      extendCumulativeParities m (y (2 * m)) (fun k => y (k.val + 1)) j =
+        y j.val := by
     by_cases hn : j = Fin.last (2 * m)
     · rw [hn, extendCumulativeParities_last hm, Fin.val_last]
     unfold extendCumulativeParities
     split_ifs with h0 hn'
     · rw [h0]; rfl
     · exact absurd (Fin.ext hn') hn
-    · simp only
-      congr 1
-      omega
+    · exact congrArg y (show j.val - 1 + 1 = j.val by omega)
   funext i
   change (extendCumulativeParities m _ _ i.castSucc ^^ extendCumulativeParities m _ _ i.succ) = a i
-  rw [hY, hY, Fin.val_succ, cumulativeParity, dite_eq_left i.isLt]
-  simp
+  rw [hY, hY, Fin.val_succ]
+  change (y i.val ^^ (y i.val ^^ (if h : i.val < 2 * m then a ⟨i.val, h⟩ else false))) = a i
+  simp [i.isLt]
 
 
 /-- A bitstring of parity `p` is reconstructed from its cumulative parities. -/

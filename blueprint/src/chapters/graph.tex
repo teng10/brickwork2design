@@ -5,7 +5,8 @@ The transition matrix is an average over graphs $G$. Joint convexity, data
 processing, and bounds on the probabilities of the ancestor values control each
 contribution by
 $(1+c)^{|A_G|} - 1$; subset moments bound the average of $(1+c)^{|A_G|}$.
-The general graph lemmas are in \texttt{Probability/\allowbreak{}RandomGraph.lean}, and their
+The general graph lemmas are in \texttt{Probability/\allowbreak{}RandomGraph.lean};
+\texttt{Probability/\allowbreak{}GraphConvergence.lean} combines them, and their
 open-chain specialization is in \texttt{Parity/\allowbreak{}OpenConvergence.lean}.
 
 We write $[P]$ for $1$ if $P$ holds and $0$ otherwise. In cumulative-parity coordinates the free
@@ -114,11 +115,11 @@ $\Omega_i$ be a set of choices.
 \section{Sampling an open layer}
 
 An updated coordinate follows Definition~\ref{def:neighborTransition} with parameter $\rho$.
-The sampler makes a choice and then supplies a fresh bit, as in ``Decomposition into
+The random update chooses a branch and an independent fair bit, as in ``Decomposition into
 a random graph and random fresh bits'' in \texttt{main.tex}. We use the labels
 $\mathrm{fresh}$ for generating a fresh random bit, $\mathrm{left}$ for copying
-$y_{i-1}$, and $\mathrm{right}$ for copying $y_{i+1}$. These are names for the three
-branches of the Lean sampler; the manuscript describes the same three possibilities.
+$y_{i-1}$, and $\mathrm{right}$ for copying $y_{i+1}$. These are the three values of \texttt{Option Bool} used in the finite-sum identity below;
+no separate sampled-layer function is defined.
 For $0\le\rho\le1$ the weights are probabilities. The algebraic identities also hold
 for arbitrary real $\rho$, when the weighted sums need not describe distributions.
 
@@ -141,105 +142,42 @@ for arbitrary real $\rho$, when the weighted sums need not describe distribution
   Direct computation over the three choices.
 \end{proof}
 
-\begin{definition}[Copying a free neighbor]\label{def:openCopyParent}
-  \lean{SchurWeyl.BrickworkDesign.openCopyParent, SchurWeyl.BrickworkDesign.openCopiesFreeNeighbor}\leanok
-  \uses{def:extendCumulativeParities}
-  Let $1 \le i \le n-1$ and let $\gamma$ be a choice. Write
-  $\mathrm{ret}(i, \gamma) = 1$ when the choice copies a free neighbor: this holds if
-  $\gamma = \mathrm{left}$ and $i \ge 2$, or $\gamma = \mathrm{right}$ and $i \le n-2$.
-  Generating a fresh bit and copying a fixed boundary value give
-  $\mathrm{ret}(i, \gamma) = 0$. When a free neighbor is copied, the parent
-  $\mathrm{par}(i, \gamma)$ is that neighbor, $i - 1$ or $i + 1$. For the other
-  choices the parent is never read; Lean still assigns a free coordinate, which is a
-  neighbor of $i$ when $m \ge 2$.
-\end{definition}
+\paragraph{The Bernoulli bit in the Haar transition.}
+Lemma~\ref{lem:transitionMatrix_gate_cumulativeParities} identifies the gate matrix
+$\Gamma$ with $\kappa_r$ after changing to cumulative parities. The following identity
+expresses that same kernel using an independent fair bit; it introduces no second
+transition matrix or sampler definition.
 
-\begin{definition}[Fresh bits and sample weights]\label{def:openFreshBitWeight}
-  \lean{SchurWeyl.BrickworkDesign.openFreshBitWeight, SchurWeyl.BrickworkDesign.openUpdateSampleWeight}\leanok
-  \uses{def:copyChoiceWeight, def:extendCumulativeParities}
-  For a free coordinate $i$, a choice $\gamma$ and a bit $\xi$, the fresh-bit distribution is
-  $f_i(\gamma, \xi) = 1/2$, except for a copy of a fixed boundary value: if $\gamma = \mathrm{left}$
-  and $i = 1$ then $f_i(\gamma, \xi) = [\xi = 0]$, and if $\gamma = \mathrm{right}$ and
-  $i = n-1$ then $f_i(\gamma, \xi) = [\xi = p]$. The sample $(\gamma, \xi)$ has weight
-  $w_\rho(\gamma)\, f_i(\gamma, \xi)$.
-\end{definition}
-
-A copy of a fixed boundary value is thus carried out by the fresh bit, which takes the fixed boundary value.
-It retains nothing and adds no ancestor. The manuscript's random-graph decomposition
-and ancestor reduction do not specify how copies of $y_0$ and $y_n$ enter the graph or
-$A_G$; see the fixed-boundary discussion in \texttt{docs/Guide.md}.
-
-\begin{lemma}[Fresh bits form a distribution]\label{lem:sum_openFreshBitWeight}
-  \lean{SchurWeyl.BrickworkDesign.sum_openFreshBitWeight}\leanok
-  \uses{def:openFreshBitWeight}
-  For every free coordinate $i$ and choice $\gamma$, $\sum_{\xi} f_i(\gamma, \xi) = 1$.
-\end{lemma}
-
-\begin{proof}\leanok
-  Case analysis on $\gamma$ and on whether $i$ is next to a fixed boundary value.
-\end{proof}
-
-\begin{definition}[One sampled open layer]\label{def:sampleOpenCumulativeParityLayer}
-  \lean{SchurWeyl.BrickworkDesign.sampleOpenCumulativeParityLayer}\leanok
-  \uses{def:partialCopyStep, def:openCopyParent}
-  Let $\phi$ be a bit and $a = (\gamma_i, \xi_i)_{i=1}^{n-1}$ a sample of a choice and a
-  fresh bit at every free coordinate. $\mathrm{step}_\phi(a)$ is the copying or fresh-bit step on
-  $\{0,1\}^{n-1}$ with active set $\{ i : i - 1 \equiv \phi \pmod 2 \}$, the test
-  $\mathrm{ret}(i, \gamma_i)$ for copying a free coordinate, parent $\mathrm{par}(i, \gamma_i)$ and fresh bits
-  $(\xi_i)_i$.
-\end{definition}
-
-\paragraph{Key step: the fresh Bernoulli bits reproduce the transition matrix.}
-The gate calculation in Lemma~\ref{lem:transitionMatrix_gate_cumulativeParities} identifies
-the entries of $\Gamma$, in cumulative parities, with the probabilities of copying a neighbor or generating a fresh random bit.
-Here we verify an explicit sampler for those probabilities. For $0 \le \rho \le 1$,
-the fresh-bit choice has probability $1-\rho$, and on that branch
-$\xi_i \sim \mathrm{Bernoulli}(1/2)$. Thus, for either $b \in \{0,1\}$,
-\[
-  \boxed{\Pr(\gamma_i=\mathrm{fresh},\,\xi_i=b)
-    = (1-\rho)\,\frac12 = \frac{1-\rho}{2}.}
-\]
-The left and right copy branches contribute
-$(\rho/2)[b=x_{i-1}]$ and $(\rho/2)[b=x_{i+1}]$, respectively. Adding these to the
-fresh-bit contribution gives $\kappa_\rho(b \mid x_{i-1},x_{i+1})$.
-\textbf{Lemma~\ref{lem:sampleOpenCumulativeParityLayer_law} below proves that this sampling construction
-has exactly the already-defined layer distribution.} The Bernoulli bits provide an equivalent
-way to sample the transition, with no additional hypothesis on the Haar circuit.
-
-Lean represents this finite sampling by weights and sums: a sample at coordinate
-$i$ is the pair $(\gamma_i,\xi_i)$, and \texttt{openFreshBitWeight} assigns weight
-$1/2$ to either bit on its \texttt{none} branch, which generates a fresh random bit.
-Samples at different coordinates have product weights.
-For a copy of a fixed boundary value, Lean uses the auxiliary bit slot to store the fixed
-boundary value, as in Definition~\ref{def:openFreshBitWeight}; the fresh-bit branch is
-always fair.
-
-\begin{lemma}[Averaging the samples gives the layer matrix]\label{lem:sampleOpenCumulativeParityLayer_law}
-  \lean{SchurWeyl.BrickworkDesign.sampleOpenCumulativeParityLayer_law}\leanok
-  \uses{def:sampleOpenCumulativeParityLayer, def:openFreshBitWeight, def:openCumulativeParityLayer}
-  For every $\rho \in \mathbb{R}$, every parity $p$, every bit $\phi$ and all
-  $x, y \in \{0,1\}^{n-1}$,
+\begin{lemma}[Copying a neighbor or taking a fair bit]\label{lem:neighborTransition_eq_sum_copyChoice}
+  \lean{SchurWeyl.BrickworkDesign.neighborTransition_eq_sum_copyChoice}\leanok
+  \uses{def:neighborTransition, def:copyChoiceWeight}
+  For any real $\rho$ and bits $u,v,b$, let $s(\gamma,\xi)$ equal $\xi$, $u$, or $v$
+  according as $\gamma$ is fresh, left, or right. Then
   \[
-    \sum_{a} \Bigl(\prod_{i=1}^{n-1} w_\rho(\gamma_i)\, f_i(\gamma_i, \xi_i)\Bigr)
-      [\mathrm{step}_\phi(a)(x) = y] = (\hat\Lambda^\rho_\phi)_{yx},
+    \kappa_\rho(b\mid u,v)
+      = \sum_\gamma\sum_{\xi\in\{0,1\}}
+          \frac{w_\rho(\gamma)}2\,[s(\gamma,\xi)=b].
   \]
-  the sum over all samples $a = (\gamma_i, \xi_i)_i$. This is a weighted-sum
-  identity for every real $\rho$; for $0\le\rho\le1$ it is the probability distribution
-  of the output of the sampler.
+  For $0\le\rho\le1$, sample $\gamma$ with law $w_\rho$ and independently
+  $\xi\sim\operatorname{Bernoulli}(1/2)$. The output has exactly law $\kappa_\rho$.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:copyChoiceWeight_nonneg, lem:sum_openFreshBitWeight}
-  The indicator is a product over coordinates, so the sum factors into one sum per
-  coordinate. An inactive coordinate gives $[y_i = x_i]$, because its sample weights sum
-  to $1$. An active coordinate gives $(1-\rho)/2$ from generating a fresh bit plus $\rho/2$ for each
-  neighbor whose value is $y_i$, with the fixed boundary values at the ends; a copy of a fixed
-  boundary value contributes through its forced fresh bit. This is the probability of the output bit in the
-  definition of $\hat\Lambda^\rho_\phi$.
-  The private Lean lemma \texttt{openSample\_coord\_law} proves this one-coordinate
-  identity. The public theorem \texttt{sampleOpenCumulativeParityLayer\_law} combines the identities by
-  factoring the finite sum into a product over coordinates.
+  The fresh branch contributes $(1-\rho)/2$. On a copy branch $s$ ignores $\xi$, so
+  summing its two weights gives $(\rho/2)[b=u]$ or $(\rho/2)[b=v]$.
+  These are the three terms defining $\kappa_\rho$.
 \end{proof}
+
+The layer law is the product of these one-coordinate probabilities on the updated
+coordinates, with $[y_i=x_i]$ on the others. At the ends, copying $y_0=0$ or $y_n=p$
+is deterministic; the independent fair bit is simply ignored on that branch.
+
+To apply the graph lemmas on the free coordinates, a copy of a free neighbor retains
+that neighbor as a parent. A fresh choice or a copy of a fixed endpoint retains no
+input coordinate. For this latter case the graph proof uses an auxiliary bit with a
+point-mass law at the endpoint value. This is local proof data, not an extra process
+or a change to the fair-bit identity above. The manuscript's graph discussion does
+not spell out these fixed endpoints; see \texttt{docs/Guide.md}.
 
 \section{The graph \texorpdfstring{$G$}{G}, its transition matrix, and its ancestors \texorpdfstring{$A_G$}{A\_G}}
 
@@ -254,35 +192,35 @@ column $e_x$. In this chapter first and last in time refer to this order, in whi
 layers act on a column; Definition~\ref{def:momentOp} orders moment channels the other way, with
 the first gate in time as the leftmost factor.
 
-\begin{definition}[$\hat\Lambda_G$ and $A_G$ of main.tex]\label{def:graphOutput}
-  \lean{SchurWeyl.BrickworkDesign.graphOutput, SchurWeyl.BrickworkDesign.graphKernel, SchurWeyl.BrickworkDesign.graphAncestors}\leanok
+\begin{definition}[$\hat\Lambda_G$ and $A_G$ of main.tex]\label{def:graphKernel}
+  \lean{SchurWeyl.BrickworkDesign.graphKernel, SchurWeyl.BrickworkDesign.graphAncestors}\leanok
   \uses{def:partialCopyStep, def:layerAncestors}
   For a layer $t$, let $\sigma_t$ be the copying or fresh-bit step with active set $U_t$, choices
   $G_t$, the test $\mathrm{ret}(i, G_t(i))$ for copying a free coordinate, parents $\mathrm{par}(i, G_t(i))$ and fresh
-  bits $\xi_t$, and let $\mathcal{A}_t$ be the ancestor map of the same layer. For fresh
-  bits $\xi = (\xi_0, \dots, \xi_h)$ and an input $x$, the output of $G$ is
+  bits $\xi_t$, and let $\mathcal{A}_t$ be the ancestor map of the same layer. For auxiliary-bit weights $v$, the fixed-graph matrix is
   \[
-    \mathrm{out}_G(\xi, x) = \sigma_0 \circ \sigma_1 \circ \cdots \circ \sigma_h(x).
+    \hat\Lambda_G(y,x)=\sum_{\xi}v(\xi)\,
+      [(\sigma_0\circ\sigma_1\circ\cdots\circ\sigma_h)(x)=y].
   \]
-  For a weight $v$ on fresh bits, the matrix for a fixed graph, with rows indexed by outputs, is
-  \[
-    \hat\Lambda_G(y, x) = \sum_{\xi} v(\xi)\, [\mathrm{out}_G(\xi, x) = y].
-  \]
+  This composition is written directly inside \texttt{graphKernel}; it is not a
+  separate Lean definition. Layer $h$ acts first on the input.
   The ancestor set of $G$ is
   $A_G = \mathcal{A}_h(\cdots \mathcal{A}_1(\mathcal{A}_0(I)))$: reverse ancestry from the
   whole output, through the layers from the last in time to the first.
 \end{definition}
 
-\begin{lemma}[$\hat\Lambda_G = \hat\Lambda_G R_G$]\label{lem:graphOutput_congr}
-  \lean{SchurWeyl.BrickworkDesign.graphOutput_congr}\leanok
-  \uses{def:graphOutput}
-  If two inputs $z, z'$ agree on $A_G$, then
-  $\mathrm{out}_G(\xi, z) = \mathrm{out}_G(\xi, z')$ for all fresh bits $\xi$.
+\begin{lemma}[$\hat\Lambda_G = \hat\Lambda_G R_G$]\label{lem:graphKernel_congr}
+  \lean{SchurWeyl.BrickworkDesign.graphKernel_congr}\leanok
+  \uses{def:graphKernel}
+  If $z,z'$ agree on $A_G$, then $\hat\Lambda_G(y,z)=\hat\Lambda_G(y,z')$ for every $y$.
+  This identity holds for arbitrary auxiliary-bit weights $v$.
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:partialCopy_fold_eqOn}
-  Lemma~\ref{lem:partialCopy_fold_eqOn} for the layers $0, 1, \dots, h$ and $S = I$.
+  For each fixed choice of auxiliary bits, Lemma~\ref{lem:partialCopy_fold_eqOn}
+  shows that the composed updates agree on every output coordinate. Thus the
+  corresponding indicators agree term by term in the sum defining $\hat\Lambda_G$.
 \end{proof}
 
 So $\hat\Lambda_G(y, z)$ depends on $z$ only through its restriction to $A_G$. In
@@ -291,66 +229,41 @@ the marginal on $A_G$ padded by zeros. Lean takes $R_G$ to be the marginal on an
 patterns $\{0,1\}^{A_G}$, formed in the proof of Lemma~\ref{lem:chiSquared_graphKernel_le}
 (\texttt{docs/Guide.md}).
 
-\begin{definition}[Updated classes of the open chain]\label{def:openUpdatedCoordinates}
-  \lean{SchurWeyl.BrickworkDesign.openUpdatedCoordinates}\leanok
-  \uses{def:extendCumulativeParities}
-  For a bit $\phi$ and $t \ge 0$,
+\begin{lemma}[Decomposition into a random graph and fresh bits]\label{lem:layers_eq_sum_graphKernel}
+  \lean{SchurWeyl.BrickworkDesign.layers_eq_sum_graphKernel}\leanok
+  \uses{def:partialCopyStep, def:graphKernel}
+  Let $w_i(\gamma)$ be choice weights and $f_i(\gamma,b)$ auxiliary bit weights.
+  Suppose each layer matrix $K_t$ is the average of its copying steps:
   \[
-    U^\phi_t = \{ i \in \{1, \dots, n-1\} : i - 1 \equiv \phi + t \pmod 2 \}.
+    K_t(y,x)=\sum_g\Bigl(\prod_i w_i(g_i)\Bigr)
+      \sum_\xi\Bigl(\prod_i f_i(g_i,\xi_i)\Bigr)
+        [\sigma_{U_t,g,\xi}(x)=y].
   \]
-  These are the free coordinates that layer $t$ of this transition matrix updates, with layers
-  counted backward from the last one, which has phase $\phi$.
-\end{definition}
-
-\begin{lemma}[Layers alternate]\label{lem:openUpdatedCoordinates_succ}
-  \lean{SchurWeyl.BrickworkDesign.openUpdatedCoordinates_succ, SchurWeyl.BrickworkDesign.openCopyParent_mem_compl, SchurWeyl.BrickworkDesign.openCopyParent_bodd}\leanok
-  \uses{def:openUpdatedCoordinates, def:openCopyParent}
-  For every $t$, $U^\phi_{t+1}$ is the complement of $U^\phi_t$ in $\{1, \dots, n-1\}$.
-  If $i \in U^\phi_t$ and $\mathrm{ret}(i, \gamma) = 1$, then
-  $\mathrm{par}(i, \gamma) \notin U^\phi_t$. The third declaration says that for
-  $m \ge 2$ the parent $\mathrm{par}(i, \gamma)$ and $i$ have opposite parity, for every
-  choice $\gamma$.
+  For a graph $G$, put
+  \[
+    \mathbb P(G)=\prod_{t=0}^h\prod_i w_i(G_t(i)),\qquad
+    v_G(\xi)=\prod_{t=0}^h\prod_i f_i(G_t(i),\xi_t(i)).
+  \]
+  With $\hat\Lambda_G$ formed using $v_G$, for every $x,y$,
+  \[
+    (K_0\cdots K_h)_{yx}=\sum_G\mathbb P(G)\hat\Lambda_G(y,x).
+  \]
+  This is an algebraic identity; no positivity or normalization is required.
 \end{lemma}
 
 \begin{proof}\leanok
-  The first claim is a parity computation. A choice that copies a free neighbor exists only when $m \ge 2$,
-  and then the parent is a neighbor of $i$, of the other parity, so it lies outside the
-  class of $i$.
+  \uses{lem:finite_random_maps_kernel}
+  Expand the product using Lemma~\ref{lem:finite_random_maps_kernel} and regroup
+  each layer's samples into all copying choices $G$ and all auxiliary bits $\xi$.
+  The weights factor as $\mathbb P(G)v_G(\xi)$ and the composed map is exactly the one in $\hat\Lambda_G$.
 \end{proof}
 
-\begin{lemma}[Decomposition into a random graph and fresh bits]\label{lem:openCumulativeParityLayers_eq_sum_graphKernel}
-  \lean{SchurWeyl.BrickworkDesign.openCumulativeParityLayers_eq_sum_graphKernel}\leanok
-  \uses{def:openCumulativeParityLayer, def:graphOutput, def:openUpdatedCoordinates, def:openCopyParent, def:openFreshBitWeight, def:copyChoiceWeight}
-  Let $\rho \in \mathbb{R}$, let $p$ and $\phi$ be bits and $h \ge 0$. Take the abstract
-  process with $I = \{1, \dots, n-1\}$, the three choices, active sets
-  $U_t = U^\phi_t$, and $\mathrm{ret}$, $\mathrm{par}$ of
-  Definition~\ref{def:openCopyParent}. For a graph $G$ let
-  \[
-    \mathbb{P}_\rho(G) = \prod_{t=0}^{h} \prod_{i=1}^{n-1} w_\rho(G_t(i)), \qquad
-    v_G(\xi) = \prod_{t=0}^{h} \prod_{i=1}^{n-1} f_i(G_t(i), \xi_t(i)),
-  \]
-  and let $\hat\Lambda_G$ be the matrix for a fixed graph with fresh-bit distribution $v_G$. Then for all
-  $x, y \in \{0,1\}^{n-1}$
-  \[
-    \bigl(\hat\Lambda^\rho_{\phi}\, \hat\Lambda^\rho_{\phi \oplus 1} \cdots
-      \hat\Lambda^\rho_{\phi \oplus h}\bigr)_{yx}
-      = \sum_G \mathbb{P}_\rho(G)\, \hat\Lambda_G(y, x).
-  \]
-\end{lemma}
-
-\begin{proof}\leanok
-  \uses{lem:finite_random_maps_kernel, lem:sampleOpenCumulativeParityLayer_law}
-  By Lemma~\ref{lem:sampleOpenCumulativeParityLayer_law} each factor $\hat\Lambda^\rho_{\phi \oplus t}$ is the
-  averaged kernel of the sampled map $\mathrm{step}_{\phi \oplus t}$, so by
-  Lemma~\ref{lem:finite_random_maps_kernel} the product is the average, over samples of
-  all layers, of the indicator that the composed maps send $x$ to $y$. Splitting each
-  sample into its choices $G$ and its fresh bits $\xi$ turns the weight into
-  $\mathbb{P}_\rho(G)\, v_G(\xi)$ and the composition into $\mathrm{out}_G(\xi, \cdot)$.
-\end{proof}
-
-With $\rho = r$ this is the decomposition $\hat\Lambda^{(L)} = \sum_G p(G)
-\hat\Lambda^{(L)}_G$ from the manuscript's random-graph decomposition, applied to $\widehat{\tilde\Lambda}$. The
-weight $\mathbb{P}_r(G)$ is the $p(G)$ of \texttt{main.tex}; here $p$ is the parity bit.
+For the open chain take $U_t=\{i: i-1\equiv\phi+t\pmod2\}$, $w_i=w_r$,
+free-neighbor parents, and the bit laws described above. The layer identity follows
+by factoring the sum over coordinates and using
+Lemma~\ref{lem:neighborTransition_eq_sum_copyChoice}. Thus $K_t=\hat\Lambda^r_{\phi\oplus t}$,
+$\mathbb P(G)$ is the manuscript's $p(G)$, and the product is $\widehat{\tilde\Lambda}$.
+These substitutions are local to the open-chain convergence proof.
 
 \section{Three facts about \texorpdfstring{$\chi^2$}{chi-squared}}
 
@@ -414,7 +327,7 @@ data-processing discussion in \texttt{docs/Guide.md}.
 
 \begin{lemma}[Bound for a fixed graph from the marginal on $A_G$]\label{lem:chiSquared_graphKernel_le}
   \lean{SchurWeyl.BrickworkDesign.chiSquared_graphKernel_le}\leanok
-  \uses{def:graphOutput, def:chiSquared}
+  \uses{def:graphKernel, def:chiSquared}
   In the abstract process, fix a graph $G$ and a distribution $v \ge 0$ of the fresh bits with
   $\sum_\xi v(\xi) = 1$. Let $\pi : \{0,1\}^I \to [0, \infty)$, let $x \in \{0,1\}^I$, and
   let
@@ -431,9 +344,9 @@ data-processing discussion in \texttt{docs/Guide.md}.
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:graphOutput_congr, lem:chiSquared_dataProcessing, lem:chiSquared_pointMass}
+  \uses{lem:graphKernel_congr, lem:chiSquared_dataProcessing, lem:chiSquared_pointMass}
   For a pattern $s \in \{0,1\}^{A_G}$ let $\bar s \in \{0,1\}^I$ extend $s$ by $0$, and
-  let $K(y, s) = \hat\Lambda_G(y, \bar s)$. By Lemma~\ref{lem:graphOutput_congr},
+  let $K(y, s) = \hat\Lambda_G(y, \bar s)$. By Lemma~\ref{lem:graphKernel_congr},
   $\hat\Lambda_G(y, z) = K(y, z|_{A_G})$ for every input $z$, and $K$ is nonnegative and
   column stochastic because $v$ is a distribution. Let $\mu$ be the point mass at $x|_{A_G}$ and
   $\nu$ the marginal of $\pi$ on $A_G$; then $K\mu = \hat\Lambda_G e_x$ and
@@ -473,32 +386,32 @@ normalized. \texttt{main.tex} states it for $\hat\pi$ and the graphs for $\wideh
 \texttt{main.tex} writes $\theta = 1/c'$ and $b = 1 + c'$, with $c' = c$. For the stationary
 distribution the flip bound with $c' = c$ is Lemma~\ref{lem:openCumulativeParityWeight_flip_le}.
 
-\begin{lemma}[Reduction to the number of ancestors]\label{lem:openCumulativeParityLayers_chiSquared_le_sum_ancestors}
-  \lean{SchurWeyl.BrickworkDesign.openCumulativeParityLayers_chiSquared_le_sum_ancestors}\leanok
-  \uses{def:chiSquared, def:openCumulativeParityLayer, def:openCumulativeParityWeight, def:graphOutput, def:openUpdatedCoordinates, def:openCopyParent, def:copyChoiceWeight}
-  Let $q > 1$ be real, $m$ a natural number, $p$ and $\phi$ bits, $h \ge 0$ and
-  $x \in \{0,1\}^{n-1}$. With the graphs, weights $\mathbb{P}_r(G)$ and ancestor sets
-  $A_G$ of Lemma~\ref{lem:openCumulativeParityLayers_eq_sum_graphKernel} at $\rho = r$,
+\begin{lemma}[Reduction to the number of ancestors]\label{lem:chiSquared_layers_le_sum_ancestors}
+  \lean{SchurWeyl.BrickworkDesign.chiSquared_layers_le_sum_ancestors}\leanok
+  \uses{def:chiSquared, def:graphKernel}
+  In Lemma~\ref{lem:layers_eq_sum_graphKernel}, suppose every $w_i$ and every
+  $f_i(\gamma,\cdot)$ is a probability distribution. Let $\pi$ be a strictly positive
+  probability distribution preserved by each $K_t$. Suppose $c'\ge0$ and
+  $\pi(x^{(i)})\le c'\pi(x)$ for every one-coordinate flip. Then
   \[
-    \chisq{\widehat{\tilde\Lambda} e_x}{\hat\pi} \le \sum_G \mathbb{P}_r(G)\, (1 + c)^{|A_G|} - 1.
+    \chisq{K_0\cdots K_h e_x}{\pi}
+      \le \sum_G\mathbb P(G)(1+c')^{|A_G|}-1.
   \]
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:openCumulativeParityLayers_eq_sum_graphKernel, lem:openCumulativeParityLayer_detailedBalance, lem:chiSquared_mixture, lem:chiSquared_graphKernel_le, lem:inv_boolean_marginal_le, lem:openCumulativeParityWeight_flip_le, lem:openCumulativeParityWeight_pos, lem:copyChoiceWeight_nonneg, lem:sum_openFreshBitWeight, lem:finite_random_maps_kernel}
-  Lemma~\ref{lem:openCumulativeParityLayers_eq_sum_graphKernel} gives
-  $\widehat{\tilde\Lambda} e_x = \sum_G \mathbb{P}_r(G)\, \hat\Lambda_G e_x$. The stationary distribution is
-  stationary under every layer (Lemma~\ref{lem:openCumulativeParityLayer_detailedBalance}), so
-  $\hat\pi = \widehat{\tilde\Lambda} \hat\pi = \sum_G \mathbb{P}_r(G)\, \hat\Lambda_G \hat\pi$. Since
-  $0 \le r \le 1$, the $\mathbb{P}_r(G)$ form a distribution, and so do the $v_G$. Joint convexity
-  (Lemma~\ref{lem:chiSquared_mixture}) applies: where $(\hat\Lambda_G \hat\pi)(y) = 0$,
-  also $\hat\Lambda_G(y, x) = 0$, because $\hat\pi(x) > 0$. For each graph,
-  Lemma~\ref{lem:chiSquared_graphKernel_le} bounds the term by
-  $1/\hat\pi_{A_G}(x) - 1$; the marginal is positive because $\hat\pi > 0$. Then
-  Lemma~\ref{lem:inv_boolean_marginal_le} with $S = A_G$ and the flip bound of
-  Lemma~\ref{lem:openCumulativeParityWeight_flip_le} gives $1/\hat\pi_{A_G}(x) \le (1+c)^{|A_G|}$.
-  Finally $\sum_G \mathbb{P}_r(G) = 1$.
+  \uses{lem:layers_eq_sum_graphKernel, lem:chiSquared_mixture, lem:chiSquared_graphKernel_le, lem:inv_boolean_marginal_le}
+  Decomposition and stationarity give $K_0\cdots K_h e_x=\sum_G\mathbb P(G)\hat\Lambda_G e_x$
+  and $\pi=\sum_G\mathbb P(G)\hat\Lambda_G\pi$. Joint convexity applies: if
+  $(\hat\Lambda_G\pi)(y)=0$, positivity of $\pi(x)$ implies $\hat\Lambda_G(y,x)=0$.
+  For each graph, data processing bounds the divergence by
+  $1/\pi_{A_G}(x|_{A_G})-1$. The flip estimate bounds this by
+  $(1+c')^{|A_G|}-1$. Average and use $\sum_G\mathbb P(G)=1$.
+  Only the averaged layers must preserve $\pi$; individual graphs need not.
 \end{proof}
+
+For the open chain, $\pi=\hat\pi$ and $c'=c$. Positivity, stationarity, and the flip
+bound are proved in the cumulative-parity chapter.
 
 In ``Decomposition into a random graph and random fresh bits'', \texttt{main.tex}
 moves the graph average outside the $\chi^2$ using a Cauchy-Schwarz chain that divides
@@ -527,7 +440,7 @@ it is $2q/(q^2+1)$. The hypotheses are:
 
 \begin{lemma}[Ancestors lie in one class]\label{lem:graphAncestors_subset_compl}
   \lean{SchurWeyl.BrickworkDesign.graphAncestors_subset_compl, SchurWeyl.BrickworkDesign.card_le_of_bodd_eq}\leanok
-  \uses{def:graphOutput}
+  \uses{def:graphKernel}
   Under (H2), $A_G \subseteq I \setminus U_h$ for every graph $G$: the ancestors lie in
   the class that the first layer in time leaves untouched. The second declaration bounds
   such a class for the open chain: a set of free coordinates
@@ -541,27 +454,9 @@ it is $2q/(q^2+1)$. The hypotheses are:
   \rfloor$ is injective on one parity class and takes values in $\{0, \dots, m-1\}$.
 \end{proof}
 
-\begin{lemma}[Sum of probabilities of copying a coordinate]\label{lem:openCopyParent_totalWeight_le}
-  \lean{SchurWeyl.BrickworkDesign.openCopyParent_totalWeight_le}\leanok
-  \uses{def:copyChoiceWeight, def:openCopyParent}
-  Let $0 \le \rho \le 1$. For every free coordinate $\tau$,
-  \[
-    \sum_{s=1}^{n-1} \sum_{\gamma} w_\rho(\gamma)\,
-      [\mathrm{ret}(s, \gamma) = 1 \text{ and } \mathrm{par}(s, \gamma) = \tau] \le \rho.
-  \]
-\end{lemma}
-
-\begin{proof}\leanok
-  \uses{lem:copyChoiceWeight_nonneg}
-  Exchange the two sums. For a fixed choice at most one coordinate $s$ copies $\tau$ with
-  it, $s = \tau + 1$ for $\mathrm{left}$ and $s = \tau - 1$ for $\mathrm{right}$, and a
-  choice that generates a fresh random bit copies no coordinate. So the sum is at most
-  $\sum_\gamma w_\rho(\gamma)\, [\gamma \ne \mathrm{fresh}] = \rho$.
-\end{proof}
-
 \begin{lemma}[Probability that a prescribed subset survives]\label{lem:graph_subset_ancestors_le}
   \lean{SchurWeyl.BrickworkDesign.graph_subset_ancestors_le}\leanok
-  \uses{def:graphOutput}
+  \uses{def:graphKernel}
   Assume (H1) to (H4). For every $h \ge 0$ and every $T \subseteq I$,
   \[
     \sum_G \mathbb{P}(G)\, [T \subseteq A_G] \le r^{|T| h}.
@@ -589,7 +484,7 @@ it is $2q/(q^2+1)$. The hypotheses are:
 
 \begin{lemma}[Expected number of subsets of $A_G$]\label{lem:graph_choose_ancestors_le}
   \lean{SchurWeyl.BrickworkDesign.graph_choose_ancestors_le}\leanok
-  \uses{def:graphOutput}
+  \uses{def:graphKernel}
   Assume (H1) to (H4). For all $h, k \ge 0$,
   \[
     \EE_G\Bigl[\binom{|A_G|}{k}\Bigr] \le \binom{|I \setminus U_h|}{k}\, r^{kh}.
@@ -606,7 +501,7 @@ it is $2q/(q^2+1)$. The hypotheses are:
 
 \begin{theorem}[Expectation of $(1+c\prime)^{|A_G|}$]\label{thm:graph_pow_ancestors_le}
   \lean{SchurWeyl.BrickworkDesign.graph_pow_ancestors_le}\leanok
-  \uses{def:graphOutput}
+  \uses{def:graphKernel}
   Assume (H1) to (H4), and let $c' \ge 0$ and $h \ge 0$. Then
   \[
     \EE_G\bigl[(1 + c')^{|A_G|}\bigr] \le \bigl(1 + c'\, r^h\bigr)^{|I \setminus U_h|}.
@@ -633,6 +528,22 @@ to the class containing the ancestors.
 The possible parents belong to the coordinates outside the updated class. For the first $h+1$ physical layers
 with $\phi = h \bmod 2$, the ancestors lie on the even free coordinates, $n/2 - 1$ of them, where the manuscript
 says odd. See the discussion of the number of ancestors in \texttt{docs/Guide.md}.
+
+\begin{theorem}[Convergence from the graph representation]\label{thm:chiSquared_layers_le_of_graphs}
+  \lean{SchurWeyl.BrickworkDesign.chiSquared_layers_le_of_graphs}\leanok
+  \uses{def:chiSquared, def:graphKernel}
+  Under the assumptions of Lemma~\ref{lem:chiSquared_layers_le_sum_ancestors} and
+  (H1)--(H4), suppose $|I\setminus U_t|\le m$ for every $t$. Then
+  \[
+    \chisq{K_0\cdots K_h e_x}{\pi}\le(1+c'r^h)^m-1.
+  \]
+\end{theorem}
+
+\begin{proof}\leanok
+  \uses{lem:chiSquared_layers_le_sum_ancestors, thm:graph_pow_ancestors_le}
+  Combine the ancestor reduction with its exponential-moment bound and enlarge
+  the exponent from $|I\setminus U_h|$ to $m$, since $1+c'r^h\ge1$.
+\end{proof}
 
 \section{Convergence of the Markov chain in the \texorpdfstring{$y$}{y} basis}
 
@@ -667,16 +578,17 @@ Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal} directly.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:openCumulativeParityLayers_chiSquared_le_sum_ancestors, thm:graph_pow_ancestors_le, lem:openUpdatedCoordinates_succ, lem:openCopyParent_totalWeight_le, lem:copyChoiceWeight_nonneg, lem:graphAncestors_subset_compl}
-  By Lemma~\ref{lem:openCumulativeParityLayers_chiSquared_le_sum_ancestors} it suffices to show
-  $\EE_G[(1+c)^{|A_G|}] \le (1 + c\, r^h)^m$. Apply
-  Theorem~\ref{thm:graph_pow_ancestors_le} with $c' = c$, $U_t = U^\phi_t$ and
-  $w_i = w_r$ for every $i$: (H1) and (H2) hold by Lemma~\ref{lem:openUpdatedCoordinates_succ}, (H3)
-  by Lemma~\ref{lem:copyChoiceWeight_nonneg} since $0 \le r \le 1$, and (H4) by
-  Lemma~\ref{lem:openCopyParent_totalWeight_le}. The exponent it gives is the size of the
-  complement of $U^\phi_h$, a single parity class, so it is at most $m$ by
-  Lemma~\ref{lem:graphAncestors_subset_compl}. Since $1 + c\, r^h \ge 1$, the bound with
-  exponent $m$ follows.
+  \uses{thm:chiSquared_layers_le_of_graphs, lem:neighborTransition_eq_sum_copyChoice, lem:copyChoiceWeight_nonneg, lem:graphAncestors_subset_compl, lem:openCumulativeParityLayer_detailedBalance, lem:openCumulativeParityWeight_pos, lem:openCumulativeParityWeight_flip_le}
+  Apply Theorem~\ref{thm:chiSquared_layers_le_of_graphs} with $\pi=\hat\pi$, $c'=c$,
+  $I=\{1,\dots,n-1\}$, and $U_t=\{i:i-1\equiv\phi+t\pmod2\}$.
+  The one-coordinate copying identity gives the exact layer law. A free neighbor
+  has the opposite parity, so (H1) and (H2) hold. The choice and auxiliary bit laws
+  are normalized and nonnegative since $0\le r\le1$. Each target can be copied only
+  by its two neighbors, with probability $r/2$ each, giving (H4); copies of fixed
+  endpoints contribute no free ancestor. Each complementary parity class has at
+  most $m$ coordinates. The stationary law is positive and has flip ratio at most
+  $c$, as proved in the previous chapter. All these checks are local proof facts;
+  no separate open-chain sampler or parent-map definitions are needed.
 \end{proof}
 
 With $h = L$ and $\phi = L \bmod 2$ the left side is the divergence after the first $L+1$ layers of
@@ -685,7 +597,7 @@ Theorem~\ref{thm:main}; the final display in ``Putting everything together'' in 
 
 \begin{lemma}[Convergence for every input bitstring]\label{lem:openBrickworkMoment_dual_chiSquared_le}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_dual_chiSquared_le}\leanok
-  \uses{def:chiSquared, def:transitionMatrix, def:circuit}
+  \uses{def:chiSquared, def:transitionMatrix, lem:momentOp_openBrickwork}
   Let $q \ge 2$, $m > 0$ and $L \ge 0$. For every $a \in \{0,1\}^n$,
   $\chisq{\Lambda_\Psi e_a}{\pi_a} \le (1 + c\, r^L)^{n/2} - 1$, with $\Psi = B_{L+1}^\vee$.
 \end{lemma}

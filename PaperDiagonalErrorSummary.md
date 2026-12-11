@@ -110,7 +110,7 @@ y_0^{(a)}=0,\qquad y_j^{(a)}=a_1\oplus\cdots\oplus a_j,
 
 Here $p$ is the input parity. Only $y_1,\ldots,y_{n-1}$ are free.
 `extendCumulativeParities` inserts the two fixed boundary values, and `bitstringOfCumulativeParities` maps
-back to $a$. [Lean statement](BrickworkDesign/Parity/OpenCoordinates.lean#L97)
+back to $a$. [Lean statement](BrickworkDesign/Parity/OpenCoordinates.lean#L92)
 
 In these coordinates, a gate on $(i,i+1)$ changes only $y_i$:
 
@@ -123,11 +123,12 @@ y_{i+1},&\text{with probability }r/2,\\
 ```
 
 `transitionMatrix_gate_cumulativeParities` derives this rule from the Haar gate's
-matrix $\Gamma$. `sampleOpenCumulativeParityLayer_law` verifies an explicit sampler with these
-probabilities. `openCumulativeParityLayer` applies the independent updates in one matching
+matrix $\Gamma$. `neighborTransition_eq_sum_copyChoice` identifies it with the
+three-way choice and an independent fair bit $\xi$; copy branches ignore $\xi$.
+`openCumulativeParityLayer` applies the independent updates in one matching
 layer. This is the paper's Markov chain in the $y$ basis.
 [Coordinate and transition proofs](BrickworkDesign/Parity/OpenCoordinates.lean) ·
-[Sampler proof](BrickworkDesign/Parity/OpenProcess.lean)
+[Bernoulli identity](BrickworkDesign/Probability/NeighborTransition.lean)
 
 The corresponding stationary distribution is
 
@@ -146,9 +147,9 @@ laws. Consequently **`chiSquared_openLayers_eq_cumulativeParities`** proves
 =\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi).
 ```
 
-[Product identification](BrickworkDesign/Parity/OpenCoordinates.lean#L426) ·
-[Stationary distribution](BrickworkDesign/Parity/OpenCoordinates.lean#L485) ·
-[Divergence equality](BrickworkDesign/Parity/OpenCoordinates.lean#L513)
+[Product identification](BrickworkDesign/Parity/OpenCoordinates.lean#L421) ·
+[Stationary distribution](BrickworkDesign/Parity/OpenCoordinates.lean#L480) ·
+[Divergence equality](BrickworkDesign/Parity/OpenCoordinates.lean#L508)
 
 ## Random graphs and ancestors
 
@@ -157,7 +158,8 @@ records which updates copy a neighbor and which generate a fresh bit. With
 $G$ fixed, $\widehat\Lambda_G$ averages over the fresh bits. The output depends
 on the input only through its values on the ancestor set $A_G$.
 
-**`openCumulativeParityLayers_chiSquared_le_sum_ancestors`** combines this decomposition,
+**`layers_eq_sum_graphKernel`** gives the decomposition for general layer matrices.
+**`chiSquared_layers_le_sum_ancestors`** combines it with stationarity,
 joint convexity, data processing, and the bound on the stationary marginal:
 
 ```math
@@ -170,7 +172,7 @@ joint convexity, data processing, and the bound on the stationary marginal:
 ```
 
 The expectation uses the product probabilities of the graph choices.
-[Lean statement](BrickworkDesign/Parity/OpenConvergence.lean#L195)
+[Lean statements](BrickworkDesign/Probability/GraphConvergence.lean)
 
 **`graph_pow_ancestors_le`** proves the counting estimate used here:
 
@@ -183,12 +185,12 @@ sum of probabilities of copying any given coordinate is at most $r$. It proves
 a joint bound for a set of ancestors; it does not assume that distinct ancestor
 events are independent. The first chronological layer leaves at most $n/2$
 eligible initial coordinates, followed by $L$ further layers.
-[Lean statement](BrickworkDesign/Probability/RandomGraph.lean#L426)
+[Lean statement](BrickworkDesign/Probability/RandomGraph.lean#L422)
 
 **`openCumulativeParityLayers_chiSquared_le`** applies that estimate to the
 Markov chain in the $y$ basis, giving the uniform bound
 $\chi^2\le(1+cr^L)^{n/2}-1$.
-[Lean statement](BrickworkDesign/Parity/OpenConvergence.lean#L287)
+[Lean statement](BrickworkDesign/Parity/OpenConvergence.lean#L246)
 
 [`openBrickworkMoment_dual_chiSquared_le`](BrickworkDesign/Error/OpenDesignBound.lean#L29)
 transfers this estimate back to every column $\widetilde\Lambda e_a$.

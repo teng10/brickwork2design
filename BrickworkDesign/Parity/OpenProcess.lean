@@ -2,9 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Probability.CopyChoice
 import BrickworkDesign.Probability.NeighborTransition
-import BrickworkDesign.Probability.PartialCopy
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Nat.Bits
@@ -22,9 +20,9 @@ generating a fresh fair bit. The manuscript's odd matching updates even `k`, and
 its even matching updates odd `k`. Copying a fixed boundary value contributes no
 ancestor among the free input coordinates.
 
-This file defines the layer matrix, the unnormalized stationary weight, and an
-exact finite sampler. `OpenConvergence` proves convergence by counting subsets
-of ancestors as in `main.tex`.
+This file defines the layer matrix and the unnormalized stationary weight.
+`OpenConvergence` proves convergence by counting subsets of ancestors as in
+`main.tex`.
 -/
 
 namespace SchurWeyl.BrickworkDesign
@@ -326,143 +324,6 @@ theorem openCumulativeParityLayer_stationary {q : ℝ} (hq : 1 < q) (m : ℕ) (p
       (openCumulativeParityWeight q m p x / ∑ z, openCumulativeParityWeight q m p z)) =
       openCumulativeParityWeight q m p y / ∑ z, openCumulativeParityWeight q m p z := by
   simp_rw [← mul_div_assoc, ← Finset.sum_div, sum_openCumulativeParityLayer_mul_weight hq]
-
-/-! ### Exact sampling of an open layer -/
-
-/-- Whether a copy choice at `k` names a free neighbor (`some true` is the right
-neighbor). Copying a fixed boundary value contributes no free input ancestor. -/
-def openCopiesFreeNeighbor (m : ℕ) (k : Fin (2 * m - 1)) : Option Bool → Bool
-  | none => false
-  | some false => k.val ≠ 0
-  | some true => k.val + 2 < 2 * m
-
-/-- The chosen free neighbor of `k`. The fallback value is ignored whenever the
-choice does not copy a free neighbor. -/
-def openCopyParent (m : ℕ) (k : Fin (2 * m - 1)) (c : Option Bool) : Fin (2 * m - 1) :=
-  if h : (c = some true ∨ k.val = 0) ∧ k.val + 2 < 2 * m then ⟨k.val + 1, by omega⟩
-  else ⟨k.val - 1, by have := k.isLt; omega⟩
-
-/-- The conditional weight of the auxiliary bit given the graph choice. It is fair
-on fresh-bit and free-neighbor branches, and forced on fixed-boundary branches. -/
-noncomputable def openFreshBitWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) :
-    Option Bool → Bool → ℝ
-  | none, _ => 1 / 2
-  | some false, f => if k.val = 0 then (if f = false then 1 else 0) else 1 / 2
-  | some true, f => if k.val + 2 < 2 * m then 1 / 2 else (if f = p then 1 else 0)
-
-/-- The weight of one coordinate's sample: a copy choice and a fresh bit. -/
-noncomputable def openUpdateSampleWeight (ρ : ℝ) (m : ℕ) (p : Bool) (k : Fin (2 * m - 1))
-    (a : Option Bool × Bool) : ℝ :=
-  copyChoiceWeight ρ a.1 * openFreshBitWeight m p k a.1 a.2
-
-/-- Apply one layer using given graph choices and auxiliary bits. -/
-def sampleOpenCumulativeParityLayer (m : ℕ) (phase : Bool) (a : Fin (2 * m - 1) → Option Bool × Bool)
-    (z : Fin (2 * m - 1) → Bool) : Fin (2 * m - 1) → Bool :=
-  partialCopyStep (Finset.univ.filter fun k : Fin (2 * m - 1) => k.val.bodd = phase)
-    (fun k a => openCopiesFreeNeighbor m k a.1) (fun g k => openCopyParent m k (g k).1) a (fun k => (a k).2) z
-
-/-- For `m ≥ 2`, the chosen neighbor has the opposite parity. -/
-theorem openCopyParent_bodd {m : ℕ} (hm : 2 ≤ m) (k : Fin (2 * m - 1)) (c : Option Bool) :
-    (openCopyParent m k c).val.bodd = !k.val.bodd := by
-  unfold openCopyParent
-  split_ifs with h
-  · simp [Nat.bodd_succ]
-  · have hk0 : k.val ≠ 0 := fun h0 => h ⟨Or.inr h0, by omega⟩
-    obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hk0
-    simp [hj, Nat.bodd_succ]
-
-/-- For every copy choice, the fresh-bit law of a coordinate is normalized. -/
-theorem sum_openFreshBitWeight (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) (c : Option Bool) :
-    ∑ f, openFreshBitWeight m p k c f = 1 := by
-  rcases c with _ | _ | _ <;> simp only [openFreshBitWeight] <;> (try split_ifs) <;> simp
-
-private theorem sum_openUpdateSampleWeight (ρ : ℝ) (m : ℕ) (p : Bool) (k : Fin (2 * m - 1)) :
-    ∑ a, openUpdateSampleWeight ρ m p k a = 1 := by
-  simp only [openUpdateSampleWeight, Fintype.sum_prod_type, ← Finset.mul_sum, sum_openFreshBitWeight,
-    mul_one, sum_copyChoiceWeight]
-
-private theorem openSample_coord_law (ρ : ℝ) (m : ℕ) (p : Bool) (x : Fin (2 * m - 1) → Bool)
-    (k : Fin (2 * m - 1)) (b : Bool) :
-    (∑ a : Option Bool × Bool, openUpdateSampleWeight ρ m p k a *
-      (if (if openCopiesFreeNeighbor m k a.1 then x (openCopyParent m k a.1) else a.2) = b then 1 else 0)) =
-      neighborTransition ρ (extendCumulativeParities m p x ⟨k.val, by have := k.isLt; omega⟩)
-        (extendCumulativeParities m p x ⟨k.val + 2, by have := k.isLt; omega⟩) b := by
-  have hk := k.isLt
-  let S : Option Bool → ℝ := fun c => ∑ f, openFreshBitWeight m p k c f *
-    (if (if openCopiesFreeNeighbor m k c then x (openCopyParent m k c) else f) = b then 1 else 0)
-  have hsum : (∑ a : Option Bool × Bool, openUpdateSampleWeight ρ m p k a *
-      (if (if openCopiesFreeNeighbor m k a.1 then x (openCopyParent m k a.1) else a.2) = b then 1 else 0)) =
-      ∑ c, copyChoiceWeight ρ c * S c := by
-    rw [Fintype.sum_prod_type]
-    simp only [S, openUpdateSampleWeight, Finset.mul_sum, mul_assoc]
-  have hnone : S none = 1 / 2 := by
-    cases b <;> simp [S, openFreshBitWeight, openCopiesFreeNeighbor]
-  have hleft : S (some false) = if b = extendCumulativeParities m p x ⟨k.val, by omega⟩ then 1 else 0 := by
-    by_cases h0 : k.val = 0
-    · have hP : extendCumulativeParities m p x ⟨k.val, by omega⟩ = false := by simp [extendCumulativeParities, h0]
-      rw [hP]
-      cases b <;> simp [S, openFreshBitWeight, openCopiesFreeNeighbor, h0]
-    · have hP : extendCumulativeParities m p x ⟨k.val, by omega⟩ = x ⟨k.val - 1, by omega⟩ :=
-        extendCumulativeParities_of_ne x _ h0 (by simp only; omega)
-      have hpar : openCopyParent m k (some false) = ⟨k.val - 1, by omega⟩ := by
-        simp [openCopyParent, h0]
-      have hret : openCopiesFreeNeighbor m k (some false) = true := by simp [openCopiesFreeNeighbor, h0]
-      rw [hP]
-      simp only [S, hret, hpar, ↓reduceIte, openFreshBitWeight, h0, Fintype.sum_bool]
-      by_cases hb : x ⟨k.val - 1, by omega⟩ = b
-      · norm_num [hb]
-      · simp [hb, Ne.symm hb]
-  have hright : S (some true) =
-      if b = extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ then 1 else 0 := by
-    by_cases h2 : k.val + 2 < 2 * m
-    · have hP : extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ = x ⟨k.val + 1, by omega⟩ :=
-        extendCumulativeParities_of_ne x _ (by simp) (by simp only; omega)
-      have hpar : openCopyParent m k (some true) = ⟨k.val + 1, by omega⟩ := by
-        simp [openCopyParent, h2]
-      have hret : openCopiesFreeNeighbor m k (some true) = true := by simp [openCopiesFreeNeighbor, h2]
-      rw [hP]
-      simp only [S, hret, hpar, ↓reduceIte, openFreshBitWeight, h2, Fintype.sum_bool]
-      by_cases hb : x ⟨k.val + 1, by omega⟩ = b
-      · norm_num [hb]
-      · simp [hb, Ne.symm hb]
-    · have hm0 : m ≠ 0 := by omega
-      have hP : extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ = p := by
-        simp [extendCumulativeParities, show k.val + 2 = 2 * m by omega, hm0]
-      rw [hP]
-      cases b <;> cases p <;> simp [S, openFreshBitWeight, openCopiesFreeNeighbor, h2]
-  rw [hsum, Fintype.sum_option, Fintype.sum_bool, hnone, hleft, hright]
-  simp only [copyChoiceWeight, neighborTransition]
-  split_ifs <;> ring
-
-/-- The weighted finite sampler gives exactly the open-layer matrix. For
-`0 ≤ ρ ≤ 1`, this identifies the probability distribution of the sampled output. -/
-theorem sampleOpenCumulativeParityLayer_law (ρ : ℝ) (m : ℕ) (p phase : Bool) :
-    (Matrix.of fun y x => ∑ a : Fin (2 * m - 1) → Option Bool × Bool,
-      (∏ k, openUpdateSampleWeight ρ m p k (a k)) *
-        (if sampleOpenCumulativeParityLayer m phase a x = y then 1 else 0)) = openCumulativeParityLayer ρ m p phase := by
-  classical
-  ext y x
-  simp only [Matrix.of_apply, openCumulativeParityLayer]
-  have hind (a : Fin (2 * m - 1) → Option Bool × Bool) :
-      (if sampleOpenCumulativeParityLayer m phase a x = y then (1 : ℝ) else 0) =
-        ∏ k, if (if k.val.bodd = phase then
-          (if openCopiesFreeNeighbor m k (a k).1 then x (openCopyParent m k (a k).1) else (a k).2)
-          else x k) = y k then 1 else 0 := by
-    rw [Fintype.prod_boole]
-    simp [sampleOpenCumulativeParityLayer, partialCopyStep, funext_iff]
-  simp_rw [hind, ← Finset.prod_mul_distrib]
-  refine (Fintype.prod_sum (fun (k : Fin (2 * m - 1)) (a : Option Bool × Bool) =>
-    openUpdateSampleWeight ρ m p k a * if (if k.val.bodd = phase then
-      (if openCopiesFreeNeighbor m k a.1 then x (openCopyParent m k a.1) else a.2) else x k) = y k
-      then 1 else 0)).symm.trans ?_
-  apply Finset.prod_congr rfl
-  intro k _
-  by_cases hk : k.val.bodd = phase
-  · simp only [hk, ↓reduceIte]
-    exact openSample_coord_law ρ m p x k (y k)
-  · simp only [hk, ↓reduceIte]
-    rw [← Finset.sum_mul, sum_openUpdateSampleWeight, one_mul]
-    simp [eq_comm]
 
 /-- A set of free coordinates of a single parity has at most `m` elements. -/
 theorem card_le_of_bodd_eq {m : ℕ} (S : Finset (Fin (2 * m - 1))) (b : Bool)

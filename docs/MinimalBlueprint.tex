@@ -115,7 +115,7 @@ A Haar gate on $(i,i+1)$ changes only $y_i$, by the rule
  \end{cases}
 \]
 \lean{transitionMatrix\_gate\_cumulativeParities} derives this rule from $\Gamma$;
-\lean{sampleOpenCumulativeParityLayer\_law} verifies the explicit random sampler. A hat denotes the
+\lean{neighborTransition\_eq\_sum\_copyChoice} proves the equivalent law with an independent fair bit. A hat denotes the
 same matrix or distribution in the $y$ coordinates, and
 \[
  \widehat\pi(y)\propto\prod_{i=1}^n(q+(-1)^{y_{i-1}\oplus y_i}).
@@ -146,7 +146,7 @@ probability changes by at most a factor $c$. Consequently
 \[
  \frac{1}{\widehat\pi_{A_G}(y^{(a)}|_{A_G})}\le(1+c)^{|A_G|}.
 \]
-\lean{openCumulativeParityLayers\_chiSquared\_le\_sum\_ancestors} combines these steps.
+\lean{chiSquared\_layers\_le\_sum\_ancestors} combines these steps.
 
 \step{Counting ancestors and finishing the proof}
 At most $n/2$ initial coordinates are eligible to be ancestors after the first

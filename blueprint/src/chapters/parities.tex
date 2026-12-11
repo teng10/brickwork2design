@@ -65,9 +65,9 @@ this parity as a parameter $p$ and works in one parity class at a time.
 
 \noindent\textbf{Where is the fresh Bernoulli bit?}
 The term $(1-\rho)/2$ has already averaged over the fair bit $\xi$ on the branch that generates a fresh random bit: $(1-\rho)\cdot(1/2)=(1-\rho)/2$ for either output bit.
-Definition~\ref{def:openFreshBitWeight} makes this bit explicit, and
-Lemma~\ref{lem:sampleOpenCumulativeParityLayer_law} proves that averaging over the copy choices and fresh
-bits gives exactly the layer transition matrix. This is the sampling step to follow
+Lemma~\ref{lem:neighborTransition_eq_sum_copyChoice} makes the independent fair bit explicit
+and proves that averaging the three choices gives this same transition law. Taking products
+over the updated coordinates gives the layer matrix. This is the sampling step to follow
 when passing from $\Gamma$ to the random-graph description.
 
 \begin{lemma}[Conditional probabilities from neighboring values]\label{lem:neighborTransition_eq_conditionalWeight}
@@ -94,7 +94,7 @@ when passing from $\Gamma$ to the random-graph description.
 \section{Gates and layers in cumulative parities}
 
 For a pair $g$ of sites, $\Phi_g$ is the second moment channel of a Haar random gate on $g$, as
-in Definition~\ref{def:circuit}, and $\Lambda_T$ is the transition matrix of a map $T$,
+in Lemma~\ref{lem:momentOp_openBrickwork}, and $\Lambda_T$ is the transition matrix of a map $T$,
 $(\Lambda_T)_{ab} = 2^{-n}\Tr(P_a T(\Pi_b))$, with rows for outputs. The transition matrices of
 $\Phi_H$ and of products of gate moment channels are real
 (Lemma~\ref{lem:transitionMatrix_prod_momentOp_mem_colStochastic}); as in the
@@ -165,7 +165,7 @@ discussion of copying neighbors or generating fresh random bits in \texttt{docs/
   fixed right neighbor $x_n = p$; for $m = 1$ the single free coordinate has both. In
   $\hat\Lambda^\rho_s$ these values can be copied just like any other neighbor.
   A copy of a fixed boundary value carries no information about the input, which matters for the
-  ancestor sets of the random graph (Definition~\ref{def:graphOutput}); \texttt{main.tex}
+  ancestor sets of the random graph (Definition~\ref{def:graphKernel}); \texttt{main.tex}
   does not say how such copies enter $A_G$ (\texttt{docs/Guide.md}, Fixed boundary values).
 \end{remark}
 
@@ -186,7 +186,7 @@ discussion of copying neighbors or generating fresh random bits in \texttt{docs/
 
 \begin{lemma}[Cumulative-parity update for one layer]\label{lem:transitionMatrix_openLayer_cumulativeParities}
   \lean{SchurWeyl.BrickworkDesign.transitionMatrix_openLayer_cumulativeParities}\leanok
-  \uses{def:transitionMatrix, def:circuit, def:openLayer, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer}
+  \uses{def:transitionMatrix, lem:momentOp_openBrickwork, def:openLayer, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer}
   Let $q \ge 2$ and $m > 0$, and let $\Phi_{\mathrm{layer}\,t}$ be the moment channel of layer $t$
   of the open chain. For every $t \ge 0$, every $p$ and all $x, y \in \{0,1\}^{n-1}$,
   \[
@@ -215,10 +215,10 @@ discussion of copying neighbors or generating fresh random bits in \texttt{docs/
 
 \begin{lemma}[Transition matrix in cumulative parities]\label{lem:transitionMatrix_openLayers_cumulativeParities}
   \lean{SchurWeyl.BrickworkDesign.transitionMatrix_openLayers_cumulativeParities}\leanok
-  \uses{def:transitionMatrix, def:circuit, def:openLayer, def:dual, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer}
+  \uses{def:transitionMatrix, lem:momentOp_openBrickwork, def:openLayer, def:dual, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer}
   Let $q \ge 2$ and $m > 0$. Let
   $B_{h+1} = \Phi_{\mathrm{layer}\,0} \cdots \Phi_{\mathrm{layer}\,h}$ be the moment channel of
-  the first $h+1$ layers (Definition~\ref{def:circuit}) and $B_{h+1}^\vee$ its adjoint for the trace pairing.
+  the first $h+1$ layers (Lemma~\ref{lem:momentOp_openBrickwork}) and $B_{h+1}^\vee$ its adjoint for the trace pairing.
   For every $h \ge 0$, every $p$ and all $x, y \in \{0,1\}^{n-1}$,
   \[
     (\Lambda_{B_{h+1}^\vee})_{a_p(y),\, a_p(x)}
@@ -366,7 +366,7 @@ in the random-graph argument.
 
 \begin{theorem}[$\chi^2$ divergence in cumulative parities]\label{thm:chiSquared_openLayers_eq_cumulativeParities}
   \lean{SchurWeyl.BrickworkDesign.chiSquared_openLayers_eq_cumulativeParities}\leanok
-  \uses{def:chiSquared, def:transitionMatrix, def:circuit, def:dual, def:momentOp, def:haarProb, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer, def:openCumulativeParityWeight}
+  \uses{def:chiSquared, def:transitionMatrix, lem:momentOp_openBrickwork, def:dual, def:momentOp, def:haarProb, def:bitstringOfCumulativeParities, def:openCumulativeParityLayer, def:openCumulativeParityWeight}
   Let $q \ge 2$, $m > 0$ and $h \ge 0$. For every $p$ and $x \in \{0,1\}^{n-1}$, with
   $a = a_p(x)$ and $B_{h+1}$ as in
   Lemma~\ref{lem:transitionMatrix_openLayers_cumulativeParities},

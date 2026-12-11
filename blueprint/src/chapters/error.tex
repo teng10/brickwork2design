@@ -111,7 +111,7 @@ The general lemmas allow a finite list of Haar gates on blocks $g_1,\ldots,g_N$,
 
 \begin{lemma}[Trace dual of the brickwork moment]\label{lem:openBrickworkMoment_dual}
   \lean{SchurWeyl.Circuits.openBrickworkMoment_dual, SchurWeyl.Circuits.openBrickworkMoment_succ, SchurWeyl.Circuits.brickworkMoment_succ, SchurWeyl.Circuits.brickworkMoment_zero}\leanok
-  \uses{def:circuit, def:dual}
+  \uses{lem:momentOp_openBrickwork, def:dual}
   For a depth $d$, list the gates of layers $0, \dots, d-1$ of the open chain layer by
   layer as $g_1, \dots, g_N$, so that $B_d = \Phi_{g_1} \cdots \Phi_{g_N}$. Then
   \[
@@ -152,7 +152,7 @@ The general lemmas allow a finite list of Haar gates on blocks $g_1,\ldots,g_N$,
 
 \begin{lemma}[The identity $\Phi^{(L)}=\Psi^\vee\Psi$]\label{lem:openBrickworkMoment_mul_dual_self}
   \lean{SchurWeyl.Circuits.openBrickworkMoment_mul_dual_self}\leanok
-  \uses{def:circuit, def:dual}
+  \uses{lem:momentOp_openBrickwork, def:dual}
   For every $h\ge0$, $B_{h+1}B_{h+1}^\vee=B_{2h+1}$. In particular, with the manuscript's notation,
   \[
     \Psi=B_{L+1}^\vee,\qquad \Phi^{(L)}=\Psi^\vee\Psi.
@@ -267,7 +267,7 @@ Lemma~\ref{lem:isCompletelyPositive_of_posSemidef_expansion} gives complete posi
 
 \begin{theorem}[Optimal error from the CP comparison]\label{thm:openBrickworkMoment_optimal_error_eq}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_eq, SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_isLeast, SchurWeyl.BrickworkDesign.prod_momentOp_optimal_error_isLeast, SchurWeyl.BrickworkDesign.openBrickworkMoment_relative_error_eq_trace}\leanok
-  \uses{def:cpOrder, def:circuit, def:transitionMatrix}
+  \uses{def:cpOrder, lem:momentOp_openBrickwork, def:transitionMatrix}
   Let $q \ge 2$, $m > 0$ and $L \ge 0$, and let
   \[
     \mathcal{E} = \left\{ \frac{|\Lambda^{(L)}_{ab} - J_{ab}|}{J_{ab}} :
@@ -470,7 +470,7 @@ The product represented by $\tilde\Lambda$ need not itself satisfy detailed bala
 
 \begin{theorem}[Diagonal optimal-error identity]\label{thm:openBrickworkMoment_optimal_error_eq_diagonal}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_optimal_error_eq_diagonal, SchurWeyl.BrickworkDesign.openBrickworkMoment_diagonal_error_eq_normalized_trace}\leanok
-  \uses{def:cpOrder, def:circuit, def:transitionMatrix, def:chiSquared, def:dual}
+  \uses{def:cpOrder, lem:momentOp_openBrickwork, def:transitionMatrix, def:chiSquared, def:dual}
   Let $q \ge 2$, $m > 0$ and $L \ge 0$, and put $\Psi=B_{L+1}^\vee$ and $\tilde\Lambda=\Lambda_\Psi$. Then
   \[
     \varepsilon^*(L)
@@ -513,7 +513,7 @@ The product represented by $\tilde\Lambda$ need not itself satisfy detailed bala
 
 \begin{theorem}[$\chi^2$ identity on one parity sector]\label{thm:openBrickworkMoment_diagonal_eq_chiSquared}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_diagonal_eq_chiSquared}\leanok
-  \uses{def:circuit, def:transitionMatrix, def:chiSquared, def:dual}
+  \uses{lem:momentOp_openBrickwork, def:transitionMatrix, def:chiSquared, def:dual}
   Let $q \ge 2$, $m > 0$ and $L \ge 0$, and put $\Psi=B_{L+1}^\vee$ and $\tilde\Lambda=\Lambda_\Psi$. For every
   $a \in \{0,1\}^n$,
   \[

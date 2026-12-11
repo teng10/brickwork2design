@@ -2,6 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
+import BrickworkDesign.Probability.CopyChoice
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Basic.Real.Basic
@@ -32,6 +33,18 @@ either neighbor with probability `ρ / 2` each. The formula is defined for every
 noncomputable def neighborTransition (ρ : ℝ) (left right b : Bool) : ℝ :=
   (1 - ρ) / 2 + (if b = left then ρ / 2 else 0) +
     (if b = right then ρ / 2 else 0)
+
+/-- The paper's random update: choose a neighbor or a fresh branch, and independently
+sample a fair bit `ξ`. On a copy branch the bit is ignored, including at a fixed boundary.
+This algebraic identity holds for every real `ρ`; it is a probability law for `0 ≤ ρ ≤ 1`. -/
+theorem neighborTransition_eq_sum_copyChoice (ρ : ℝ) (left right b : Bool) :
+    neighborTransition ρ left right b =
+      ∑ c : Option Bool, ∑ ξ : Bool,
+        (copyChoiceWeight ρ c / 2) *
+          (if (match c with | none => ξ | some false => left | some true => right) = b
+            then 1 else 0) := by
+  cases left <;> cases right <;> cases b <;>
+    simp [neighborTransition, copyChoiceWeight] <;> ring
 
 /-- Every choice of neighbor values gives total update weight one. -/
 theorem sum_neighborTransition (ρ : ℝ) (left right : Bool) :

@@ -65,7 +65,7 @@ proof is not directly reusable.
 ## What remains to prove
 
 The existing theorem
-[`brickworkMoment_cp_bound_of_chiSquared_le`](../BrickworkDesign/Error/DesignBound.lean)
+[`brickworkMoment_cp_bound_of_chiSquared_le`](../BrickworkDesign/Error/DesignBound.lean#L27)
 reduces the periodic circuit bound to a uniform $\chi^2$ estimate for the
 $L+1$ layers defining $\widetilde\Lambda$. It still assumes that estimate.
 Completing the manuscript's route requires:

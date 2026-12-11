@@ -210,4 +210,23 @@ theorem bitstringProjector_posSemidef {n : ℕ} (q : ℕ) (a : Fin n → Bool) :
   have hp := Matrix.posSemidef_self_mul_conjTranspose (bitstringProjector q a)
   simpa only [(bitstringProjector_isHermitian q a).eq, bitstringProjector_mul, ite_true] using hp
 
+/-- An operator in the span of the `P_a` is the sum of its coefficients in the
+trace-normalized basis `Π_a`. -/
+theorem eq_sum_bitstringProjector_of_mem_span {n q : ℕ} (hq : 2 ≤ q)
+    {X : Matrix (Fin 2 → Fin (q ^ n)) (Fin 2 → Fin (q ^ n)) ℂ}
+    (hX : X ∈ Submodule.span ℂ (Set.range fun a : Fin n → Bool => bitstringProjector q a)) :
+    X = ∑ c : Fin n → Bool, (bitstringProjector q c * X).trace •
+      ((bitstringProjector q c).trace⁻¹ • bitstringProjector q c) := by
+  have htrace (a b : Fin n → Bool) :
+      (bitstringProjector q a * bitstringProjector q b).trace =
+        if a = b then (bitstringProjector q a).trace else 0 := by
+    rw [bitstringProjector_mul]
+    split_ifs <;> simp
+  obtain ⟨α, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℂ).1 hX
+  refine Finset.sum_congr rfl fun c _ => ?_
+  simp only [Matrix.mul_sum, Matrix.mul_smul, Matrix.trace_sum, Matrix.trace_smul,
+    htrace, smul_eq_mul, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, smul_smul]
+  rw [mul_assoc, mul_inv_cancel₀ (trace_bitstringProjector_ne_zero hq c), mul_one]
+
 end SchurWeyl.Circuits

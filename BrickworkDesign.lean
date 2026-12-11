@@ -5,7 +5,6 @@ import BrickworkDesign.Circuit.HaarTransition
 import BrickworkDesign.Circuit.MatchingTransitions
 import BrickworkDesign.Circuit.OpenBrickwork
 import BrickworkDesign.Circuit.TransitionDynamics
-import BrickworkDesign.Circuit.OperatorExpansion
 import BrickworkDesign.Circuit.TransitionMatrix
 import BrickworkDesign.Circuit.BitstringProjectors
 import BrickworkDesign.Error.DesignBound
@@ -22,6 +21,7 @@ import BrickworkDesign.Probability.Checkerboard
 import BrickworkDesign.Probability.ChiSquared
 import BrickworkDesign.Probability.CopyChoice
 import BrickworkDesign.Probability.FiniteProcess
+import BrickworkDesign.Probability.GraphConvergence
 import BrickworkDesign.Probability.PartialCopy
 import BrickworkDesign.Probability.RandomGraph
 import BrickworkDesign.Parity.OpenConvergence

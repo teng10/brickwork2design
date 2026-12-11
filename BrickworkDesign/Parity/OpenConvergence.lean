@@ -2,9 +2,7 @@
 Copyright (c) 2026. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import BrickworkDesign.Probability.BooleanMarginal
-import BrickworkDesign.Probability.FiniteProcess
-import BrickworkDesign.Probability.RandomGraph
+import BrickworkDesign.Probability.GraphConvergence
 import BrickworkDesign.Parity.OpenProcess
 
 /-!
@@ -26,127 +24,193 @@ namespace SchurWeyl.BrickworkDesign
 
 open scoped BigOperators
 
-/-! ### Coordinates updated by each layer -/
+/-! ### The open layers as a graph process -/
 
-/-- The free coordinates updated by layer `t` of the product in the `y` basis. Layers are counted
-backward from the last one, which updates the coordinates of parity `lastPhase`. -/
-def openUpdatedCoordinates (m : ℕ) (lastPhase : Bool) (t : ℕ) : Finset (Fin (2 * m - 1)) :=
-  Finset.univ.filter fun k : Fin (2 * m - 1) => k.val.bodd = (lastPhase ^^ t.bodd)
-
-/-- Consecutive layers update complementary coordinates. -/
-theorem openUpdatedCoordinates_succ (m : ℕ) (lastPhase : Bool) (t : ℕ) :
-    openUpdatedCoordinates m lastPhase (t + 1) = (openUpdatedCoordinates m lastPhase t)ᶜ := by
-  ext k
-  simp only [openUpdatedCoordinates, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl,
-    Nat.bodd_succ]
-  cases lastPhase <;> cases t.bodd <;> cases k.val.bodd <;> simp
-
-/-- When an updated coordinate copies a free neighbor, that neighbor belongs to the
-class left unchanged by the layer. -/
-theorem openCopyParent_mem_compl {m : ℕ} (lastPhase : Bool) (t : ℕ) {k : Fin (2 * m - 1)}
-    {c : Option Bool} (hk : k ∈ openUpdatedCoordinates m lastPhase t) (hc : openCopiesFreeNeighbor m k c = true) :
-    openCopyParent m k c ∈ (openUpdatedCoordinates m lastPhase t)ᶜ := by
-  have hm2 : 2 ≤ m := by
-    have := k.isLt
-    rcases c with _ | _ | _ <;> simp only [openCopiesFreeNeighbor, decide_eq_true_eq, Bool.false_eq_true]
-      at hc <;> omega
-  simp only [openUpdatedCoordinates, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-  rw [openCopyParent_bodd hm2, hk]
-  cases lastPhase <;> cases t.bodd <;> simp
-
-private theorem openCopyParent_some_false {m : ℕ} {k : Fin (2 * m - 1)} (hk : k.val ≠ 0) :
-    (openCopyParent m k (some false)).val = k.val - 1 := by
-  unfold openCopyParent
-  rw [dite_eq_right (by simp [hk])]
-
-private theorem openCopyParent_some_true {m : ℕ} {k : Fin (2 * m - 1)} (hk : k.val + 2 < 2 * m) :
-    (openCopyParent m k (some true)).val = k.val + 1 := by
-  unfold openCopyParent
-  rw [dite_eq_left (by simp [hk])]
-
-/-- The sum of probabilities of copying a given coordinate is at most `ρ`: at most
-`ρ/2` comes from its right neighbor copying left and `ρ/2` from its left neighbor copying right. -/
-theorem openCopyParent_totalWeight_le {ρ : ℝ} (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (m : ℕ)
-    (τ : Fin (2 * m - 1)) :
-    ∑ s : Fin (2 * m - 1), ∑ c, copyChoiceWeight ρ c *
-      (if openCopiesFreeNeighbor m s c = true ∧ openCopyParent m s c = τ then 1 else 0) ≤ ρ := by
+/-- Internal graph representation of the open chain. Only a retained free neighbor
+is a parent; copying either fixed endpoint supplies a deterministic terminal value. -/
+private theorem openCumulativeParityLayer_graph_representation {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (m : ℕ) (p lastPhase : Bool) :
+    ∃ (A : ℕ → Finset (Fin (2 * m - 1)))
+      (retain : Fin (2 * m - 1) → Option Bool → Bool)
+      (par : Fin (2 * m - 1) → Option Bool → Fin (2 * m - 1))
+      (f : Fin (2 * m - 1) → Option Bool → Bool → ℝ),
+      (∀ t, A (t + 1) = (A t)ᶜ) ∧
+      (∀ t i a, i ∈ A t → retain i a = true → par i a ∈ (A t)ᶜ) ∧
+      (∀ i a b, 0 ≤ f i a b) ∧ (∀ i a, ∑ b, f i a b = 1) ∧
+      (∀ τ, ∑ s, ∑ a, copyChoiceWeight ρ a *
+        (if retain s a = true ∧ par s a = τ then 1 else 0) ≤ ρ) ∧
+      (∀ t, (A t)ᶜ.card ≤ m) ∧
+      (∀ t y x, openCumulativeParityLayer ρ m p (lastPhase ^^ t.bodd) y x =
+        ∑ g : Fin (2 * m - 1) → Option Bool, (∏ i, copyChoiceWeight ρ (g i)) *
+          ∑ ξ : Fin (2 * m - 1) → Bool, (∏ i, f i (g i) (ξ i)) *
+            (if partialCopyStep (A t) retain (fun g i => par i (g i)) g ξ x = y then 1 else 0)) := by
   classical
-  rw [Finset.sum_comm]
-  refine (Finset.sum_le_sum fun c _ => ?_).trans_eq (sum_copyChoiceWeight_copy ρ)
-  rw [← Finset.mul_sum]
-  refine mul_le_mul_of_nonneg_left ?_ (copyChoiceWeight_nonneg hρ hρ1 c)
-  rcases c with _ | b
-  · simp [openCopiesFreeNeighbor]
-  · simp only [Option.isSome_some, ↓reduceIte]
-    rw [Finset.sum_boole]
-    refine Nat.cast_le_one.mpr (Finset.card_le_one.mpr fun s hs s' hs' => ?_)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs hs'
-    obtain ⟨h1, h2⟩ := hs
-    obtain ⟨h1', h2'⟩ := hs'
-    have hval := congrArg Fin.val (h2.trans h2'.symm)
-    cases b
-    · simp only [openCopiesFreeNeighbor, decide_eq_true_eq] at h1 h1'
-      rw [openCopyParent_some_false h1, openCopyParent_some_false h1'] at hval
-      exact Fin.ext (by omega)
-    · simp only [openCopiesFreeNeighbor, decide_eq_true_eq] at h1 h1'
-      rw [openCopyParent_some_true h1, openCopyParent_some_true h1'] at hval
-      exact Fin.ext (by omega)
-
-/-! ### The random graph and the fresh bits -/
-
-private theorem openFreshBitWeight_nonneg (m : ℕ) (p : Bool) (k : Fin (2 * m - 1))
-    (c : Option Bool) (f : Bool) : 0 ≤ openFreshBitWeight m p k c f := by
-  rcases c with _ | _ | _ <;> simp only [openFreshBitWeight] <;> (try split_ifs) <;> norm_num
-
-private theorem sum_openFreshLaw (m : ℕ) (p : Bool) {h : ℕ}
-    (G : Fin (h + 1) → Fin (2 * m - 1) → Option Bool) :
-    ∑ n : Fin (h + 1) → Fin (2 * m - 1) → Bool,
-      ∏ t, ∏ k, openFreshBitWeight m p k (G t k) (n t k) = 1 := by
-  classical
-  rw [← Fintype.prod_sum (fun (t : Fin (h + 1)) (z : Fin (2 * m - 1) → Bool) =>
-    ∏ k, openFreshBitWeight m p k (G t k) (z k))]
-  refine Finset.prod_eq_one fun t _ => ?_
-  rw [← Fintype.prod_sum (fun (k : Fin (2 * m - 1)) (b : Bool) =>
-    openFreshBitWeight m p k (G t k) b)]
-  exact Finset.prod_eq_one fun k _ => sum_openFreshBitWeight m p k (G t k)
-
-/-- The decomposition in main.tex: the product of layers in cumulative parities is
-the weighted sum of the matrices `Λ̂_G` for fixed graphs. This identity holds for
-every real `ρ`. For `0 ≤ ρ ≤ 1`, graph choices have product probabilities; conditional
-on the graph, auxiliary bits are independent, fair except on fixed-boundary copy branches. -/
-theorem openCumulativeParityLayers_eq_sum_graphKernel (ρ : ℝ) (m : ℕ) (p lastPhase : Bool) (h : ℕ)
-    (y x : Fin (2 * m - 1) → Bool) :
-    (List.ofFn fun t : Fin (h + 1) => openCumulativeParityLayer ρ m p (lastPhase ^^ t.val.bodd)).prod y x =
-      ∑ G : Fin (h + 1) → Fin (2 * m - 1) → Option Bool,
-        (∏ t, ∏ k, copyChoiceWeight ρ (G t k)) *
-          graphKernel (openUpdatedCoordinates m lastPhase) (openCopiesFreeNeighbor m) (openCopyParent m)
-            (fun n => ∏ t, ∏ k, openFreshBitWeight m p k (G t k) (n t k)) G y x := by
-  classical
-  have hrep : (∑ g : Fin (h + 1) → Fin (2 * m - 1) → Option Bool × Bool,
-        (∏ t, ∏ k, openUpdateSampleWeight ρ m p k (g t k)) *
-          (if (List.ofFn fun t : Fin (h + 1) =>
-            sampleOpenCumulativeParityLayer m (lastPhase ^^ t.val.bodd) (g t)).foldr (fun f z => f z) x = y
-          then 1 else 0)) =
-        (List.ofFn fun t : Fin (h + 1) =>
-          openCumulativeParityLayer ρ m p (lastPhase ^^ t.val.bodd)).prod y x := by
-    refine (finite_random_maps_kernel (fun _ a => ∏ k, openUpdateSampleWeight ρ m p k (a k))
-      (fun t => sampleOpenCumulativeParityLayer m (lastPhase ^^ t.bodd)) (h + 1) y x).trans ?_
-    simp only [sampleOpenCumulativeParityLayer_law]
-  let e : (Fin (h + 1) → Fin (2 * m - 1) → Option Bool × Bool) ≃
-      (Fin (h + 1) → Fin (2 * m - 1) → Option Bool) × (Fin (h + 1) → Fin (2 * m - 1) → Bool) :=
-    { toFun := fun g => (fun t k => (g t k).1, fun t k => (g t k).2)
-      invFun := fun Gn t k => (Gn.1 t k, Gn.2 t k)
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl }
-  rw [← hrep, ← e.symm.sum_comp, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun G _ => ?_
-  simp only [graphKernel, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun n _ => ?_
-  rw [← mul_assoc]
-  congr 1
-  simp only [e, Equiv.coe_fn_symm_mk, openUpdateSampleWeight, Finset.prod_mul_distrib]
-
-/-! ### Products of transition matrices -/
+  let A (t : ℕ) : Finset (Fin (2 * m - 1)) :=
+    Finset.univ.filter fun k => k.val.bodd = (lastPhase ^^ t.bodd)
+  let retain (k : Fin (2 * m - 1)) : Option Bool → Bool
+    | none => false
+    | some false => k.val ≠ 0
+    | some true => k.val + 2 < 2 * m
+  let par (k : Fin (2 * m - 1)) : Option Bool → Fin (2 * m - 1)
+    | none => k
+    | some false => if h : k.val = 0 then k else ⟨k.val - 1, by have := k.isLt; omega⟩
+    | some true => if h : k.val + 2 < 2 * m then ⟨k.val + 1, by omega⟩ else k
+  -- This is a terminal-value law. On the fresh branch its bit is always fair;
+  -- a boundary-copy branch stores the fixed endpoint, with no input ancestor.
+  let f (k : Fin (2 * m - 1)) : Option Bool → Bool → ℝ
+    | none, _ => 1 / 2
+    | some false, b => if k.val = 0 then (if b = false then 1 else 0) else 1 / 2
+    | some true, b => if k.val + 2 < 2 * m then 1 / 2 else (if b = p then 1 else 0)
+  have hleft (k : Fin (2 * m - 1)) (hk : k.val ≠ 0) :
+      (par k (some false)).val = k.val - 1 := by simp [par, hk]
+  have hright (k : Fin (2 * m - 1)) (hk : k.val + 2 < 2 * m) :
+      (par k (some true)).val = k.val + 1 := by simp [par, hk]
+  have hfsum (k : Fin (2 * m - 1)) (a : Option Bool) : ∑ b, f k a b = 1 := by
+    rcases a with _ | _ | _ <;> simp only [f] <;> (try split_ifs) <;> simp
+  refine ⟨A, retain, par, f, ?_, ?_, ?_, hfsum, ?_, ?_, ?_⟩
+  · intro t
+    ext k
+    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_compl,
+      Nat.bodd_succ]
+    cases lastPhase <;> cases t.bodd <;> cases k.val.bodd <;> simp
+  · intro t k a hk ha
+    simp only [A, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
+    rw [← hk]
+    rcases a with _ | b
+    · simp [retain] at ha
+    · cases b
+      · have hk0 : k.val ≠ 0 := by simpa [retain] using ha
+        rw [hleft k hk0]
+        obtain ⟨j, hj⟩ := Nat.exists_eq_succ_of_ne_zero hk0
+        simp [hj, Nat.bodd_succ]
+      · have hk2 : k.val + 2 < 2 * m := by simpa [retain] using ha
+        rw [hright k hk2]
+        simp [Nat.bodd_succ]
+  · intro k a b
+    rcases a with _ | _ | _ <;> simp only [f] <;> (try split_ifs) <;> norm_num
+  · intro τ
+    rw [Finset.sum_comm]
+    refine (Finset.sum_le_sum fun a _ => ?_).trans_eq (sum_copyChoiceWeight_copy ρ)
+    rw [← Finset.mul_sum]
+    refine mul_le_mul_of_nonneg_left ?_ (copyChoiceWeight_nonneg hρ hρ1 a)
+    rcases a with _ | b
+    · simp [retain]
+    · simp only [Option.isSome_some, ↓reduceIte]
+      rw [Finset.sum_boole]
+      refine Nat.cast_le_one.mpr (Finset.card_le_one.mpr fun s hs s' hs' => ?_)
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs hs'
+      obtain ⟨h1, h2⟩ := hs
+      obtain ⟨h1', h2'⟩ := hs'
+      have hval := congrArg Fin.val (h2.trans h2'.symm)
+      cases b
+      · simp only [retain, decide_eq_true_eq] at h1 h1'
+        rw [hleft s h1, hleft s' h1'] at hval
+        exact Fin.ext (by omega)
+      · simp only [retain, decide_eq_true_eq] at h1 h1'
+        rw [hright s h1, hright s' h1'] at hval
+        exact Fin.ext (by omega)
+  · intro t
+    refine card_le_of_bodd_eq _ (!(lastPhase ^^ t.bodd)) fun k hk => ?_
+    simp only [A, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at hk
+    exact Bool.eq_not_iff.mpr hk
+  · intro t y x
+    have hcoord (k : Fin (2 * m - 1)) (b : Bool) :
+        (∑ a, copyChoiceWeight ρ a * ∑ ξ, f k a ξ *
+          (if (if retain k a then x (par k a) else ξ) = b then 1 else 0)) =
+        neighborTransition ρ
+          (extendCumulativeParities m p x ⟨k.val, by have := k.isLt; omega⟩)
+          (extendCumulativeParities m p x ⟨k.val + 2, by have := k.isLt; omega⟩) b := by
+      have hk := k.isLt
+      let S : Option Bool → ℝ := fun a => ∑ ξ, f k a ξ *
+        (if (if retain k a then x (par k a) else ξ) = b then 1 else 0)
+      have hnone : S none = 1 / 2 := by cases b <;> simp [S, f, retain]
+      have hL : S (some false) =
+          if b = extendCumulativeParities m p x ⟨k.val, by omega⟩ then 1 else 0 := by
+        by_cases h0 : k.val = 0
+        · have hP : extendCumulativeParities m p x ⟨k.val, by omega⟩ = false := by
+            simp [extendCumulativeParities, h0]
+          rw [hP]
+          cases b <;> simp [S, f, retain, h0]
+        · have hP : extendCumulativeParities m p x ⟨k.val, by omega⟩ =
+              x ⟨k.val - 1, by omega⟩ := by
+            simp only [extendCumulativeParities, dite_eq_right h0,
+              dite_eq_right (show k.val ≠ 2 * m by omega)]
+          have hret : retain k (some false) = true := by simp [retain, h0]
+          have hpar : par k (some false) = ⟨k.val - 1, by omega⟩ := by simp [par, h0]
+          rw [hP]
+          simp only [S, hret, hpar, ↓reduceIte, f, h0, Fintype.sum_bool]
+          by_cases hb : x ⟨k.val - 1, by omega⟩ = b
+          · norm_num [hb]
+          · simp [hb, Ne.symm hb]
+      have hR : S (some true) =
+          if b = extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ then 1 else 0 := by
+        by_cases h2 : k.val + 2 < 2 * m
+        · have hP : extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ =
+              x ⟨k.val + 1, by omega⟩ := by
+            simp only [extendCumulativeParities, dite_eq_right (by omega : k.val + 2 ≠ 0),
+              dite_eq_right (by omega : k.val + 2 ≠ 2 * m)]
+            congr 1
+          have hret : retain k (some true) = true := by simp [retain, h2]
+          have hpar : par k (some true) = ⟨k.val + 1, by omega⟩ := by simp [par, h2]
+          rw [hP]
+          simp only [S, hret, hpar, ↓reduceIte, f, h2, Fintype.sum_bool]
+          by_cases hb : x ⟨k.val + 1, by omega⟩ = b
+          · norm_num [hb]
+          · simp [hb, Ne.symm hb]
+        · have hm0 : m ≠ 0 := by omega
+          have hP : extendCumulativeParities m p x ⟨k.val + 2, by omega⟩ = p := by
+            simp [extendCumulativeParities, show k.val + 2 = 2 * m by omega, hm0]
+          rw [hP]
+          cases b <;> cases p <;> simp [S, f, retain, h2]
+      change (∑ a, copyChoiceWeight ρ a * S a) = _
+      rw [neighborTransition_eq_sum_copyChoice]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rcases a with _ | a
+      · rw [hnone]
+        cases b <;> simp <;> ring
+      · cases a
+        · rw [hL]
+          by_cases hb : b = extendCumulativeParities m p x ⟨k.val, by omega⟩
+          · simp [hb]; ring
+          · simp [hb, Ne.symm hb]
+        · rw [hR]
+          by_cases hb : b = extendCumulativeParities m p x ⟨k.val + 2, by omega⟩
+          · simp [hb]; ring
+          · simp [hb, Ne.symm hb]
+    have hind (g : Fin (2 * m - 1) → Option Bool) (ξ : Fin (2 * m - 1) → Bool) :
+        (if partialCopyStep (A t) retain (fun g i => par i (g i)) g ξ x = y then (1 : ℝ) else 0) =
+          ∏ k, if (if k ∈ A t then (if retain k (g k) then x (par k (g k)) else ξ k)
+            else x k) = y k then 1 else 0 := by
+      rw [Fintype.prod_boole]
+      simp [partialCopyStep, funext_iff]
+    simp_rw [hind]
+    symm
+    calc
+      _ = ∑ g : Fin (2 * m - 1) → Option Bool,
+          ∏ k, copyChoiceWeight ρ (g k) * ∑ b, f k (g k) b *
+            (if (if k ∈ A t then (if retain k (g k) then x (par k (g k)) else b)
+              else x k) = y k then 1 else 0) := by
+        refine Finset.sum_congr rfl fun g _ => ?_
+        rw [Finset.prod_mul_distrib]
+        congr 1
+        simp_rw [← Finset.prod_mul_distrib]
+        exact (Fintype.prod_sum (fun k (b : Bool) => f k (g k) b *
+          (if (if k ∈ A t then (if retain k (g k) then x (par k (g k)) else b)
+            else x k) = y k then 1 else 0))).symm
+      _ = ∏ k, ∑ a, copyChoiceWeight ρ a * ∑ b, f k a b *
+          (if (if k ∈ A t then (if retain k a then x (par k a) else b)
+            else x k) = y k then 1 else 0) :=
+        (Fintype.prod_sum (fun k a => copyChoiceWeight ρ a * ∑ b, f k a b *
+          (if (if k ∈ A t then (if retain k a then x (par k a) else b)
+            else x k) = y k then 1 else 0))).symm
+      _ = openCumulativeParityLayer ρ m p (lastPhase ^^ t.bodd) y x := by
+        apply Finset.prod_congr rfl
+        intro k _
+        by_cases hk : k.val.bodd = (lastPhase ^^ t.bodd)
+        · simpa only [A, Finset.mem_filter, Finset.mem_univ, true_and, hk, ↓reduceIte] using hcoord k (y k)
+        · simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, hk, ↓reduceIte,
+            ← Finset.sum_mul, hfsum, one_mul, sum_copyChoiceWeight]
+          simp only [eq_comm]
 
 private theorem sum_list_prod_apply {X : Type*} [Fintype X] [DecidableEq X]
     (l : List (Matrix X X ℝ)) (hl : ∀ M ∈ l, ∀ x, ∑ y, M y x = 1) (x : X) :
@@ -158,17 +222,6 @@ private theorem sum_list_prod_apply {X : Type*} [Fintype X] [DecidableEq X]
     rw [Finset.sum_comm]
     simp_rw [← Finset.sum_mul, hl M (by simp), one_mul]
     exact ih (fun N hN => hl N (by simp [hN])) x
-
-private theorem list_prod_stationary {X : Type*} [Fintype X] [DecidableEq X]
-    (l : List (Matrix X X ℝ)) (π : X → ℝ) (hl : ∀ M ∈ l, ∀ y, ∑ x, M y x * π x = π y)
-    (y : X) : ∑ x, l.prod y x * π x = π y := by
-  induction l generalizing y with
-  | nil => simp [Matrix.one_apply]
-  | cons M l ih =>
-    simp only [List.prod_cons, Matrix.mul_apply, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    simp_rw [mul_assoc, ← Finset.mul_sum, ih (fun N hN => hl N (by simp [hN]))]
-    exact hl M (by simp) y
 
 /-- The χ² divergence of the distribution after `h+1` layers from `π̂` is nonnegative. -/
 theorem openCumulativeParityLayers_chiSquared_nonneg {q : ℝ} (hq : 1 < q) (m : ℕ) (p lastPhase : Bool)
@@ -187,103 +240,9 @@ theorem openCumulativeParityLayers_chiSquared_nonneg {q : ℝ} (hq : 1 < q) (m :
   · obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hM
     exact sum_openCumulativeParityLayer _ m p _
 
-/-! ### From graph decomposition to the mixing bound -/
-
-/-- Joint convexity, the bound on the probability of the ancestor values, and the
-one-bit flip bound show that the χ² divergence is at most the average of
-`(1 + c)^{|A_G|}` over graphs, minus one, with `c = ((q+1)/(q-1))^2`. -/
-theorem openCumulativeParityLayers_chiSquared_le_sum_ancestors {q : ℝ} (hq : 1 < q) (m : ℕ)
-    (p lastPhase : Bool) (h : ℕ) (x : Fin (2 * m - 1) → Bool) :
-    chiSquared (fun y =>
-      (List.ofFn fun t : Fin (h + 1) =>
-        openCumulativeParityLayer (2 * q / (q ^ 2 + 1)) m p (lastPhase ^^ t.val.bodd)).prod y x)
-      (fun z => openCumulativeParityWeight q m p z / ∑ a, openCumulativeParityWeight q m p a) ≤
-      (∑ G : Fin (h + 1) → Fin (2 * m - 1) → Option Bool,
-        (∏ t, ∏ k, copyChoiceWeight (2 * q / (q ^ 2 + 1)) (G t k)) *
-          (1 + ((q + 1) / (q - 1)) ^ 2) ^
-            (graphAncestors (openUpdatedCoordinates m lastPhase) (openCopiesFreeNeighbor m) (openCopyParent m) G).card) -
-        1 := by
-  classical
-  have hρ0 : 0 ≤ 2 * q / (q ^ 2 + 1) := div_nonneg (by linarith) (by positivity)
-  have hρ1 : 2 * q / (q ^ 2 + 1) ≤ 1 :=
-    (div_le_one (by positivity)).2 (by nlinarith [sq_nonneg (q - 1)])
-  have hS : 0 < ∑ a, openCumulativeParityWeight q m p a :=
-    Finset.sum_pos (fun a _ => openCumulativeParityWeight_pos hq m p a) Finset.univ_nonempty
-  set ρ := 2 * q / (q ^ 2 + 1) with hρ
-  set π : (Fin (2 * m - 1) → Bool) → ℝ :=
-    fun z => openCumulativeParityWeight q m p z / ∑ a, openCumulativeParityWeight q m p a with hπ
-  have hπpos (z : Fin (2 * m - 1) → Bool) : 0 < π z := div_pos (openCumulativeParityWeight_pos hq m p z) hS
-  have hπsum : ∑ z, π z = 1 := by
-    simp only [hπ]
-    rw [← Finset.sum_div, div_self hS.ne']
-  set A := openUpdatedCoordinates m lastPhase
-  let w : (Fin (h + 1) → Fin (2 * m - 1) → Option Bool) → ℝ :=
-    fun G => ∏ t, ∏ k, copyChoiceWeight ρ (G t k)
-  let v : (Fin (h + 1) → Fin (2 * m - 1) → Option Bool) →
-      (Fin (h + 1) → Fin (2 * m - 1) → Bool) → ℝ :=
-    fun G n => ∏ t, ∏ k, openFreshBitWeight m p k (G t k) (n t k)
-  have hw (G : Fin (h + 1) → Fin (2 * m - 1) → Option Bool) : 0 ≤ w G :=
-    Finset.prod_nonneg fun t _ => Finset.prod_nonneg fun k _ =>
-      copyChoiceWeight_nonneg hρ0 hρ1 _
-  have hwsum : ∑ G, w G = 1 :=
-    ancestor_sample_weights_sum (Ω := fun _ => Option Bool) (fun _ c => copyChoiceWeight ρ c)
-      (fun _ => sum_copyChoiceWeight ρ) (h + 1)
-  have hv (G) (n : Fin (h + 1) → Fin (2 * m - 1) → Bool) : 0 ≤ v G n :=
-    Finset.prod_nonneg fun t _ => Finset.prod_nonneg fun k _ => openFreshBitWeight_nonneg m p k _ _
-  have hvsum (G : Fin (h + 1) → Fin (2 * m - 1) → Option Bool) : ∑ n, v G n = 1 :=
-    sum_openFreshLaw m p G
-  have hK (G y z) : 0 ≤ graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y z :=
-    Finset.sum_nonneg fun n _ => mul_nonneg (hv G n) (by split_ifs <;> norm_num)
-  have hdec (y z : Fin (2 * m - 1) → Bool) :
-      (List.ofFn fun t : Fin (h + 1) => openCumulativeParityLayer ρ m p (lastPhase ^^ t.val.bodd)).prod y z =
-        ∑ G, w G * graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y z :=
-    openCumulativeParityLayers_eq_sum_graphKernel ρ m p lastPhase h y z
-  have hstat (y : Fin (2 * m - 1) → Bool) :
-      ∑ G, w G * ∑ z, graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y z * π z = π y := by
-    rw [← list_prod_stationary (List.ofFn fun t : Fin (h + 1) =>
-      openCumulativeParityLayer ρ m p (lastPhase ^^ t.val.bodd)) π (fun M hM => ?_) y]
-    · simp only [hdec, Finset.mul_sum, Finset.sum_mul]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun G _ => by ring
-    · obtain ⟨t, rfl⟩ := List.mem_ofFn.mp hM
-      exact openCumulativeParityLayer_stationary hq m p _
-  have hflip (z : Fin (2 * m - 1) → Bool) (i : Fin (2 * m - 1)) :
-      π (Function.update z i (!(z i))) ≤ ((q + 1) / (q - 1)) ^ 2 * π z := by
-    simp only [hπ]
-    rw [← mul_div_assoc]
-    exact div_le_div_of_nonneg_right (openCumulativeParityWeight_flip_le hq m p z i) hS.le
-  calc
-    _ = chiSquared (fun y => ∑ G, w G * graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y x)
-          (fun y => ∑ G, w G *
-            ∑ z, graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y z * π z) := by
-        congr 1
-        · funext y
-          exact hdec y x
-        · funext y
-          exact (hstat y).symm
-    _ ≤ ∑ G, w G * chiSquared (fun y => graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y x)
-          (fun y => ∑ z, graphKernel A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G y z * π z) := by
-        refine chiSquared_mixture w _ _ hw hwsum
-          (fun G y => Finset.sum_nonneg fun z _ => mul_nonneg (hK G y z) (hπpos z).le) ?_
-        intro G y hy
-        have hterm := (Finset.sum_eq_zero_iff_of_nonneg
-          (fun z _ => mul_nonneg (hK G y z) (hπpos z).le)).mp hy x (Finset.mem_univ x)
-        exact (mul_eq_zero.mp hterm).resolve_right (hπpos x).ne'
-    _ ≤ ∑ G, w G * ((1 + ((q + 1) / (q - 1)) ^ 2) ^
-          (graphAncestors A (openCopiesFreeNeighbor m) (openCopyParent m) G).card - 1) := by
-        refine Finset.sum_le_sum fun G _ => mul_le_mul_of_nonneg_left ?_ (hw G)
-        refine (chiSquared_graphKernel_le A (openCopiesFreeNeighbor m) (openCopyParent m) (v G) G π x (hv G)
-          (hvsum G) (fun z => (hπpos z).le) (boolean_marginal_pos π hπpos _ _)).trans ?_
-        exact sub_le_sub_right (inv_boolean_marginal_le π (fun z => (hπpos z).le) hπsum _ _
-          (sq_nonneg _) (fun z i _ => hflip z i) _) 1
-    _ = _ := by
-        simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hwsum]
-        rfl
-
 /-- The estimate in main.tex: `h + 1` alternating open layers in cumulative parities
 bring every point mass within χ² divergence `(1 + c r^h)^m - 1` of `π̂`,
-with `r = 2q/(q^2+1)` and `c = ((q+1)/(q-1))^2`. The ancestor-count moment bound
-controls the average over graphs. -/
+with `r = 2q/(q^2+1)` and `c = ((q+1)/(q-1))^2`. -/
 theorem openCumulativeParityLayers_chiSquared_le {q : ℝ} (hq : 1 < q) (m : ℕ)
     (p lastPhase : Bool) (h : ℕ) (x : Fin (2 * m - 1) → Bool) :
     chiSquared (fun y =>
@@ -291,20 +250,24 @@ theorem openCumulativeParityLayers_chiSquared_le {q : ℝ} (hq : 1 < q) (m : ℕ
         openCumulativeParityLayer (2 * q / (q ^ 2 + 1)) m p (lastPhase ^^ t.val.bodd)).prod y x)
       (fun z => openCumulativeParityWeight q m p z / ∑ a, openCumulativeParityWeight q m p a) ≤
         (1 + ((q + 1) / (q - 1)) ^ 2 * (2 * q / (q ^ 2 + 1)) ^ h) ^ m - 1 := by
-  have hρ0 : 0 ≤ 2 * q / (q ^ 2 + 1) := div_nonneg (by linarith) (by positivity)
+  have hρ : 0 ≤ 2 * q / (q ^ 2 + 1) := div_nonneg (by linarith) (by positivity)
   have hρ1 : 2 * q / (q ^ 2 + 1) ≤ 1 :=
     (div_le_one (by positivity)).2 (by nlinarith [sq_nonneg (q - 1)])
-  refine (openCumulativeParityLayers_chiSquared_le_sum_ancestors hq m p lastPhase h x).trans
-    (sub_le_sub_right ?_ 1)
-  refine (graph_pow_ancestors_le (openUpdatedCoordinates m lastPhase) (openCopiesFreeNeighbor m) (openCopyParent m)
-    (fun _ c => copyChoiceWeight (2 * q / (q ^ 2 + 1)) c) (2 * q / (q ^ 2 + 1))
-    (openUpdatedCoordinates_succ m lastPhase) (fun t _ _ hk hc => openCopyParent_mem_compl lastPhase t hk hc)
-    (fun _ c => copyChoiceWeight_nonneg hρ0 hρ1 c) (fun _ => sum_copyChoiceWeight _) hρ0
-    (openCopyParent_totalWeight_le hρ0 hρ1 m) _ (sq_nonneg _) h).trans ?_
-  refine pow_le_pow_right₀
-    (le_add_of_nonneg_right (mul_nonneg (sq_nonneg _) (pow_nonneg hρ0 _))) ?_
-  refine card_le_of_bodd_eq _ (!(lastPhase ^^ h.bodd)) fun k hk => ?_
-  simp only [openUpdatedCoordinates, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and] at hk
-  exact Bool.eq_not_iff.mpr hk
+  obtain ⟨A, retain, par, f, halt, hpar, hf, hfsum, hflow, hcard, hK⟩ :=
+    openCumulativeParityLayer_graph_representation hρ hρ1 m p lastPhase
+  have hS : 0 < ∑ a, openCumulativeParityWeight q m p a :=
+    Finset.sum_pos (fun a _ => openCumulativeParityWeight_pos hq m p a) Finset.univ_nonempty
+  refine chiSquared_layers_le_of_graphs
+    (fun t => openCumulativeParityLayer (2 * q / (q ^ 2 + 1)) m p (lastPhase ^^ t.bodd))
+    A retain par (fun _ a => copyChoiceWeight (2 * q / (q ^ 2 + 1)) a) f hK
+    (fun _ a => copyChoiceWeight_nonneg hρ hρ1 a) (fun _ => sum_copyChoiceWeight _) hf hfsum
+    (fun z => openCumulativeParityWeight q m p z / ∑ a, openCumulativeParityWeight q m p a)
+    (fun z => div_pos (openCumulativeParityWeight_pos hq m p z) hS)
+    (by rw [← Finset.sum_div, div_self hS.ne'])
+    (fun _ => openCumulativeParityLayer_stationary hq m p _) _ (sq_nonneg _) ?_
+    _ hρ halt hpar hflow m hcard h x
+  intro z i
+  rw [← mul_div_assoc]
+  exact div_le_div_of_nonneg_right (openCumulativeParityWeight_flip_le hq m p z i) hS.le
 
 end SchurWeyl.BrickworkDesign

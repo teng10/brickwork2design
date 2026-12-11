@@ -721,7 +721,7 @@ That quantitative estimate is not an assumption of either lemma explained here.
 [trace-bridge]: BrickworkDesign/Error/OpenChainError.lean#L567
 [sector]: BrickworkDesign/Circuit/BitstringProjectors.lean#L27
 [sector-positive]: BrickworkDesign/Circuit/BitstringProjectors.lean#L67
-[kernel]: BrickworkDesign/Circuit/TransitionMatrix.lean#L36
+[kernel]: BrickworkDesign/Circuit/TransitionMatrix.lean#L35
 [stochastic]: BrickworkDesign/Circuit/CircuitStochastic.lean#L83
 [haar-sector]: BrickworkDesign/Circuit/HaarTransition.lean#L147
 [ensemble]: BrickworkDesign/Circuit/OpenBrickwork.lean#L43
@@ -735,7 +735,7 @@ That quantitative estimate is not an assumption of either lemma explained here.
 [chi-definition]: BrickworkDesign/Probability/ChiSquared.lean#L25
 [factorization]: BrickworkDesign/Circuit/OpenBrickwork.lean#L112
 [kernel-factorization]: BrickworkDesign/Error/OpenChainError.lean#L162
-[kernel-dual]: BrickworkDesign/Circuit/TransitionMatrix.lean#L423
+[kernel-dual]: BrickworkDesign/Circuit/TransitionMatrix.lean#L321
 [supported-diagonal]: BrickworkDesign/Error/WeightedReversal.lean#L129
 [generic-diagonal]: BrickworkDesign/Error/DiagonalError.lean#L137
 [moment]: https://github.com/teng10/Lean-Haar/blob/832bd031bc3964b965820bc35bc43c99a805245b/LeanHaar/Moment.lean#L98

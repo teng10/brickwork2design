@@ -17,20 +17,17 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 \end{definition}
 
 \begin{lemma}[Orthogonality of the operators $P_a$]\label{lem:bitstringProjector_mul}
-  \lean{SchurWeyl.Circuits.bitstringProjector_mul, SchurWeyl.Circuits.bitstringProjector_isHermitian, SchurWeyl.Circuits.bitstringProjector_posSemidef, SchurWeyl.Circuits.sum_bitstringProjector, SchurWeyl.Circuits.inner_matrixVec_bitstringProjector}\leanok
-  \uses{def:bitstringProjector, def:matrixVec}
+  \lean{SchurWeyl.Circuits.bitstringProjector_mul, SchurWeyl.Circuits.bitstringProjector_isHermitian, SchurWeyl.Circuits.bitstringProjector_posSemidef, SchurWeyl.Circuits.sum_bitstringProjector}\leanok
+  \uses{def:bitstringProjector}
   For every $q$ and all $a,b\in\{0,1\}^n$,
   \[
     P_aP_b=2^n\delta_{ab}P_a,\qquad \sum_aP_a=2^n I.
   \]
-  Each $P_a$ is Hermitian and positive semidefinite, and
-  $\langle\operatorname{vec}(P_a),\operatorname{vec}(P_b)\rangle
-  =2^n\delta_{ab}\Tr(P_a)$. Here $\operatorname{vec}$ lists the entries of a matrix, with
-  $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$.
+  Each $P_a$ is Hermitian and positive semidefinite.
 \end{lemma}
 
 \begin{proof}\leanok
-  Since $F$ is Hermitian and $F^2=I$, $(I\pm F)^2=2(I\pm F)$ and $(I+F)(I-F)=0$. Multiplication of the tensor products gives the first formula, including zero when $a\ne b$. Positive semidefiniteness follows from $P_a=2^{-n}P_aP_a^\dagger$. Summing each local factor gives $(I+F)+(I-F)=2I$, which proves the second formula. The inner product identity follows by taking the trace of $P_aP_b$.
+  Since $F$ is Hermitian and $F^2=I$, $(I\pm F)^2=2(I\pm F)$ and $(I+F)(I-F)=0$. Multiplication of the tensor products gives the first formula, including zero when $a\ne b$. Positive semidefiniteness follows from $P_a=2^{-n}P_aP_a^\dagger$. Summing each local factor gives $(I+F)+(I-F)=2I$, which proves the second formula.
 \end{proof}
 
 \begin{lemma}[Traces of the operators $P_a$]\label{lem:trace_bitstringProjector}
@@ -48,7 +45,7 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 \end{lemma}
 
 \begin{proof}\leanok
-  Reindexing preserves the trace, and the trace of a tensor product is the product of the traces. On one site $\Tr I=q^2$ and $\Tr F=q$, so the factor has trace $q(q\pm1)$. The entry formula follows from the tensor product definition. Lean states these formulas for $P_a/2^n$.
+  Reindexing preserves the trace, and the trace of a tensor product is the product of the traces. On one site $\Tr I=q^2$ and $\Tr F=q$, so the factor has trace $q(q\pm1)$. The entry formula follows from the tensor product definition. Lean states these formulas for $P_a/2^n$. The linked entry lemma uses LeanHaar's \texttt{matrixVec} to read a matrix entry; this is coordinate notation inside the calculation.
 \end{proof}
 
 \begin{lemma}[Action of the global swap]\label{lem:bitstringProjector_mul_swap}
@@ -78,14 +75,14 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 \end{definition}
 
 \begin{lemma}[Coefficients as traces]\label{lem:transitionMatrix_eq_trace}
-  \lean{SchurWeyl.Circuits.transitionMatrix_eq_trace, SchurWeyl.Circuits.inner_matrixVec_bitstringProjector_eq_trace, SchurWeyl.Circuits.transitionMatrix_one}\leanok
-  \uses{def:transitionMatrix, def:matrixVec}
-  For every map $T$, $(\Lambda_T)_{ab}=2^{-n}\Tr(P_aT(\Pi_b))$. Since $P_a$ is Hermitian, this also equals $2^{-n}\langle\operatorname{vec}(P_a),\operatorname{vec}(T(\Pi_b))\rangle$. For $q\ge2$, the identity map has coefficient matrix $\Lambda_{\mathrm{id}}=I$.
+  \lean{SchurWeyl.Circuits.transitionMatrix_eq_trace, SchurWeyl.Circuits.transitionMatrix_one}\leanok
+  \uses{def:transitionMatrix}
+  For every map $T$, $(\Lambda_T)_{ab}=2^{-n}\Tr(P_aT(\Pi_b))$. For $q\ge2$, the identity map has coefficient matrix $\Lambda_{\mathrm{id}}=I$.
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector}
-  The first identity is the definition. The second is $\langle\operatorname{vec}(X),\operatorname{vec}(Y)\rangle=\Tr(X^\dagger Y)$ with $P_a^\dagger=P_a$. For the identity map, $2^{-n}\Tr(P_a\Pi_b)=\delta_{ab}\Tr P_a/\Tr P_b$ by orthogonality, and $\Tr P_a\neq0$ for $q\ge2$.
+  The first identity is the definition. For the identity map, $2^{-n}\Tr(P_a\Pi_b)=\delta_{ab}\Tr P_a/\Tr P_b$ by orthogonality, and $\Tr P_a\neq0$ for $q\ge2$.
 \end{proof}
 
 \begin{lemma}[Coefficients of an ensemble are averages]\label{lem:transitionMatrix_integral}
@@ -105,22 +102,33 @@ Throughout, $n$ is the number of sites and $q$ the local dimension. Bitstrings a
 
 \section{Expanding a channel in the operators \texorpdfstring{$P_a$}{P\_a}}
 
-The operator expansion used below is $T(X)=2^{-n}\sum_{a,b}(\Lambda_T)_{ab}\Tr(P_bX)\Pi_a$ for every matrix $X$, not only for $X$ in the span of the $P_a$. The next lemma gives such an expansion when the projection onto the span of the $P_a$ absorbs $T$ on both sides. We write $|x\rangle\langle y|$ for the map $z\mapsto\langle y,z\rangle x$, with the inner product conjugate linear in its first argument.
+The operator expansion used below holds for every matrix $X$, not only for inputs
+in the span of the $P_a$. Lean works directly with matrices and the bilinear trace
+pairing; no extra projection onto a vectorized space is defined.
 
-\begin{lemma}[Expansion from $QT=T=TQ$]\label{lem:operator_expansion_of_compressed}
-  \lean{SchurWeyl.Circuits.operator_expansion_of_compressed, SchurWeyl.Circuits.weighted_rankOne_sum_apply, SchurWeyl.Circuits.weighted_rankOne_sum_apply_of_mem_span, SchurWeyl.Circuits.weighted_rankOne_sum_adjoint, SchurWeyl.Circuits.rankOne_mul_weighted_rankOne_sum, SchurWeyl.Circuits.weighted_rankOne_sum_mul_rankOne}\leanok
-  Let $V$ be a complex inner product space, let $v_i\in V$ and $w_i\in\mathbb{R}$ for $i$ in a finite set, and let $Q=\sum_jw_j^{-1}|v_j\rangle\langle v_j|$, where $0^{-1}=0$ as in Lean. If a continuous linear map $T$ on $V$ satisfies $QT=T$ and $TQ=T$, then for every $x\in V$
+\begin{lemma}[Trace coordinates in the span of $P_a$]\label{lem:eq_sum_bitstringProjector_of_mem_span}
+  \lean{SchurWeyl.Circuits.eq_sum_bitstringProjector_of_mem_span}\leanok
+  \uses{def:bitstringProjector}
+  For $q\ge2$ and $X$ in the span of the $P_a$,
   \[
-    Tx=\sum_{a,b}\bigl\langle v_a,T(w_b^{-1}v_b)\bigr\rangle\,\langle v_b,x\rangle\,w_a^{-1}v_a.
+    X=2^{-n}\sum_a\Tr(P_aX)\Pi_a.
   \]
-  The other Lean names supply the absorption laws used to check the hypotheses. If $V$ is complete, $Q$ is self-adjoint. If $w_i\neq0$ and $\langle v_i,v_j\rangle=\delta_{ij}w_i$ for all $i,j$, then $Q$ fixes each $v_i$ and every vector in their span, $Q\,|x\rangle\langle y|=|x\rangle\langle y|$ when $x$ lies in the span, and, for complete $V$, $|x\rangle\langle y|\,Q=|x\rangle\langle y|$ when $y$ lies in the span.
 \end{lemma}
 
 \begin{proof}\leanok
-  The hypotheses give $Tx=Q(T(Qx))$, and expanding both copies of $Q$ gives the double sum. By orthogonality $Qv_i=\sum_jw_j^{-1}\langle v_j,v_i\rangle v_j=v_i$, which extends to the span by linearity. Each $|v_j\rangle\langle v_j|$ is self-adjoint and the weights are real. The absorption laws follow from $Q\,|x\rangle\langle y|=|Qx\rangle\langle y|$ and $|x\rangle\langle y|\,Q=|x\rangle\langle Q^\dagger y|$.
+  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector}
+  Orthogonality proves the formula on each $P_b$, and linearity extends it to their span.
 \end{proof}
 
-For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_a)$. Lemmas~\ref{lem:bitstringProjector_mul} and~\ref{lem:transitionMatrix_eq_trace} identify $Q$ with the orthogonal projection $X\mapsto 2^{-n}\sum_a\Tr(P_aX)\Pi_a$ onto the span of the $P_a$. Moreover, $\langle v_b,\operatorname{vec}(X)\rangle=\Tr(P_bX)$ and $\langle v_a,T(w_b^{-1}v_b)\rangle=(\Lambda_T)_{ab}$. Below, $Q$ denotes this projection. Lean applies the same linear algebra with $v_a=\operatorname{vec}(P_a/2^n)$ and $w_a=\Tr(P_a)/2^n$.
+Suppose $T(X)$ lies in this span for every $X$, and $T^\vee(P_a)$ lies in it for
+every $a$, where $T^\vee$ is the trace dual. Expand $T(X)$ by the lemma. In its
+coefficients use $\Tr(P_aT(X))=\Tr(T^\vee(P_a)X)$, expand $T^\vee(P_a)$ by the same
+lemma, and apply trace duality once more. This gives
+\[
+ T(X)=2^{-n}\sum_{a,b}(\Lambda_T)_{ab}\Tr(P_bX)\Pi_a.
+\]
+The next two channel expansions verify these span conditions using LeanHaar's
+Weingarten formulas and complete matching layers.
 
 \begin{lemma}[Expansion of the Haar second moment channel]\label{lem:haarMoment_operator_expansion}
   \lean{SchurWeyl.Circuits.haarMoment_operator_expansion}\leanok
@@ -132,8 +140,12 @@ For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:operator_expansion_of_compressed, lem:bitstringProjector_mul, lem:bitstringProjector_mul_swap, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace, lem:k2_moment}
-  Since $2\le q^n$, LeanHaar's Weingarten formula writes the vectorized Haar moment as a combination of the maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$ with $P,P'\in\{I,F^{\otimes n}\}$. Both operators lie in the span of the $P_a$: $I=2^{-n}\sum_aP_a$ and $F^{\otimes n}=2^{-n}\sum_a(-1)^{|a|}P_a$. So $Q$ absorbs the Haar moment on both sides, and Lemma~\ref{lem:operator_expansion_of_compressed} gives the expansion, with coefficients rewritten as traces by Lemma~\ref{lem:transitionMatrix_eq_trace}.
+  \uses{lem:eq_sum_bitstringProjector_of_mem_span, lem:bitstringProjector_mul, lem:bitstringProjector_mul_swap, lem:trace_bitstringProjector, lem:transitionMatrix_eq_trace, lem:k2_moment}
+  Since $2\le q^n$, LeanHaar's Weingarten formula expresses every Haar output
+  in the span of $I$ and $F^{\otimes n}$. These lie in the span of the $P_a$:
+  $I=2^{-n}\sum_aP_a$ and $F^{\otimes n}=2^{-n}\sum_a(-1)^{|a|}P_a$.
+  The Haar channel equals its trace dual, so both span conditions above hold.
+  Apply the trace-coordinate expansion.
 \end{proof}
 
 \section{The stationary distribution}
@@ -205,7 +217,7 @@ For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_
 \end{lemma}
 
 \begin{proof}\leanok
-  \uses{lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:prod_momentOp_bitstringProjector_mem_span, lem:transitionMatrix_eq_trace}
+  \uses{lem:eq_sum_bitstringProjector_of_mem_span, lem:bitstringProjector_mul, lem:trace_bitstringProjector, lem:prod_momentOp_bitstringProjector_mem_span, lem:transitionMatrix_eq_trace}
   Orthogonality gives $Y=2^{-n}\sum_c\Tr(P_cY)\Pi_c$ on the span of the $P_a$. Applied to $Y=T(\Pi_b)$, linearity of $S$ gives $2^{-n}\Tr(P_aS(T(\Pi_b)))=\sum_c(\Lambda_S)_{ac}(\Lambda_T)_{cb}$. The statement for circuits follows by induction on $N$, with Lemma~\ref{lem:prod_momentOp_bitstringProjector_mem_span} for the hypothesis and $\Lambda_{\mathrm{id}}=I$ for the empty circuit.
 \end{proof}
 
@@ -254,7 +266,7 @@ For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_
 
 \begin{theorem}[Expansion of the brickwork second moment channel]\label{thm:openBrickworkMoment_operator_expansion}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_operator_expansion, SchurWeyl.Circuits.brickworkMoment_operator_expansion}\leanok
-  \uses{def:circuit, def:bitstringProjector, def:transitionMatrix}
+  \uses{lem:momentOp_openBrickwork, def:bitstringProjector, def:transitionMatrix}
   Let $q\ge2$, $n=2m$ for any $m$, and $L\ge0$. Let $\Phi^{(L)}$ be the moment of the open chain and $\Lambda^{(L)}=\Lambda_{\Phi^{(L)}}$. For every matrix $X$ on two copies of the register,
   \[
     \Phi^{(L)}(X)=2^{-n}\sum_{a,b}\Lambda^{(L)}_{ab}\,\Tr(P_bX)\,\Pi_a.
@@ -264,8 +276,14 @@ For the channel expansion, take $v_a=\operatorname{vec}(P_a)$ and $w_a=2^n\Tr(P_
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:operator_expansion_of_compressed, lem:trace_bitstringProjector, lem:bitstringProjector_mul, lem:transitionMatrix_eq_trace, lem:openBrickworkMoment_dual, lem:openBrickworkMoment_mul_dual_self, lem:dual_mul, lem:transitionMatrix_mul_of_mem_span, lem:prod_momentOp_bitstringProjector_mem_span, lem:prod_momentOp_eq_weingarten_sum, lem:dual_prod_momentOp_of_disjoint}
-  Lean proves the periodic case first. Each periodic layer is a full matching of disjoint two-site gates. LeanHaar's Weingarten formula for such a layer writes its vectorized moment as a combination of maps $|\operatorname{vec}(P)\rangle\langle\operatorname{vec}(P')|$, where $P$ and $P'$ are tensor products over the gates of copy permutations. Each such $P$ is a linear combination of the $P_a$, by the entry formula of Lemma~\ref{lem:trace_bitstringProjector}, so $Q$ absorbs every layer on both sides. Hence $Q$ absorbs the circuit on the left through its first layer (by induction over the layers) and on the right through its last layer, and Lemma~\ref{lem:operator_expansion_of_compressed} gives the expansion.
+  \uses{lem:eq_sum_bitstringProjector_of_mem_span, lem:trace_bitstringProjector, lem:bitstringProjector_mul, lem:transitionMatrix_eq_trace, lem:openBrickworkMoment_dual, lem:openBrickworkMoment_mul_dual_self, lem:dual_mul, lem:transitionMatrix_mul_of_mem_span, lem:prod_momentOp_bitstringProjector_mem_span, lem:prod_momentOp_eq_weingarten_sum, lem:dual_prod_momentOp_of_disjoint}
+  Lean proves the periodic case first. Each layer is a complete matching.
+  Its Weingarten formula puts every output in the span of tensor products of copy
+  permutations on its gates; expanding $I$ and $F$ on each site puts those in the
+  span of the $P_a$. The leftmost matching therefore puts the circuit's range in
+  that span. Taking the trace dual reverses the layers, so the rightmost matching
+  does the same for its dual. The two span conditions give the expansion by the
+  trace-coordinate argument above.
 
   In the open chain the even layers leave the end sites idle, so Lean shows instead that $\Phiodd\,\Phi^{(L)}\,\Phiodd=\Phi^{(L)}$. The layer $\Phiodd$ is idempotent and equal to its trace dual. Put $\Psi=B_{L+1}^\vee$, where $B_{L+1}$ is the second moment channel of the first $L+1$ layers. Then $\Phiodd\Psi^\vee=\Psi^\vee$, and taking trace duals gives $\Psi\Phiodd=\Psi$ (Lemma~\ref{lem:dual_mul}). Together with $\Phi^{(L)}=\Psi^\vee\Psi$ (Lemma~\ref{lem:openBrickworkMoment_mul_dual_self}), these identities give the required equality. Now $\Phiodd$ is the periodic circuit of depth one and has the expansion. Writing $\Phi^{(L)}$ as one list of gates, Lemmas~\ref{lem:transitionMatrix_mul_of_mem_span} and~\ref{lem:prod_momentOp_bitstringProjector_mem_span} give $\Lambda^{(L)}=\Lambda_{\Phiodd}\,\Lambda^{(L)}\,\Lambda_{\Phiodd}$. Expanding the two outer factors $\Phiodd$ in $\Phiodd\,\Phi^{(L)}\,\Phiodd$ then gives the expansion with this coefficient matrix.
 \end{proof}

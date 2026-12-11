@@ -14,8 +14,8 @@ A graph fixes the copy/refresh choices of a Boolean process with `h + 1` layers.
 The fresh-bit law may depend on the graph. Layer `0` is the last chronological layer,
 so reverse ancestry starts with it.
 
-* `graphOutput` and `graphAncestors` describe the output and its input dependencies.
-* `graphKernel` averages a fixed graph over its fresh bits.
+* `graphAncestors` records the input coordinates reached by reverse ancestry.
+* `graphKernel` averages the composed updates of a fixed graph over its fresh bits.
 * `chiSquared_graphKernel_le` bounds the divergence by the input ancestor marginal,
   using data processing with support conditions.
 * `graph_subset_ancestors_le` controls joint ancestry from the in-flow bound.
@@ -30,15 +30,6 @@ namespace SchurWeyl.BrickworkDesign
 
 open scoped BigOperators
 
-/-- The output of the `h + 1` layers of graph `G` with fresh bits `n` on input `x`.
-Layer `0` is applied last. -/
-def graphOutput {I Ω : Type*} [DecidableEq I] {h : ℕ} (A : ℕ → Finset I)
-    (retain : I → Ω → Bool) (par : I → Ω → I) (G : Fin (h + 1) → I → Ω)
-    (n : Fin (h + 1) → I → Bool) (x : I → Bool) : I → Bool :=
-  (List.ofFn fun t : Fin (h + 1) =>
-    partialCopyStep (A t) retain (fun g i => par i (g i)) (G t) (n t)).foldr
-      (fun f z => f z) x
-
 /-- The paper's ancestor set `A_G`: the input coordinates that reverse ancestry reaches
 from the whole output of graph `G`. -/
 def graphAncestors {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ} (A : ℕ → Finset I)
@@ -48,21 +39,25 @@ def graphAncestors {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ} (A : ℕ
       Finset.univ
 
 /-- The paper's `Λ̂_G`, with rows indexed by outputs: the transition kernel of the fixed
-graph `G` when only the fresh bits are random, with law `v`. -/
+graph `G` when only the fresh bits are random, with law `v`. Layer `0` is applied last. -/
 noncomputable def graphKernel {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
     (A : ℕ → Finset I) (retain : I → Ω → Bool) (par : I → Ω → I)
     (v : (Fin (h + 1) → I → Bool) → ℝ) (G : Fin (h + 1) → I → Ω) (y x : I → Bool) : ℝ :=
-  ∑ n, v n * if graphOutput A retain par G n x = y then 1 else 0
+  ∑ n, v n *
+    if (List.ofFn fun t : Fin (h + 1) =>
+        partialCopyStep (A t) retain (fun g i => par i (g i)) (G t) (n t)).foldr
+          (fun f z => f z) x = y then 1 else 0
 
 /-! ### Dependence on the ancestor marginal -/
 
-/-- The output of a fixed graph and fixed fresh bits depends only on the input on the
-ancestor set; this is the paper's `Λ̂_G = Λ̂_G R_G`. -/
-theorem graphOutput_congr {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
+/-- The fixed-graph kernel depends on its input only through the ancestors.
+This is the paper's `Λ̂_G = Λ̂_G R_G`, for arbitrary auxiliary-bit weights. -/
+theorem graphKernel_congr {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
     (A : ℕ → Finset I) (retain : I → Ω → Bool) (par : I → Ω → I)
-    (G : Fin (h + 1) → I → Ω) (n : Fin (h + 1) → I → Bool) {z z' : I → Bool}
+    (v : (Fin (h + 1) → I → Bool) → ℝ) (G : Fin (h + 1) → I → Ω)
+    (y : I → Bool) {z z' : I → Bool}
     (hz : ∀ i ∈ graphAncestors A retain par G, z i = z' i) :
-    graphOutput A retain par G n z = graphOutput A retain par G n z' := by
+    graphKernel A retain par v G y z = graphKernel A retain par v G y z' := by
   have hleft :
       (List.ofFn (fun t : Fin (h + 1) => t)).foldl (fun S (t : Fin (h + 1)) =>
         layerAncestors (A t) retain (fun g i => par i (g i)) (G t) S) Finset.univ =
@@ -71,19 +66,22 @@ theorem graphOutput_congr {I Ω : Type*} [Fintype I] [DecidableEq I] {h : ℕ}
       (List.foldl_map (f := fun t : Fin (h + 1) =>
         layerAncestors (A t) retain (fun g i => par i (g i)) (G t)) (g := fun S f => f S)
         (l := List.ofFn fun t : Fin (h + 1) => t) (init := Finset.univ)).symm
+  unfold graphKernel
+  refine Finset.sum_congr rfl fun n _ => ?_
   have hright (z : I → Bool) :
       (List.ofFn (fun t : Fin (h + 1) => t)).foldr (fun (t : Fin (h + 1)) z =>
         partialCopyStep (A t) retain (fun g i => par i (g i)) (G t) (n t) z) z =
-      graphOutput A retain par G n z := by
-    simpa only [graphOutput, List.map_ofFn, Function.comp_def] using
+      (List.ofFn fun t : Fin (h + 1) =>
+        partialCopyStep (A t) retain (fun g i => par i (g i)) (G t) (n t)).foldr
+          (fun f z => f z) z := by
+    simpa only [List.map_ofFn, Function.comp_def] using
       (List.foldr_map (f := fun t : Fin (h + 1) =>
         partialCopyStep (A t) retain (fun g i => par i (g i)) (G t) (n t))
         (g := fun f z => f z) (l := List.ofFn fun t : Fin (h + 1) => t) (init := z)).symm
   have hdep := partialCopy_fold_eqOn (fun t : Fin (h + 1) => A t) retain
     (fun _ g i => par i (g i)) G n (List.ofFn fun t : Fin (h + 1) => t)
     Finset.univ z z' (by simpa only [hleft] using hz)
-  funext i
-  simpa only [hright] using hdep i (Finset.mem_univ i)
+  rw [← hright, ← hright, funext fun i => hdep i (Finset.mem_univ i)]
 
 /-- The ancestor-marginal bound (`main.tex`, `lemma:upper_bound_ancestors`).
 For a fixed graph `G`, the
@@ -113,9 +111,7 @@ theorem chiSquared_graphKernel_le {I Ω : Type*} [Fintype I] [DecidableEq I] {h 
   let ν : (S → Bool) → ℝ := fun a => ∑ z, if (fun i : S => z i.val) = a then π z else 0
   let μ : (S → Bool) → ℝ := fun a => if a = (fun i : S => x i.val) then 1 else 0
   have hK (z y : I → Bool) : K y (fun i : S => z i.val) = graphKernel A retain par v G y z := by
-    simp only [K, graphKernel]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    rw [graphOutput_congr A retain par G n (z := complete fun i : S => z i.val) (z' := z)]
+    apply graphKernel_congr
     intro i hi
     rw [← hS] at hi
     simp [complete, hi]

@@ -10,16 +10,23 @@ not its changing equation and lemma numbers. The manuscript version is Overleaf
 commit \texttt{7714e0a}; \texttt{docs/Guide.md} gives the concept map and records
 corrections and proof gaps. The mathematical statements here are those proved in Lean.
 
-Within \texttt{BrickworkDesign}, the general graph results live in
-\texttt{Probability/\allowbreak{}RandomGraph.lean}, the convergence argument for the open chain in
-\texttt{Parity/\allowbreak{}OpenConvergence.lean}, and the final assembly in
-\texttt{Paper/OpenChain.lean}.
-We reuse Haar measure, moment channels, local gates, layers, and vectorization from
+Within \texttt{BrickworkDesign}, general graph results are in
+\texttt{Probability/\allowbreak{}RandomGraph.lean}.
+The module \texttt{Probability/\allowbreak{}GraphConvergence.lean} assembles the convergence bound.
+The open-chain application is in \texttt{Parity/\allowbreak{}OpenConvergence.lean};
+\texttt{Paper/OpenChain.lean} contains the final theorem.
+
+We reuse Haar measure, moment channels, local gates, and layers from
 LeanHaar, and complete positivity and the adjoint for the trace pairing from Physlib.
 Imported definitions are labeled by their library below.
-In the dependency graph, a light-green box means that the definition is available
-in Lean, whether it is defined here or imported. The color records formalization
-status; it does not identify the library.
+The definition nodes link the public mathematical objects used in this proof;
+private proof calculations are omitted. Circuit products and the optimal error
+are written as local notation in Lean, and are explained as notation below.
+In the dependency graph, a light-green box means that a definition is available
+in Lean, whether defined here or imported. Nodes may group related declarations;
+arrows describe the mathematical dependencies at that level. Color records
+formalization status, not the library. The definition inventory in
+\texttt{docs/Guide.md} distinguishes these roles.
 
 Throughout, $n = 2m$ qudits of dimension $q$ sit on an open chain, and
 \[
@@ -67,38 +74,47 @@ $(i-1, i)$.
   disjoint.
 \end{definition}
 
-\begin{definition}[Brickwork moment channel]\label{def:circuit}
+\paragraph{Notation for the circuit.}
+For a pair $g$ let $\Phi_g$ be the second moment channel of the image of
+$\Haar_{q^2}$ under $\mathrm{localGate}_g$. The moment of layer $t$ is the product
+of the $\Phi_g$ over its pairs. Write
+$B_d=\Phi_{\mathrm{layer}\,0}\cdots\Phi_{\mathrm{layer}\,d-1}$ for the first $d$ layers.
+With $\Phiodd$ and $\Phieven$ the odd and even matching moments,
+\[
+  \Phi^{(L)}=B_{2L+1}=(\Phiodd\Phieven)^L\Phiodd.
+\]
+These products are local \texttt{let} bindings in the Lean statements.
+
+\begin{lemma}[Moment of independent Haar layers]\label{lem:momentOp_openBrickwork}
   \lean{SchurWeyl.Circuits.momentOp_openBrickwork}\leanok
   \uses{def:momentOp, def:haarProb, def:localGate, def:openLayer}
-  For a pair $g$ let $\Phi_g$ be the second moment channel of the image of $\Haar_{q^2}$ under
-  $\mathrm{localGate}_g$. The moment channel of layer $t$ is the product of the $\Phi_g$ over the
-  pairs $g$ of layer $t$, and the moment channel of the first $d$ layers is
-  $B_d = \Phi_{\mathrm{layer}\,0} \cdots \Phi_{\mathrm{layer}\,d-1}$. With
-  $\Phiodd$ and $\Phieven$ the moment channels of layers $0$ and $1$,
-  \[
-    \Phi^{(L)} = B_{2L+1} = (\Phiodd \Phieven)^L \Phiodd ,
-  \]
-  the moment channel of $2L+1$ layers of independent two-qudit Haar gates. In Lean these
-  products are local \texttt{let} bindings in each statement.
-  \texttt{momentOp\_openBrickwork} shows that $B_d$ is the second moment channel of the random
-  circuit whose gates are independent and Haar distributed.
+  If $\mu_d$ is the distribution of the open circuit with $d$ layers of independent
+  Haar two-qudit gates, its second moment is $\Phi_{\mu_d}=B_d$.
+\end{lemma}
+
+\begin{proof}\leanok
+  \uses{lem:momentOp_circuit}
+  LeanHaar identifies the moment of the random circuit with the ordered product
+  of the gate moments. This linked declaration is a theorem, not another circuit definition.
+\end{proof}
+
+\begin{definition}[Complete positivity (Physlib)]\label{def:cpOrder}
+  \lean{MatrixMap.IsCompletelyPositive}\leanok
+  A linear map is completely positive when tensoring it with the identity on any
+  finite ancilla preserves positive semidefinite matrices. For maps $A,B$, the
+  notation $A\cp B$ means that $B-A$ is completely positive.
 \end{definition}
 
-\begin{definition}[CP order and optimal error]\label{def:cpOrder}
-  \lean{MatrixMap.IsCompletelyPositive}\leanok
-  \uses{def:circuit}
-  Complete positivity is imported from Physlib. For linear maps $A, B$ on matrices,
-  $A \cp B$ means that $B - A$ is completely positive. Let $\Phi_H$ be the second moment
-  channel of $\Haar_{q^n}$. The optimal error of
-  $\Phi^{(L)}$ is
-  \[
-    \varepsilon^*(L) = \inf\{\varepsilon \in \mathbb{R} :
-      (1-\varepsilon)\Phi_H \cp \Phi^{(L)} \cp (1+\varepsilon)\Phi_H\}.
-  \]
-  Lean writes the infimum as \texttt{sInf}, which is $0$ for the empty set. For $q \ge 2$
-  and $m > 0$ the set is not empty, and its infimum is attained
-  (Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq}).
-\end{definition}
+\paragraph{Notation for the optimal error.}
+Let $\Phi_H$ be the second moment channel of $\Haar_{q^n}$. The error is
+\[
+  \varepsilon^*(L)=\inf\{\varepsilon\in\mathbb R:
+    (1-\varepsilon)\Phi_H\cp\Phi^{(L)}\cp(1+\varepsilon)\Phi_H\}.
+\]
+Lean writes this expression directly with \texttt{sInf}; there is no additional
+error definition. In Lean, \texttt{sInf} is $0$ for the empty set. For $q\ge2$ and
+$m>0$ the set above is nonempty and its infimum is attained
+(Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq}).
 
 \section{Inputs from LeanHaar and Physlib}
 
@@ -110,13 +126,6 @@ listed here so that the dependency graph shows where the proof uses them.
   The adjoint for the trace pairing $T^\vee$ of a linear map $T$ on matrices is defined by
   $\Tr(Y\, T(X)) = \Tr(T^\vee(Y)\, X)$ for all $X, Y$. The pairing is bilinear, so no complex
   conjugation appears.
-\end{definition}
-
-\begin{definition}[Vectorization (LeanHaar)]\label{def:matrixVec}
-  \lean{SchurWeyl.matrixVec}\leanok
-  $\operatorname{vec}(X)$ is the vector of entries of $X$, indexed by (row, column). Its
-  inner product is the Hilbert-Schmidt pairing
-  $\langle \operatorname{vec} X, \operatorname{vec} Y\rangle = \Tr(X^\dagger Y)$.
 \end{definition}
 
 \begin{lemma}[Moment channels of circuits]\label{lem:momentOp_circuit}
@@ -149,6 +158,7 @@ listed here so that the dependency graph shows where the proof uses them.
 \end{lemma}
 
 \begin{proof}\leanok
+  \uses{lem:momentOp_circuit}
   Proved in LeanHaar.
 \end{proof}
 
