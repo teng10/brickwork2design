@@ -43,7 +43,7 @@ the [Guide](Guide.md) records the manuscript's normalization and indexing issues
 
 ## Definitions shared by the statements
 
-For a bitstring $a\in\{0,1\}^n$, let $F$ swap the two copies of one site and set
+For a bitstring $`a\in\{0,1\}^n`$, let $F$ swap the two copies of one site and set
 
 ```math
 P_a=\bigotimes_{i=1}^n(I+(-1)^{a_i}F),\qquad
@@ -53,14 +53,14 @@ P_a=\bigotimes_{i=1}^n(I+(-1)^{a_i}F),\qquad
 
 | Lean expression | Mathematical meaning |
 |---|---|
-| `momentOp 2 μ` | $X\mapsto\int(U^\dagger)^{\otimes2}XU^{\otimes2}\,d\mu(U)$, imported from LeanHaar. |
+| `momentOp 2 μ` | $`X\mapsto\int(U^\dagger)^{\otimes2}XU^{\otimes2}\,d\mu(U)`$, imported from LeanHaar. |
 | `haarProb d` | Haar probability on $U(d)$, imported from LeanHaar. |
 | `localGate q block` | Embed a gate on the two distinct sites selected by `block : Fin 2 ↪ Fin n`. |
 | `openLayer m t g` | Gate `g` of matching layer `t`; even `t` selects $(0,1),(2,3),\ldots$, odd `t` the shifted matching without a wrap gate. |
 | [`bitstringProjector`](../BrickworkDesign/Circuit/BitstringProjectors.lean#L27) | `bitstringProjector q a` is **$P_a/2^n$**. Its trace normalization is exactly $\Pi_a$. |
 | [`transitionMatrix`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L36) | `transitionMatrix q T a b` is $2^{-n}\operatorname{Tr}(P_aT(\Pi_b))$. Rows are outputs; columns are inputs. |
 | [`chiSquared`](../BrickworkDesign/Probability/ChiSquared.lean#L25) | `chiSquared μ ν` is $\sum_z\mu(z)^2/\nu(z)-1$. |
-| `T.dual` | The trace adjoint: $\operatorname{Tr}(Y\,T(X))=\operatorname{Tr}(T^\vee(Y)\,X)$, imported from Physlib. |
+| `T.dual` | The trace adjoint: $`\operatorname{Tr}(Y\,T(X))=\operatorname{Tr}(T^\vee(Y)\,X)`$, imported from Physlib. |
 
 The `Φ` and `circuit` appearing below are **local `let` bindings**, not further
 assumptions or public definitions. `Φ block` is one embedded Haar gate's second

@@ -66,7 +66,7 @@ chronological order:
 
 Its weighted reverse satisfies
 $\Lambda^{(L)}=\widetilde\Lambda^{\mathrm{rev}}\widetilde\Lambda$, with
-$(\widetilde\Lambda^{\mathrm{rev}})_{ab}=\pi(a)\widetilde\Lambda_{ba}/\pi(b)$
+$`(\widetilde\Lambda^{\mathrm{rev}})_{ab}=\pi(a)\widetilde\Lambda_{ba}/\pi(b)`$
 within a parity sector.
 
 **`openBrickworkMoment_optimal_error_eq_diagonal`** identifies the optimal

@@ -166,7 +166,7 @@ proves that this product is the moment of the independently sampled circuit.
 #### The operators $P_a$ and $\Pi_a$
 
 Let $F$ swap the two copies of one site's $\mathbb C^q$.
-For $a=(a_1,\ldots,a_n)\in\{0,1\}^n$, the paper defines
+For $`a=(a_1,\ldots,a_n)\in\{0,1\}^n`$, the paper defines
 
 ```math
 P_a=\bigotimes_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr),
@@ -239,7 +239,7 @@ $\operatorname{Tr}P_a\operatorname{Tr}P_b$.
 
 #### Parity and the Haar distribution $\pi$
 
-Write $p(a)=|a|\bmod2$ and $S_p=\{x\in\{0,1\}^n:p(x)=p\}$.
+Write $p(a)=|a|\bmod2$ and $`S_p=\{x\in\{0,1\}^n:p(x)=p\}`$.
 Every gate matrix preserves parity. The global swap has eigenvalue
 $(-1)^{p(a)}$ on the range of $P_a$, and Haar averaging does not mix
 the global symmetric and antisymmetric subspaces.
@@ -289,11 +289,11 @@ and the precise definition of $\chi^2(\mu_a\Vert\pi_a)$.
 
 For two maps $S,T$, the relation $S\preceq_{\mathrm{CP}}T$ means that
 $T-S$ is completely positive. A map $M$ is completely positive when
-$M\otimes\mathrm{id}_r$ sends positive semidefinite matrices to positive
+$`M\otimes\mathrm{id}_r`$ sends positive semidefinite matrices to positive
 semidefinite matrices for every finite ancilla dimension $r$.
 Lean reuses Physlib's
 [`MatrixMap.IsCompletelyPositive`][cp-definition].
-The two inequalities defining $\varepsilon_{\mathrm{opt}}$ are therefore
+The two inequalities defining $`\varepsilon_{\mathrm{opt}}`$ are therefore
 represented by complete positivity of the two difference maps.
 
 ### 1.3 The actual Lean statement
@@ -327,7 +327,7 @@ Here is how to read the parts that differ from handwritten notation:
 
 | Lean expression | Mathematical meaning |
 |---|---|
-| `Fin (2 * m) → Bool` | A bitstring $a\in\{0,1\}^n$; `true` selects $I-F$. |
+| `Fin (2 * m) → Bool` | A bitstring $`a\in\{0,1\}^n`$; `true` selects $I-F$. |
 | `let Φ := …` | One embedded gate moment, not the whole circuit channel. |
 | `let C := circuit (2 * L + 1)` | $\Phi_{\mathcal E}$. |
 | `let H := momentOp 2 (haarProb …)` | $\Phi_{\mathrm{Haar}}$. |
@@ -335,7 +335,7 @@ Here is how to read the parts that differ from handwritten notation:
 | `let χ := …` | $\chi(a)=\chi^2(\mu_a\Vert\pi_a)$. |
 | `((1 ± ε : ℝ) : ℂ) • H` | Scale the complex-linear map $H$ by the real scalar $1\pm\varepsilon$. |
 | `sInf {ε : ℝ \| …}` | The infimum of all errors satisfying both CP inequalities. |
-| `sSup (Set.range D)` | The supremum of the finite set $\{D(a):a\in\{0,1\}^n\}$. |
+| `sSup (Set.range D)` | The supremum of the finite set $`\{D(a):a\in\{0,1\}^n\}`$. |
 | `IsGreatest (Set.range D) εopt` | Some bitstring attains $\varepsilon_{\mathrm{opt}}$, and every value indexed by a bitstring is at most it. |
 
 The index type is finite and nonempty, so these suprema are maxima.
