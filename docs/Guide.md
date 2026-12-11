@@ -33,9 +33,9 @@ optimal error; it need not equal it. See [README](../README.md) for the Lean sta
 | Paper notation | Meaning and Lean representation |
 |---|---|
 | $\Phi_\mu$ | LeanHaar's `momentOp 2`: $`X\mapsto\int(U^\dagger)^{\otimes2}XU^{\otimes2}\,d\mu(U)`$. Products compose maps, with the first physical layer leftmost. `haarProb`, `localGate`, and `openLayer` come from LeanHaar. |
-| $P_a,\Pi_a$ | $P_a=\bigotimes_i(I+(-1)^{a_i}F)$ and $\Pi_a=P_a/\operatorname{Tr}P_a$. [`bitstringProjector`](../BrickworkDesign/Circuit/BitstringProjectors.lean#L27) stores $P_a/2^n$, an orthogonal projector. Dividing that stored operator by its trace gives exactly $\Pi_a$. |
-| $\Gamma,\Lambda$ | $\Gamma$ is the matrix for one two-site Haar gate. The circuit matrix is defined by $\Phi^{(L)}(\Pi_b)=\sum_a\Lambda^{(L)}_{ab}\Pi_a$. [`transitionMatrix`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L35) computes each coefficient as $2^{-n}\operatorname{Tr}(P_a\Phi^{(L)}(\Pi_b))$. Rows are outputs, columns are inputs; these matrices are real, nonnegative, and column stochastic. |
-| $\pi$ | On the input's parity sector, $`\pi(x)=\operatorname{Tr}(P_x)/\sum_{z:\,\lvert z\rvert\equiv\lvert a\rvert\pmod2}\operatorname{Tr}(P_z)`$. [`transitionMatrix_haarMoment_eq_parityWeight`](../BrickworkDesign/Circuit/HaarTransition.lean#L147) identifies this law with the corresponding column of the Haar matrix, which is zero outside that parity sector. |
+| $P_a,\Pi_a$ | $P_a=\bigotimes_i(I+(-1)^{a_i}F)$ and $\Pi_a=P_a/\mathrm{Tr}\thinspace P_a$. [`bitstringProjector`](../BrickworkDesign/Circuit/BitstringProjectors.lean#L27) stores $P_a/2^n$, an orthogonal projector. Dividing that stored operator by its trace gives exactly $\Pi_a$. |
+| $\Gamma,\Lambda$ | $\Gamma$ is the matrix for one two-site Haar gate. The circuit matrix is defined by $\Phi^{(L)}(\Pi_b)=\sum_a\Lambda^{(L)}_{ab}\Pi_a$. [`transitionMatrix`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L35) computes each coefficient as $2^{-n}\mathrm{Tr}(P_a\Phi^{(L)}(\Pi_b))$. Rows are outputs, columns are inputs; these matrices are real, nonnegative, and column stochastic. |
+| $\pi$ | On the input's parity sector, $`\pi(x)=\mathrm{Tr}(P_x)/\sum_{z:\,\lvert z\rvert\equiv\lvert a\rvert\pmod2}\mathrm{Tr}(P_z)`$. [`transitionMatrix_haarMoment_eq_parityWeight`](../BrickworkDesign/Circuit/HaarTransition.lean#L147) identifies this law with the corresponding column of the Haar matrix, which is zero outside that parity sector. |
 | $\widetilde\Lambda$ | The matrix of the first $L+1$ matching layers in chronological order on column distributions. Its weighted reverse satisfies $\Lambda^{(L)}=\widetilde\Lambda^{\mathrm{rev}}\widetilde\Lambda$. Lean obtains $\widetilde\Lambda$ from `(circuit (L+1)).dual`; `.dual` is the trace adjoint. |
 | $y$ | The cumulative parities are $y_0=0$, $y_j=a_1\oplus\cdots\oplus a_j$, and $y_n=p$, the total parity. The free variables $y_1,\ldots,y_{n-1}$ have Lean index type `Fin (2*m-1)`. [`bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L34) reconstructs $a_j=y_{j-1}\oplus y_j$. |
 | $\widehat\Lambda,\widehat\pi$ | Hats denote cumulative-parity coordinates. [`openCumulativeParityWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L41) is the weight $\prod_{j=1}^n(q+(-1)^{y_{j-1}\oplus y_j})$; normalizing its finite sum gives $\widehat\pi$. |
@@ -90,16 +90,16 @@ Cross-parity ratios would have zero denominators; the CP proof instead uses
 undivided inequalities there. Within a fixed parity sector the weights are positive.
 
 The revised appendix supplies the centered factorization and Cauchy–Schwarz argument.
-Its claim that $\operatorname{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))$ is constant within a
+Its claim that $\mathrm{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))$ is constant within a
 parity sector needs normalization. For $a,b$ of parity $p$, set
 $Z_p=q^n(q^n+(-1)^p)/2$, the dimension of the global symmetric or antisymmetric space.
 Then
 
 ```math
-\operatorname{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))
-=\frac{\operatorname{Tr}(P_a)\operatorname{Tr}(P_b)}{Z_p},
+\mathrm{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))
+=\frac{\mathrm{Tr}(P_a)\mathrm{Tr}(P_b)}{Z_p},
 \qquad
-\operatorname{Tr}(\Pi_b\Phi_{\mathrm{Haar}}(\Pi_a))=\frac1{Z_p}.
+\mathrm{Tr}(\Pi_b\Phi_{\mathrm{Haar}}(\Pi_a))=\frac1{Z_p}.
 ```
 
 The first denominator factors as the geometric mean of the two diagonal

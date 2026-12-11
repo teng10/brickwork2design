@@ -45,7 +45,7 @@ transition in `main.tex` is
 
 ```math
 h'_0=\begin{cases}
-\xi,&\text{with probability }1-r,\quad\xi\sim\operatorname{Bernoulli}(1/2),\\
+\xi,&\text{with probability }1-r,\quad\xi\sim\mathrm{Bernoulli}(1/2),\\
 h_1,&\text{with probability }r/2,\\
 h_{n-1}\oplus p,&\text{with probability }r/2,
 \end{cases}

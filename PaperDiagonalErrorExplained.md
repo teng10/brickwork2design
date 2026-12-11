@@ -73,8 +73,8 @@ In the paper's normalized-operator notation, this is also
 \varepsilon_{\mathrm{opt}}
 =\max_a
 \left|
-\frac{\operatorname{Tr}(\Pi_a\,\Phi_{\mathcal E}(\Pi_a))}
-     {\operatorname{Tr}(\Pi_a\,\Phi_{\mathrm{Haar}}(\Pi_a))}
+\frac{\mathrm{Tr}(\Pi_a\,\Phi_{\mathcal E}(\Pi_a))}
+     {\mathrm{Tr}(\Pi_a\,\Phi_{\mathrm{Haar}}(\Pi_a))}
 -1
 \right|.}
 ```
@@ -114,7 +114,7 @@ This is [`momentOp 2 μ`][moment]. The $2$ counts copies.
 
 ```math
 \Phi_{\mathrm{Haar}}
-=\Phi_{\operatorname{Haar}(U(q^n))}.
+=\Phi_{\mathrm{Haar}(U(q^n))}.
 ```
 
 Every local gate is sampled independently from Haar on $U(q^2)$.
@@ -171,7 +171,7 @@ For $`a=(a_1,\ldots,a_n)\in\{0,1\}^n`$, the paper defines
 ```math
 P_a=\bigotimes_{i=1}^n\bigl(I+(-1)^{a_i}F\bigr),
 \qquad
-\Pi_a=\frac{P_a}{\operatorname{Tr}(P_a)}.
+\Pi_a=\frac{P_a}{\mathrm{Tr}(P_a)}.
 ```
 
 The bit $a_i$ selects $I+F$ or $I-F$: the symmetric or antisymmetric
@@ -182,7 +182,7 @@ separately. The basic identities are
 P_aP_b=2^n\delta_{ab}P_a,
 \qquad \sum_aP_a=2^nI,
 \qquad
-\operatorname{Tr}(P_a)=q^n\prod_{i=1}^n(q+(-1)^{a_i})>0.
+\mathrm{Tr}(P_a)=q^n\prod_{i=1}^n(q+(-1)^{a_i})>0.
 ```
 
 The strict positivity uses $q\ge2$. Thus $\Pi_a$ is positive and has trace
@@ -209,7 +209,7 @@ and matching layers gives $\Lambda^{(L)}$, characterized by
 \Phi^{(L)}(\Pi_b)=\sum_a\Lambda^{(L)}_{ab}\Pi_a,
 \qquad
 \Lambda^{(L)}_{ab}
-=\frac{1}{2^n}\operatorname{Tr}\bigl(P_a\Phi^{(L)}(\Pi_b)\bigr).
+=\frac{1}{2^n}\mathrm{Tr}\bigl(P_a\Phi^{(L)}(\Pi_b)\bigr).
 ```
 
 The row $a$ is the output bitstring; the column $b$ is the input bitstring.
@@ -218,24 +218,24 @@ outcome $a$ when the input is $\Pi_b$ and the output is measured by the
 projectors $P_a/2^n$.
 
 [`transitionMatrix q T a b`][kernel] computes
-$2^{-n}\operatorname{Tr}(P_aT(\Pi_b))$ for any linear map $T$. The definition
+$2^{-n}\mathrm{Tr}(P_aT(\Pi_b))$ for any linear map $T$. The definition
 allows complex entries. For products of physical gates, Lean proves
 [realness, nonnegativity, and unit column sums][stochastic]. The `.re`
 in the theorems extracts these real coefficients without losing information.
 
-Since $\Pi_a=P_a/\operatorname{Tr}P_a$, we also have
+Since $\Pi_a=P_a/\mathrm{Tr}\thinspace P_a$, we also have
 
 ```math
-\operatorname{Tr}\bigl(\Pi_a\Phi^{(L)}(\Pi_a)\bigr)
-=\frac{2^n}{\operatorname{Tr}P_a}\Lambda^{(L)}_{aa}.
+\mathrm{Tr}\bigl(\Pi_a\Phi^{(L)}(\Pi_a)\bigr)
+=\frac{2^n}{\mathrm{Tr}\thinspace P_a}\Lambda^{(L)}_{aa}.
 ```
 
-The same factor $2^n/\operatorname{Tr}P_a$ appears for Haar averaging and
+The same factor $2^n/\mathrm{Tr}\thinspace P_a$ appears for Haar averaging and
 cancels in the ratio used to define the error. The normalization also matters
 in the manuscript’s Cauchy–Schwarz argument: within a fixed parity sector,
-$\operatorname{Tr}(\Pi_b\Phi_{\mathrm{Haar}}(\Pi_a))$ is constant, whereas
-$\operatorname{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))$ carries the additional factor
-$\operatorname{Tr}P_a\operatorname{Tr}P_b$.
+$\mathrm{Tr}(\Pi_b\Phi_{\mathrm{Haar}}(\Pi_a))$ is constant, whereas
+$\mathrm{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))$ carries the additional factor
+$\mathrm{Tr}\thinspace P_a\mathrm{Tr}\thinspace P_b$.
 
 #### Parity and the Haar distribution $\pi$
 
@@ -249,8 +249,8 @@ For clarity about the parity in a probability law, write
 ```math
 \pi_a(x)=
 \begin{cases}
-\displaystyle\frac{\operatorname{Tr}P_x}
- {\sum_{y\in S_{p(a)}}\operatorname{Tr}P_y},&x\in S_{p(a)},\\[6pt]
+\displaystyle\frac{\mathrm{Tr}\thinspace P_x}
+ {\sum_{y\in S_{p(a)}}\mathrm{Tr}\thinspace P_y},&x\in S_{p(a)},\\[6pt]
 0,&x\notin S_{p(a)}.
 \end{cases}
 \qquad \pi(a)=\pi_a(a)>0.
@@ -260,7 +260,7 @@ This is the paper's $\pi$, restricted to the input's parity sector and
 extended by zero. Its normalization denominator is
 
 ```math
-\sum_{y\in S_p}\operatorname{Tr}P_y
+\sum_{y\in S_p}\mathrm{Tr}\thinspace P_y
 =\frac{(2q)^n\bigl(q^n+(-1)^p\bigr)}{2}.
 ```
 
@@ -363,7 +363,7 @@ They allow the proof to expand the action on every matrix $X$ as
 ```math
 \Phi_{\mathcal E}(X)
 =\sum_{a,b}\Lambda^{(L)}_{ab}
-  \frac{\operatorname{Tr}(P_bX)}{2^n}\Pi_a.
+  \frac{\mathrm{Tr}(P_bX)}{2^n}\Pi_a.
 ```
 
 The [Lean theorem proving this expansion][sector-expansion] does not
@@ -376,7 +376,7 @@ register leaves arbitrary operators on the untouched sites.
 Every map
 
 ```math
-X\longmapsto\frac{\operatorname{Tr}(P_bX)}{2^n}\Pi_a
+X\longmapsto\frac{\mathrm{Tr}(P_bX)}{2^n}\Pi_a
 ```
 
 is completely positive. It measures the positive effect $P_b/2^n$ and
@@ -507,8 +507,8 @@ Let $W=\texttt{circuit}(L+1)$ be the Heisenberg product for the first
 $L+1$ physical layers. Its trace dual $W^\vee$ is characterized by
 
 ```math
-\operatorname{Tr}(A\,W(B))
-=\operatorname{Tr}(W^\vee(A)\,B).
+\mathrm{Tr}(A\,W(B))
+=\mathrm{Tr}(W^\vee(A)\,B).
 ```
 
 This is Physlib's [`MatrixMap.dual`][dual-definition].
@@ -517,7 +517,7 @@ the order of the layers. The matrix describing these $L+1$ matching layers on pr
 
 ```math
 \widetilde\Lambda_{xa}
-=\frac{1}{2^n}\operatorname{Tr}\bigl(P_xW^\vee(\Pi_a)\bigr),
+=\frac{1}{2^n}\mathrm{Tr}\bigl(P_xW^\vee(\Pi_a)\bigr),
 \qquad \mu_a(x)=\widetilde\Lambda_{xa},
 ```
 
@@ -628,22 +628,22 @@ uses preservation of the span of the $P_a$ to obtain
 \Lambda^{(L)}=\widetilde\Lambda^{\mathrm{rev}}\widetilde\Lambda,
 \qquad
 \widetilde\Lambda^{\mathrm{rev}}_{ax}
-=\frac{1}{2^n}\operatorname{Tr}\bigl(P_aW(\Pi_x)\bigr).
+=\frac{1}{2^n}\mathrm{Tr}\bigl(P_aW(\Pi_x)\bigr).
 ```
 
 **Step 2: identify the reversed factor.**
-The trace-dual identity and $\Pi_a=P_a/\operatorname{Tr}P_a$ give
+The trace-dual identity and $\Pi_a=P_a/\mathrm{Tr}\thinspace P_a$ give
 
 ```math
 \begin{aligned}
 \widetilde\Lambda^{\mathrm{rev}}_{ax}
-&=\frac{\operatorname{Tr}(P_aW(P_x))}
-        {2^n\operatorname{Tr}P_x}\\
-&=\frac{\operatorname{Tr}(W^\vee(P_a)P_x)}
-        {2^n\operatorname{Tr}P_x}\\
-&=\frac{\operatorname{Tr}P_a}{\operatorname{Tr}P_x}
-  \frac{\operatorname{Tr}(P_xW^\vee(\Pi_a))}{2^n}\\
-&=\frac{\operatorname{Tr}P_a}{\operatorname{Tr}P_x}
+&=\frac{\mathrm{Tr}(P_aW(P_x))}
+        {2^n\mathrm{Tr}\thinspace P_x}\\
+&=\frac{\mathrm{Tr}(W^\vee(P_a)P_x)}
+        {2^n\mathrm{Tr}\thinspace P_x}\\
+&=\frac{\mathrm{Tr}\thinspace P_a}{\mathrm{Tr}\thinspace P_x}
+  \frac{\mathrm{Tr}(P_xW^\vee(\Pi_a))}{2^n}\\
+&=\frac{\mathrm{Tr}\thinspace P_a}{\mathrm{Tr}\thinspace P_x}
   \widetilde\Lambda_{xa}.
 \end{aligned}
 ```

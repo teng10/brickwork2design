@@ -49,8 +49,8 @@ For a bitstring $`a\in\{0,1\}^n`$, let $F$ swap the two copies of one site and s
 
 ```math
 P_a=\bigotimes_{i=1}^n(I+(-1)^{a_i}F),\qquad
-\Pi_a=\frac{P_a}{\operatorname{Tr}P_a},\qquad
-\operatorname{Tr}P_a=q^n\prod_{i=1}^n(q+(-1)^{a_i}).
+\Pi_a=\frac{P_a}{\mathrm{Tr}\thinspace P_a},\qquad
+\mathrm{Tr}\thinspace P_a=q^n\prod_{i=1}^n(q+(-1)^{a_i}).
 ```
 
 | Lean expression | Mathematical meaning |
@@ -60,9 +60,9 @@ P_a=\bigotimes_{i=1}^n(I+(-1)^{a_i}F),\qquad
 | `localGate q block` | Embed a gate on the two distinct sites selected by `block : Fin 2 ↪ Fin n`. |
 | `openLayer m t g` | Gate `g` of matching layer `t`; even `t` selects $(0,1),(2,3),\ldots$, odd `t` the shifted matching without a wrap gate. |
 | [`bitstringProjector`](../BrickworkDesign/Circuit/BitstringProjectors.lean#L27) | `bitstringProjector q a` is **$P_a/2^n$**. Its trace normalization is exactly $\Pi_a$. |
-| [`transitionMatrix`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L35) | `transitionMatrix q T a b` is $2^{-n}\operatorname{Tr}(P_aT(\Pi_b))$. Rows are outputs; columns are inputs. |
+| [`transitionMatrix`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L35) | `transitionMatrix q T a b` is $2^{-n}\mathrm{Tr}(P_aT(\Pi_b))$. Rows are outputs; columns are inputs. |
 | [`chiSquared`](../BrickworkDesign/Probability/ChiSquared.lean#L25) | `chiSquared μ ν` is $\sum_z\mu(z)^2/\nu(z)-1$. |
-| `T.dual` | The trace adjoint: $`\operatorname{Tr}(Y\,T(X))=\operatorname{Tr}(T^\vee(Y)\,X)`$, imported from Physlib. |
+| `T.dual` | The trace adjoint: $`\mathrm{Tr}(Y\,T(X))=\mathrm{Tr}(T^\vee(Y)\,X)`$, imported from Physlib. |
 
 The `Φ` and `circuit` appearing below are **local `let` bindings**, not further
 assumptions or public definitions. `Φ block` is one embedded Haar gate's second
@@ -76,7 +76,7 @@ the first $L+1$ layers is therefore
 
 ```math
 \widetilde\Lambda
-=\operatorname{transitionMatrix}\bigl((\operatorname{circuit}(L+1))^\vee\bigr).
+=\mathrm{transitionMatrix}\bigl((\mathrm{circuit}(L+1))^\vee\bigr).
 ```
 
 `.dual` reverses those layers; it is neither an inverse nor entrywise complex
@@ -128,7 +128,7 @@ theorem transitionMatrix_haar_two_sites {q : ℕ} (hq : 2 ≤ q)
 |---|---|
 | [`haarProb (q ^ 2)`][def-haarProb] | Haar probability on the two-site unitary group $U(q^2)$. |
 | [`momentOp 2`][def-momentOp] | The second moment of that measure, acting on two copies of the two-site register. |
-| [`transitionMatrix`][def-transitionMatrix] | The coefficient $2^{-2}\operatorname{Tr}(P_aT(\Pi_b))$; its entries form $\Gamma$ here. |
+| [`transitionMatrix`][def-transitionMatrix] | The coefficient $2^{-2}\mathrm{Tr}(P_aT(\Pi_b))$; its entries form $\Gamma$ here. |
 | [`bitstringProjector`][def-bitstringProjector] | The operators used inside that coefficient: $P_a/4$ for two sites; their trace normalization is $\Pi_a$. |
 
 **Reading the code.** `a b : Fin 2 → Bool` are the output and input labels.
@@ -147,8 +147,8 @@ and the neighbor-copying rule in Step 6.
 ```math
 \pi_b(a)=
 \begin{cases}
-\displaystyle\frac{\operatorname{Tr}P_a}
- {\sum_{z:\,|z|\equiv|b|\pmod2}\operatorname{Tr}P_z},
+\displaystyle\frac{\mathrm{Tr}\thinspace P_a}
+ {\sum_{z:\,|z|\equiv|b|\pmod2}\mathrm{Tr}\thinspace P_z},
  & |a|\equiv|b|\pmod2,\\
 0,&\text{otherwise}.
 \end{cases}
@@ -177,7 +177,7 @@ theorem transitionMatrix_haarMoment_eq_parityWeight {n q : ℕ}
 |---|---|
 | [`haarProb (q ^ n)`][def-haarProb], [`momentOp 2`][def-momentOp] | The global Haar second moment on $n$ sites. |
 | [`transitionMatrix`][def-transitionMatrix] | Column `b` of its matrix is the stationary law $\pi_b$. |
-| [`bitstringProjector`][def-bitstringProjector] | Its trace is $2^{-n}\operatorname{Tr}P_a$; the ratio of these traces gives the normalized parity-sector weight. |
+| [`bitstringProjector`][def-bitstringProjector] | Its trace is $2^{-n}\mathrm{Tr}\thinspace P_a$; the ratio of these traces gives the normalized parity-sector weight. |
 
 **Reading the code.** The products of signs encode $(-1)^{|a|}$ and
 $(-1)^{|b|}$. The filtered sum in the denominator runs only over the matching
@@ -196,7 +196,7 @@ parities it is [`openCumulativeParityLayer_stationary`](../BrickworkDesign/Parit
 
 ```math
 \Phi^{(L)}(X)
-=2^{-n}\sum_{a,b}\Lambda^{(L)}_{ab}\operatorname{Tr}(P_bX)\Pi_a.
+=2^{-n}\sum_{a,b}\Lambda^{(L)}_{ab}\mathrm{Tr}(P_bX)\Pi_a.
 ```
 
 This describes arbitrary operators, beyond the individual inputs $\Pi_b$.
@@ -233,7 +233,7 @@ theorem openBrickworkMoment_operator_expansion {q : ℕ} (hq : 2 ≤ q) (m h : �
 **Reading the code.** The theorem calls the depth parameter `h`, with full
 depth `2*h+1`. `X` is a matrix indexed by two copies of the full register:
 `Fin 2 → Fin (q^(2*m))` has $(q^{2m})^2$ elements. The coefficient
-`(bitstringProjector q b * X).trace` supplies $2^{-n}\operatorname{Tr}(P_bX)$;
+`(bitstringProjector q b * X).trace` supplies $2^{-n}\mathrm{Tr}(P_bX)$;
 the final trace-normalized projector is $\Pi_a$. `•` means scalar multiplication.
 Unlike the final circuit theorem, this expansion also permits `m = 0`.
 

@@ -17,21 +17,21 @@ For a bitstring $a$, the paper uses
 
 ```math
 P_a=\bigotimes_{j=1}^n(I+(-1)^{a_j}F),\qquad
-\Pi_a=\frac{P_a}{\operatorname{Tr}P_a}.
+\Pi_a=\frac{P_a}{\mathrm{Tr}\thinspace P_a}.
 ```
 
 Here $F$ swaps the two copies at one site. The transition matrix is defined by
 $\Phi^{(L)}(\Pi_b)=\sum_a\Lambda^{(L)}_{ab}\Pi_a$; rows are outputs and columns
 are inputs. Lean's `bitstringProjector q a` is $2^{-n}P_a$, and its
 `transitionMatrix q T a b` is
-$2^{-n}\operatorname{Tr}(P_aT(\Pi_b))$.
+$2^{-n}\mathrm{Tr}(P_aT(\Pi_b))$.
 These are code names for the paper's operators and transition coefficients.
 
 Within the parity sector of the input, the stationary distribution is
 
 ```math
-\pi(a)=\frac{\operatorname{Tr}P_a}
- {\sum_{b:\,|b|\equiv|a|\ (2)}\operatorname{Tr}P_b}.
+\pi(a)=\frac{\mathrm{Tr}\thinspace P_a}
+ {\sum_{b:\,|b|\equiv|a|\ (2)}\mathrm{Tr}\thinspace P_b}.
 ```
 
 Every occurrence of $\pi$ inside a divergence below means this probability
@@ -76,8 +76,8 @@ error with two maxima, each attained by a bitstring:
 \begin{aligned}
 \varepsilon_{\mathrm{open}}
 &=\max_a\left|
-\frac{\operatorname{Tr}(\Pi_a\Phi^{(L)}(\Pi_a))}
-{\operatorname{Tr}(\Pi_a\Phi_{\mathrm{Haar}}(\Pi_a))}-1\right|\\
+\frac{\mathrm{Tr}(\Pi_a\Phi^{(L)}(\Pi_a))}
+{\mathrm{Tr}(\Pi_a\Phi_{\mathrm{Haar}}(\Pi_a))}-1\right|\\
 &=\max_a\left|\frac{\Lambda^{(L)}_{aa}}{\pi(a)}-1\right|
 =\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi).
 \end{aligned}
@@ -118,7 +118,7 @@ In these coordinates, a gate on $(i,i+1)$ changes only $y_i$:
 y_i'=\begin{cases}
 y_{i-1},&\text{with probability }r/2,\\
 y_{i+1},&\text{with probability }r/2,\\
-\xi,&\text{with probability }1-r,\quad\xi\sim\operatorname{Bernoulli}(1/2).
+\xi,&\text{with probability }1-r,\quad\xi\sim\mathrm{Bernoulli}(1/2).
 \end{cases}
 ```
 
