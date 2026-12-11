@@ -74,7 +74,9 @@ when passing from $\Gamma$ to the random-graph description.
   \lean{SchurWeyl.BrickworkDesign.neighborTransition_eq_conditionalWeight, SchurWeyl.BrickworkDesign.sum_neighborTransition, SchurWeyl.BrickworkDesign.edge_weight_pos}\leanok
   \uses{def:neighborTransition}
   Let $q > 1$ be real, and let $\omega(u, v) = q + 1$ if $u = v$ and
-  $\omega(u, v) = q - 1$ otherwise. For all bits $u, v, b$,
+  $\omega(u, v) = q - 1$ otherwise. The symbol $\omega$ is a local blueprint
+  shorthand for these factors, not notation from the paper or a separate Lean definition.
+  For all bits $u, v, b$,
   \[
     \kappa_{2q/(q^2+1)}(b \mid u, v)
       = \frac{\omega(u, b)\, \omega(b, v)}{\sum_{b'} \omega(u, b')\, \omega(b', v)} .
@@ -254,6 +256,18 @@ discussion of copying neighbors or generating fresh random bits in \texttt{docs/
 \end{proof}
 
 \section{The stationary distribution in the \texorpdfstring{$y$}{y} basis}
+
+The paper defines the distribution by relabeling the same-parity trace law:
+\[
+  \hat\pi(y^{(a)})=\pi(a)
+    =\frac{\Tr P_a}{\displaystyle\sum_{b:\,(-1)^{|b|}=(-1)^{|a|}}\Tr P_b}.
+\]
+The formulas below compute this same distribution. We write $\hat w$ for the existing
+Lean definition \texttt{openCumulativeParityWeight} and $\omega$ for its individual
+factors. These are local blueprint shorthands, absent from \texttt{main.tex}, not
+additional Lean definitions. Working with an unnormalized product simplifies the
+stationarity and coordinate-flip calculations: $\Tr P_a=q^n\hat w(y^{(a)})$, and the
+common factor $q^n$ cancels on normalization.
 
 \begin{definition}[Unnormalized stationary weight]\label{def:openCumulativeParityWeight}
   \lean{SchurWeyl.BrickworkDesign.openCumulativeParityWeight}\leanok

@@ -33,14 +33,15 @@ passes through three statements:
 
 ```math
 \varepsilon_{\mathrm{open}}
-=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi_a)
-=\max_{p,x}\chi^2(\widehat{\widetilde\Lambda}_p e_x\Vert\widehat\pi_p)
+=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi)
+=\max_a\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi)
 \le(1+cr^L)^m-1.
 ```
 
-The subscripts on $\pi_a$ and $\widehat\pi_p$ only make the input parity explicit:
-these are the paper's stationary laws in that parity class. The theorem includes
-both parities. The [README](../README.md) explains the main statement itself;
+As in the paper, $\pi$ and $\widehat\pi$ mean the stationary laws in the
+parity sector of the input under discussion. Both parities are included.
+Mathematical displays use the manuscript's notation; any additional parameters
+needed to read a general Lean theorem are identified as such below. The [README](../README.md) explains the main statement itself;
 the [Guide](Guide.md) records the manuscript's normalization and indexing issues.
 
 ## Definitions shared by the statements
@@ -145,7 +146,7 @@ and the neighbor-copying rule in Step 6.
 **Mathematics.** For input $b$, the Haar column is
 
 ```math
-\pi_b(a)=
+\pi(a)=
 \begin{cases}
 \displaystyle\frac{\mathrm{Tr}\thinspace P_a}
  {\sum_{z:\,|z|\equiv|b|\pmod2}\mathrm{Tr}\thinspace P_z},
@@ -176,7 +177,7 @@ theorem transitionMatrix_haarMoment_eq_parityWeight {n q : ℕ}
 | Lean expression | Meaning here |
 |---|---|
 | [`haarProb (q ^ n)`][def-haarProb], [`momentOp 2`][def-momentOp] | The global Haar second moment on $n$ sites. |
-| [`transitionMatrix`][def-transitionMatrix] | Column `b` of its matrix is the stationary law $\pi_b$. |
+| [`transitionMatrix`][def-transitionMatrix] | Column `b` of its matrix is the stationary law $\pi$. |
 | [`bitstringProjector`][def-bitstringProjector] | Its trace is $2^{-n}\mathrm{Tr}\thinspace P_a$; the ratio of these traces gives the normalized parity-sector weight. |
 
 **Reading the code.** The products of signs encode $(-1)^{|a|}$ and
@@ -250,8 +251,8 @@ optimal error of the entire channel.
 **Per-input mathematics.** For each bitstring $a$,
 
 ```math
-\frac{\Lambda^{(L)}_{aa}}{\pi_a(a)}-1
-=\chi^2(\widetilde\Lambda e_a\Vert\pi_a)\ge0.
+\frac{\Lambda^{(L)}_{aa}}{\pi(a)}-1
+=\chi^2(\widetilde\Lambda e_a\Vert\pi)\ge0.
 ```
 
 **Lean statement:** [`openBrickworkMoment_diagonal_eq_chiSquared`](../BrickworkDesign/Error/OpenChainError.lean#L234).
@@ -278,11 +279,11 @@ theorem openBrickworkMoment_diagonal_eq_chiSquared {q m : ℕ} (hq : 2 ≤ q) (h
 | [`haarProb`][def-haarProb], [`localGate`][def-localGate], [`momentOp 2`][def-momentOp], [`openLayer`][def-openLayer] | Build the gate channel and the open circuit, as in Step 3. |
 | [`transitionMatrix`][def-transitionMatrix] | Gives the full-depth diagonal entry, the shorter circuit column, and the Haar reference column. |
 | [`T.dual`][def-dual] | The trace adjoint; it reverses the shorter circuit so its matrix evolves column distributions chronologically. |
-| [`chiSquared`][def-chiSquared] | $\sum_x\mu(x)^2/\nu(x)-1$, applied to that circuit column and the Haar law $\pi_a$. |
+| [`chiSquared`][def-chiSquared] | $\sum_x\mu(x)^2/\nu(x)-1$, applied to that circuit column and the Haar law $\pi$. |
 
 **Reading the code.** `h` is $L$; `a` selects a column. The numerator uses
 depth `2*h+1`, whereas the χ² law uses the trace dual at depth `h+1`.
-The denominator is the diagonal Haar entry $\pi_a(a)$, which is positive.
+The denominator is the diagonal Haar entry $\pi(a)$, which is positive.
 The left side is a signed ratio minus one; the theorem does not insert an
 absolute value.
 
@@ -290,8 +291,8 @@ absolute value.
 
 ```math
 \varepsilon_{\mathrm{open}}
-=\max_a\left|\frac{\Lambda^{(L)}_{aa}}{\pi_a(a)}-1\right|
-=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi_a),
+=\max_a\left|\frac{\Lambda^{(L)}_{aa}}{\pi(a)}-1\right|
+=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi),
 ```
 
 and some bitstring attains the diagonal maximum.
@@ -362,7 +363,8 @@ y_0=0,\qquad y_i=a_1\oplus\cdots\oplus a_i,\qquad y_n=p.
 ```
 
 The free coordinates $x=(y_1,\ldots,y_{n-1})$ recover the input through
-$a_i=y_{i-1}\oplus y_i$. Write this reconstructed input as $a_p(x)$.
+$a_i=y_{i-1}\oplus y_i$. Lean's `p` supplies the fixed endpoint $y_n$;
+its argument `x` stores the free entries of the paper's $y^{(a)}$.
 
 **Lean statement:** [`exists_bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L92).
 
@@ -477,19 +479,45 @@ the ancestor argument is the transition derived from Haar gates.
 
 ## 7. The two χ² expressions are equal
 
-**Mathematics.** For input $a_p(x)$ and the first $h+1$ layers,
+**Mathematics (paper notation).** In *Change of variables to the cumulative
+parities*, `main.tex:338–340` defines the new stationary law by
 
 ```math
-\chi^2(\widetilde\Lambda e_{a_p(x)}\Vert\pi_p)
-=\chi^2(\widehat{\widetilde\Lambda}_p e_x\Vert\widehat\pi_p),
-\qquad
-\widehat\pi_p(z)=\frac{w_p(z)}{\sum_u w_p(u)},
-\quad
-w_p(z)=\prod_{i=1}^n(q+(-1)^{y_{i-1}\oplus y_i}).
+\widehat\pi(y^{(a)})=\pi(a)
+=\frac{\mathrm{Tr}(P_a)}
+ {\sum_{b:\,|b|\equiv|a|\pmod2}\mathrm{Tr}(P_b)}.
 ```
 
-The hat denotes the same process expressed in cumulative parities, and
-$y$ in the weight is the boundary extension of $z$.
+The trace ratio is the paper's definition in *Mapping the design error to a
+Markov chain* (`main.tex:238`). The hat is a change of coordinates, with the
+same parity-sector normalization. For the first $L+1$ matching layers,
+
+```math
+\chi^2(\widetilde\Lambda e_a\Vert\pi)
+=\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi).
+```
+
+**Lean representation, not an additional distribution.** The existing definition
+`openCumulativeParityWeight` stores the following unnormalized numerator:
+
+```math
+\prod_{i=1}^n\left(q+(-1)^{(y_{i-1}\oplus y_i)}\right)
+=(q+1)^{n-|a|}(q-1)^{|a|}
+=\frac{\mathrm{Tr}(P_a)}{q^n},
+\qquad a_i=y_{i-1}\oplus y_i.
+```
+
+This follows from the paper's trace formula (`main.tex:674–675`). Equal adjacent
+parities contribute $q+1$; unequal ones contribute $q-1$. There are $n$ factors
+even though only $n-1$ coordinates are free: the endpoints $y_0=0$ and $y_n=p$
+are included. Dividing by the sum over those free coordinates cancels $q^n$ and
+gives exactly $\widehat\pi$ on parity $p$. The product alone is **not** a probability
+law and does not assert independence of the $y_i$.
+
+The weight is named in Lean to share its positivity, flip-ratio and stationarity
+proofs. The earlier shorthand $w_p(z)$ was not in the paper and was unnecessary
+in this guide; it is removed. As in the paper, $z$ is reserved below for a substring
+on ancestor coordinates. The Lean parameter `h` equals the paper's `L` here.
 
 **Lean statement:** [`chiSquared_openLayers_eq_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L508).
 
@@ -522,9 +550,9 @@ theorem chiSquared_openLayers_eq_cumulativeParities {q m : ℕ} (hq : 2 ≤ q) (
 | Lean expression | Meaning here |
 |---|---|
 | Circuit definitions from Step 3 and [`T.dual`][def-dual] | Form the trace adjoint of the first `h+1` matching layers. |
-| [`transitionMatrix`][def-transitionMatrix], [`bitstringOfCumulativeParities`][def-bitstringOfCumulativeParities] | The left-hand laws are its input column and the corresponding Haar column, indexed by $a_p(x)$. |
+| [`transitionMatrix`][def-transitionMatrix], [`bitstringOfCumulativeParities`][def-bitstringOfCumulativeParities] | The left-hand laws are its input column and the corresponding Haar column, for the reconstructed input $a$. |
 | [`openCumulativeParityLayer`][def-openCumulativeParityLayer] | One layer in $y$: multiply the neighbor-transition probabilities on updated coordinates and equality indicators on the others. |
-| [`openCumulativeParityWeight`][def-openCumulativeParityWeight] | The unnormalized product $w_p(z)$ above; division by its total gives $\widehat\pi_p$. |
+| [`openCumulativeParityWeight`][def-openCumulativeParityWeight] | The derived unnormalized product above; division by its fixed-parity total gives the paper's $\widehat\pi$. |
 | [`extendCumulativeParities`][def-extendCumulativeParities] | Inserts the fixed endpoints used by both the layer and the stationary weight. |
 | [`chiSquared`][def-chiSquared] | The same finite divergence on each side, summed over different coordinate systems. |
 
@@ -548,27 +576,26 @@ applies this equality with `h = L`.
 
 ## 8. Reduce the divergence to the number of ancestors
 
-A graph $G$ records all copying choices for the $h+1$ layers. Fixing those
-choices and averaging over the auxiliary bits gives $\widehat\Lambda_G$;
-$A_G$ contains the initial coordinates reached by tracing copying backward.
-Multiple paths reaching the same coordinate give one ancestor.
-
-The graph law is
+The paper first samples the copying choices and then the fresh bits
+(*Convergence of the Markov chain in the y basis*, `main.tex:408–427`). It calls
+the graph probability **$p(G)$**, and writes the transition as an average over
+graphs. Applied to the shorter circuit $\widetilde\Lambda$, this is
 
 ```math
-P(G)=\prod_{t=0}^{h}\prod_k w(G_{t,k}),\qquad
-w(\mathrm{fresh})=1-r,\quad
-w(\mathrm{left})=w(\mathrm{right})=r/2.
+\widehat{\widetilde\Lambda}
+=\sum_G p(G)\widehat{\widetilde\Lambda}_G.
 ```
 
-Here and in Step 10, $\widehat{\widetilde\Lambda}_p$ denotes the displayed
-product of $h+1$ layers with the chosen `lastPhase`. The circuit uses
-`h = L` and `lastPhase = L.bodd`.
+Here $\widehat{\widetilde\Lambda}_G$ means the paper's fixed-graph transition for
+these $L+1$ matching layers. Its dependence on the initial state is through the
+ancestor set $A_G$. The three choices have probabilities $1-r$, $r/2$, $r/2$,
+as stated in the paper; it does **not** introduce a separate function $w$ or
+write the product formula previously displayed here.
 
-**Mathematics.** The divergence is bounded by an expectation of the ancestor count:
+**Mathematics (paper notation).** The marginal estimate and joint convexity give
 
 ```math
-\chi^2(\widehat{\widetilde\Lambda}_p e_x\Vert\widehat\pi_p)
+\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi)
 \le \mathbb E_G[(1+c)^{|A_G|}]-1.
 ```
 
@@ -611,7 +638,7 @@ theorem chiSquared_layers_le_sum_ancestors
 | [`partialCopyStep`][def-partialCopyStep] | The deterministic update in `hK`: copy a parent or use an auxiliary bit on active coordinates; keep the input elsewhere. |
 | [`graphAncestors`][def-graphAncestors] | The ancestor set $A_G$ whose cardinality appears in the bound. |
 | [`layerAncestors`][def-layerAncestors] | The one-layer backward step used inside `graphAncestors`: keep untouched coordinates and replace retained active coordinates by their parents. |
-| [`graphKernel`][def-graphKernel] | Used in the decomposition proof: average the composed updates over the auxiliary bits to obtain $\widehat\Lambda_G$. The composition is written directly inside this definition. |
+| [`graphKernel`][def-graphKernel] | Used in the decomposition proof: average the composed updates over the auxiliary bits to obtain $\widehat{\widetilde\Lambda}_G$. The composition is written directly inside this definition. |
 
 `K`, `A`, `retain`, `par`, `w`, `f` and `π` are parameters of this general theorem,
 not additional definitions or structures. Their open-chain choices are local to the
@@ -625,35 +652,42 @@ is the conditional law of an auxiliary bit. `hK` identifies this process with
 and normalized, that every layer preserves `π`, and that flipping one input
 coordinate changes its probability by at most the factor `c`.
 
-`G : Fin (h+1) → I → Ω` records the graph choices. The product of the `w`
-terms is its probability; the sum over `G` is the expectation. `.card` counts
-the ancestors. For the open chain, `I = Fin (2*m-1)`, `Ω = Option Bool`,
-and `w` is the choice law from Step 6. Copying a fixed boundary contributes
-no free input ancestor; the corresponding auxiliary bit is fixed to that value.
-The fresh branch remains fair.
+**Implementation difference.** `G : Fin (h+1) → I → Ω` is Lean's complete
+record of choices, including unused choices at inactive coordinates. The product
+`∏ t, ∏ i, w i (G t i)` is the probability of this record under independent choices.
+Ignoring inactive labels gives the paper's graph law $p(G)$; summing their weights
+contributes one. This uniform finite index type makes the product-sum proof reusable
+without a separate type for each layer. It adds no random update to the circuit.
+
+For the open chain, `h = L`, `I = Fin (2*m-1)`, `Ω = Option Bool`, and `w`
+is `copyChoiceWeight r` from Step 6. It is a parameter of the general theorem,
+not new paper notation. Boundary-copy labels are retained: they supply a fixed
+value and no free ancestor, whereas a fresh choice supplies a fair bit. The
+conditional bit weights `f` encode this distinction. `.card` counts ancestors.
 
 **Why the bound holds.** The exact decomposition is the general theorem
 [`layers_eq_sum_graphKernel`](../BrickworkDesign/Probability/GraphConvergence.lean#L28):
 
 ```math
-\widehat{\widetilde\Lambda}_p=\sum_G P(G)\widehat\Lambda_G,
+\widehat{\widetilde\Lambda}=\sum_G p(G)\widehat{\widetilde\Lambda}_G,
 \qquad
-\sum_G P(G)\widehat\Lambda_G\widehat\pi_p=\widehat\pi_p.
+\sum_G p(G)\widehat{\widetilde\Lambda}_G\widehat\pi=\widehat\pi.
 ```
 
 The second identity uses stationarity of the mixture. A fixed
-$\widehat\Lambda_G$ need not preserve $\widehat\pi_p$.
+$\widehat{\widetilde\Lambda}_G$ need not preserve $\widehat\pi$.
 For a fixed graph, [`chiSquared_graphKernel_le`](../BrickworkDesign/Probability/RandomGraph.lean#L96) instead gives
 
 ```math
-\chi^2(\widehat\Lambda_G e_x\Vert\widehat\Lambda_G\widehat\pi_p)
-\le \frac{1}{\widehat\pi_{p,A_G}(x|_{A_G})}-1,
+\chi^2(\widehat{\widetilde\Lambda}_G e_{y^{(a)}}\Vert\widehat{\widetilde\Lambda}_G\widehat\pi)
+\le \frac{1}{\widehat\pi_{A_G}(z^{(a)})}-1,
 ```
 
-where $\widehat\pi_{p,A_G}$ is the marginal on the ancestors.
+where $z^{(a)}$ is the substring of $y^{(a)}$ on $A_G$, and
+$\widehat\pi_{A_G}$ is its stationary marginal, as in `main.tex:446–447`.
 The output depends only on those coordinates, so data processing reduces to
 the divergence of a point mass from that marginal.
-Flipping one coordinate changes two adjacent factors of $w_p$; its weight
+Flipping one free coordinate changes two factors of the unnormalized product; its weight
 changes by at most a factor $c$. [`openCumulativeParityWeight_flip_le`](../BrickworkDesign/Parity/OpenProcess.lean#L164) and
 [`inv_boolean_marginal_le`](../BrickworkDesign/Probability/BooleanMarginal.lean#L133) therefore bound the reciprocal marginal by
 $(1+c)^{|A_G|}$. Joint convexity, [`chiSquared_mixture`](../BrickworkDesign/Probability/ChiSquared.lean#L90), combines the
@@ -666,12 +700,19 @@ that all auxiliary bits are independent of the graph.
 
 ## 9. Bound the ancestor-count expectation
 
-**Mathematics.** Consider any finite coordinate set $I$ and independent graph
-choices at each coordinate and layer. Let $A(t)$ be the updated set, with
-$A(t+1)=A(t)^c$. Copied parents lie outside $A(t)$.
-Suppose the total probability of copying a given coordinate $\tau$, summed
-over all possible children and their choices, is at most $r$.
-For $c,r\ge0$,
+**Mathematics (paper statement).** In *Convergence of the Markov chain in the
+y basis*, `main.tex:509–511` (`lemma:bound_ancestors_count`) states
+
+```math
+\mathbb E_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
+```
+
+**More general Lean statement.** The next display is a reusable counting theorem,
+not the manuscript's literal notation. Its additional parameters are a finite
+coordinate set $I$, the updated set $A(t)$ and a length parameter `h`, for `h+1`
+layers. These allow the counting argument to be independent of the open-chain
+geometry. For independent choices, alternating updated sets $A(t+1)=A(t)^c$,
+parents outside $A(t)$, total incoming copying weight at most $r$, and $c,r\ge0$, it proves
 
 ```math
 \mathbb E_G[(1+c)^{|A_G|}]
@@ -717,8 +758,10 @@ The graph weight `∏ t, ∏ i, w i (G t i)` is written directly in the theorem.
 
 Layer indices in these products run backward in time: $K_0\cdots K_h$ acts
 on columns with $K_h$ first. Thus the first chronological layer updates
-$A(h)$, and ancestors must lie in $A(h)^c$. The next $h$ layers give the
-factor $r^h$; this explains why $h+1$ layers lead to that exponent.
+$A(h)$, and initial ancestors must lie in $A(h)^c$. Separately, the
+backward counting proof starts with layer `0` (the last chronological layer),
+bounding its event probability by one. Each of the remaining `h` backward steps
+contributes a factor $r$ per target ancestor, giving $r^{kh}$ for $k$ targets.
 
 **Why the estimate holds.** [`graph_subset_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean#L309) bounds the
 probability that any prescribed $k$ eligible inputs are all ancestors by
@@ -727,21 +770,41 @@ $r^{kh}$. Summing these joint bounds gives
 $(1+c)^{|A_G|}$ gives the displayed result. Ancestor events are not assumed
 independent.
 
-**Use for the open chain.** At most $r/2$ arrives from either neighbor, so
-`hflow` holds with $r$. There are at most $m$ eligible free coordinates.
+**Recovering the paper's bound.** In the application, `h = L`, $m=n/2$,
+and $|A(h)^c|\le m$. Since $1+cr^L\ge1$, the generic theorem gives
+
+```math
+\mathbb E_G[(1+c)^{|A_G|}-1]
+\le (1+cr^L)^{|A(L)^c|}-1
+\le (1+cr^L)^{n/2}-1.
+```
+
+Thus the specialization is the paper's main-text bound; the generic exponent is
+a sharper intermediate count. The proof supplies `hflow` because at most $r/2$
+arrives from each neighbor, and proves the cardinality bound internally.
 [`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L157)
-combines this counting bound with Step 8; the open-chain theorem below supplies
-these geometric facts and the stationary law, giving the exponent $m=n/2$.
+combines it with Step 8. No extra circuit assumption is imposed.
+
+**Manuscript differences.** The appendix's `lemma:expectation_graph` states the
+weaker exponent $n$ (`main.tex:1524`), while its proof ends at $n/2$
+(`main.tex:1553`); the main text uses $n/2$. Also, for the first odd matching,
+the eligible free input coordinates are $y_2,y_4,\ldots,y_{n-2}$, despite the
+paper's counting prose saying odd indices. There are $m-1\le m$ of them, so the
+stated bound is unaffected. The guide follows the main-text theorem and records
+these indexing differences explicitly.
 
 ## 10. Convergence in cumulative parities
 
-**Mathematics.** Combine Steps 8 and 9. For either boundary parity, either
-last-layer phase, and every initial free-coordinate string $x$,
+**Mathematics (paper parameters).** Combining Steps 8 and 9 gives, for every input $a$,
 
 ```math
-\chi^2(\widehat{\widetilde\Lambda}_p e_x\Vert\widehat\pi_p)
-\le (1+cr^h)^m-1.
+\chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi)
+\le (1+cr^L)^{n/2}-1.
 ```
+
+The Lean theorem also permits either last-layer phase, real `q > 1`, and `m = 0`.
+These are generalizations of the probability lemma; the circuit application uses
+integer `q ≥ 2`, `m > 0`, `h = L`, and `lastPhase = L.bodd`.
 
 **Lean statement:** [`openCumulativeParityLayers_chiSquared_le`](../BrickworkDesign/Parity/OpenConvergence.lean#L246).
 
@@ -761,7 +824,7 @@ theorem openCumulativeParityLayers_chiSquared_le {q : ℝ} (hq : 1 < q) (m : ℕ
 |---|---|
 | [`openCumulativeParityLayer`][def-openCumulativeParityLayer] | The one-layer matrix; the displayed list product gives the law after `h+1` layers. |
 | [`neighborTransition`][def-neighborTransition], [`extendCumulativeParities`][def-extendCumulativeParities] | Supply the neighbor-copying probability and, when `m > 0`, the fixed endpoints. |
-| [`openCumulativeParityWeight`][def-openCumulativeParityWeight] | The unnormalized stationary weight; its quotient by the finite sum is $\widehat\pi_p$. |
+| [`openCumulativeParityWeight`][def-openCumulativeParityWeight] | The unnormalized stationary weight; its quotient by the finite sum is $\widehat\pi$. |
 | [`chiSquared`][def-chiSquared] | Compares the evolved point mass with that normalized stationary law. |
 
 **Reading the code.** This is a probability theorem with `q : ℝ` and

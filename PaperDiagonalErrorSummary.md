@@ -1,6 +1,7 @@
 # Open-chain proof summary
 
-This follows the notation of `main.tex`. Let $n=2m$, $q\ge2$, and $m\ge1$.
+This follows `main.tex` at revision `7714e0a`. Let $n=2m$, $q\ge2$, and $m\ge1$;
+`m` is Lean's parameter for the paper's $n/2$.
 The circuit's second moment channel is $\Phi^{(L)}$, with $2L+1$ alternating
 matching layers, starting and ending with the odd matching. Set
 
@@ -43,11 +44,11 @@ law, extended by zero outside the input's parity sector.
 
 ```math
 \begin{aligned}
-\varepsilon_{\mathrm{open}}
+\varepsilon
 &=\inf\{\varepsilon\in\mathbb R:(1-\varepsilon)\Phi_{\mathrm{Haar}}
 \preceq_{\mathrm{CP}}\Phi^{(L)}
 \preceq_{\mathrm{CP}}(1+\varepsilon)\Phi_{\mathrm{Haar}}\},\\
-\varepsilon_{\mathrm{open}}&\le(1+cr^L)^{n/2}-1.
+\varepsilon&\le(1+cr^L)^{n/2}-1.
 \end{aligned}
 ```
 
@@ -74,7 +75,7 @@ error with two maxima, each attained by a bitstring:
 
 ```math
 \begin{aligned}
-\varepsilon_{\mathrm{open}}
+\varepsilon
 &=\max_a\left|
 \frac{\mathrm{Tr}(\Pi_a\Phi^{(L)}(\Pi_a))}
 {\mathrm{Tr}(\Pi_a\Phi_{\mathrm{Haar}}(\Pi_a))}-1\right|\\
@@ -108,7 +109,8 @@ y_0^{(a)}=0,\qquad y_j^{(a)}=a_1\oplus\cdots\oplus a_j,
 \qquad y_n^{(a)}=p,\qquad a_j=y_{j-1}^{(a)}\oplus y_j^{(a)}.
 ```
 
-Here $p$ is the input parity. Only $y_1,\ldots,y_{n-1}$ are free.
+Here `p` names the input's conserved total parity in Lean; it is not an extra
+restriction. Only $y_1,\ldots,y_{n-1}$ are free.
 `extendCumulativeParities` inserts the two fixed boundary values, and `bitstringOfCumulativeParities` maps
 back to $a$. [Lean statement](BrickworkDesign/Parity/OpenCoordinates.lean#L92)
 
@@ -130,12 +132,26 @@ layer. This is the paper's Markov chain in the $y$ basis.
 [Coordinate and transition proofs](BrickworkDesign/Parity/OpenCoordinates.lean) ·
 [Bernoulli identity](BrickworkDesign/Probability/NeighborTransition.lean)
 
-The corresponding stationary distribution is
+The paper defines the stationary distribution by relabeling the same law
+(*Change of variables to the cumulative parities*, lines 338–340):
 
 ```math
-\widehat\pi(y)\propto\prod_{j=1}^n
-\bigl(q+(-1)^{y_{j-1}\oplus y_j}\bigr),\qquad y_0=0,\quad y_n=p.
+\widehat\pi(y^{(a)})=\pi(a).
 ```
+
+Lean's `openCumulativeParityWeight` stores a **derived unnormalized expression**
+for this law, not a new distribution. The paper's trace formula (lines 674–675)
+and $a_j=y_{j-1}\oplus y_j$ give
+
+```math
+\prod_{j=1}^n(q+(-1)^{y_{j-1}\oplus y_j})
+=(q+1)^{n-|a|}(q-1)^{|a|}
+=\frac{\mathrm{Tr}(P_a)}{q^n}.
+```
+
+With $y_0=0$ and $y_n=p$ fixed, summing over the free coordinates is summing over
+the input's parity class. Dividing this product by its sum cancels $q^{-n}$ and
+recovers exactly the paper's normalized trace ratio for $\pi$ (line 238).
 
 `transitionMatrix_openLayers_cumulativeParities` identifies the entire product
 $\widehat{\widetilde\Lambda}$ with $\widetilde\Lambda$ after this change of
@@ -157,6 +173,11 @@ For the $L+1$ layers defining $\widehat{\widetilde\Lambda}$, the graph $G$
 records which updates copy a neighbor and which generate a fresh bit. With
 $G$ fixed, $\widehat\Lambda_G$ averages over the fresh bits. The output depends
 on the input only through its values on the ancestor set $A_G$.
+The graph probabilities are the paper's $p(G)$ (line 421):
+
+```math
+\widehat{\widetilde\Lambda}=\sum_G p(G)\widehat\Lambda_G.
+```
 
 **`layers_eq_sum_graphKernel`** gives the decomposition for general layer matrices.
 **`chiSquared_layers_le_sum_ancestors`** combines it with stationarity,
@@ -167,24 +188,33 @@ joint convexity, data processing, and the bound on the stationary marginal:
 \chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi)
 &\le\mathbb E_G\left[
 \frac{1}{\widehat\pi_{A_G}(y^{(a)}|_{A_G})}-1\right]\\
-&\le\mathbb E_G[(1+c)^{|A_G|}]-1.
+&\le\mathbb E_G[(1+c)^{|A_G|}-1].
 \end{aligned}
 ```
 
-The expectation uses the product probabilities of the graph choices.
+The expectation uses $p(G)$. Lean's reusable graph theorems take `w` and `f` as
+choice and conditional auxiliary-bit probabilities. Their expanded graph record
+also labels unchanged coordinates; those choices are ignored and sum to one.
+This bookkeeping leaves the paper's mixture unchanged and adds no physical
+assumption.
 [Lean statements](BrickworkDesign/Probability/GraphConvergence.lean)
 
-**`graph_pow_ancestors_le`** proves the counting estimate used here:
+The paper's `lemma:bound_ancestors_count` states (line 511)
 
 ```math
-\mathbb E_G[(1+c)^{|A_G|}]\le(1+cr^L)^{n/2}.
+\mathbb E_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
 ```
 
-Its general statement applies to alternating active sets and assumes that the
+**`graph_pow_ancestors_le`** proves the equivalent bound before subtracting one.
+Its general statement uses `h+1` layers and active sets `A t`, and assumes that the
 sum of probabilities of copying any given coordinate is at most $r$. It proves
 a joint bound for a set of ancestors; it does not assume that distinct ancestor
-events are independent. The first chronological layer leaves at most $n/2$
-eligible initial coordinates, followed by $L$ further layers.
+events are independent. Reverse ancestry has a one-layer base bound of $1$;
+the next `h` induction steps give $r^{kh}$ for $k$ prescribed ancestors. Eligible
+initial ancestors lie outside the first chronological matching's updated class.
+Taking `h = L`, bounding that class by `m = n/2`, and subtracting one gives the
+paper's display. These geometric and probability hypotheses are proved for the
+open chain.
 [Lean statement](BrickworkDesign/Probability/RandomGraph.lean#L422)
 
 **`openCumulativeParityLayers_chiSquared_le`** applies that estimate to the

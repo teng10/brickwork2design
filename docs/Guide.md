@@ -13,7 +13,7 @@ $\Phi_{\mathcal E}=\Phi^{(L)}$; the global Haar second moment is $\Phi_{\mathrm{
 The optimal relative error satisfies
 
 ```math
-\varepsilon_{\mathrm{opt}}
+\varepsilon
 :=\inf\{\varepsilon\in\mathbb R:
 (1-\varepsilon)\Phi_{\mathrm{Haar}}\preceq_{\mathrm{CP}}\Phi^{(L)}
 \preceq_{\mathrm{CP}}(1+\varepsilon)\Phi_{\mathrm{Haar}}\}
@@ -38,12 +38,32 @@ optimal error; it need not equal it. See [README](../README.md) for the Lean sta
 | $\pi$ | On the input's parity sector, $`\pi(x)=\mathrm{Tr}(P_x)/\sum_{z:\,\lvert z\rvert\equiv\lvert a\rvert\pmod2}\mathrm{Tr}(P_z)`$. [`transitionMatrix_haarMoment_eq_parityWeight`](../BrickworkDesign/Circuit/HaarTransition.lean#L147) identifies this law with the corresponding column of the Haar matrix, which is zero outside that parity sector. |
 | $\widetilde\Lambda$ | The matrix of the first $L+1$ matching layers in chronological order on column distributions. Its weighted reverse satisfies $\Lambda^{(L)}=\widetilde\Lambda^{\mathrm{rev}}\widetilde\Lambda$. Lean obtains $\widetilde\Lambda$ from `(circuit (L+1)).dual`; `.dual` is the trace adjoint. |
 | $y$ | The cumulative parities are $y_0=0$, $y_j=a_1\oplus\cdots\oplus a_j$, and $y_n=p$, the total parity. The free variables $y_1,\ldots,y_{n-1}$ have Lean index type `Fin (2*m-1)`. [`bitstringOfCumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean#L34) reconstructs $a_j=y_{j-1}\oplus y_j$. |
-| $\widehat\Lambda,\widehat\pi$ | Hats denote cumulative-parity coordinates. [`openCumulativeParityWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L41) is the weight $\prod_{j=1}^n(q+(-1)^{y_{j-1}\oplus y_j})$; normalizing its finite sum gives $\widehat\pi$. |
+| $\widehat\Lambda,\widehat\pi$ | Hats denote cumulative-parity coordinates. The paper defines $\widehat\pi(y^{(a)})=\pi(a)$ (*Change of variables to the cumulative parities*, lines 338–340). [`openCumulativeParityWeight`](../BrickworkDesign/Parity/OpenProcess.lean#L41) implements this same law through the unnormalized product explained below. |
 | $\chi^2$ | [`chiSquared`](../BrickworkDesign/Probability/ChiSquared.lean#L25) is $\sum_x\mu(x)^2/\nu(x)-1$, with $x/0=0$ in Lean. For normalized laws and positive reference weights, `chiSquared_eq_sum_sq` gives $\sum_x(\mu(x)-\nu(x))^2/\nu(x)$. When the reference vanishes, the proofs establish that the first law vanishes there too. |
+
+The product stored by `openCumulativeParityWeight` is a **derived implementation
+expression**, not an additional stationary law or a weight named in the paper.
+Substituting $a_i=y_{i-1}\oplus y_i$ into its trace formula (lines 674–675) gives
+
+```math
+\prod_{i=1}^n(q+(-1)^{y_{i-1}\oplus y_i})
+=(q+1)^{n-|a|}(q-1)^{|a|}
+=\frac{\mathrm{Tr}(P_a)}{q^n}.
+```
+
+Summing over the free coordinates with $y_0=0$ and fixed total parity $y_n=p$
+is exactly summing over that parity class. The common factor $q^{-n}$ cancels
+in normalization, giving the paper's trace ratio (line 238) and hence its
+$\widehat\pi(y^{(a)})=\pi(a)$.
+
+**Lean bookkeeping.** `m` denotes $n/2$, `p` records the already conserved total
+parity, and `h = L` in the circuit application. Storing only the $n-1$ free
+coordinates avoids carrying the two fixed endpoints as variables. These are
+representation choices, not additional physical conditions.
 
 ## Proof map
 
-The final proof identifies $\varepsilon_{\mathrm{opt}}$ with the largest divergence
+The final proof identifies $\varepsilon$ with the largest divergence
 $\chi^2(\widetilde\Lambda e_a\Vert\pi)$, changes to cumulative parities, and bounds
 that divergence using the random graph $G$. Each reference to $\pi$ in a divergence
 means the normalized law in the input's parity sector.
@@ -52,11 +72,11 @@ means the normalized law in the input's parity sector.
 |---|---|---|
 | **The matrix $\Gamma$ and the invariant distribution $\pi$.** *Mapping the design error to a Markov chain*: `eqn:elementary_markov_matrix`, `lemma:invariant_distribution`; appendix *Proof of lemmas*: `eqn:haar_projection`. | [`transitionMatrix_haar_two_sites`, `transitionMatrix_haarMoment_eq_parityWeight`](../BrickworkDesign/Circuit/HaarTransition.lean); [`transitionMatrix_prod_momentOp_stationary_parity`](../BrickworkDesign/Circuit/TransitionDynamics.lean#L121). | The gate matrix is $\Gamma$; the matrices of the layers preserve total parity and $\pi$. |
 | **The design error is a diagonal maximum.** *Preliminaries*: `eqn:design_error`; *Mapping the design error to a Markov chain*: `eqn:design_error_markov`; appendix *Second moment and distance to a 2 design*: `app:design_error`. | [`openBrickworkMoment_operator_expansion`, `openBrickworkMoment_cp_iff_entrywise`, `openBrickworkMoment_optimal_error_eq_diagonal`](../BrickworkDesign/Error/OpenChainError.lean); [`openBrickworkMoment_sub_haarMoment`](../BrickworkDesign/Circuit/OpenBrickwork.lean#L127). | The channel is expanded using the $P_a$. CP comparison becomes inequalities on the entries of $\Lambda^{(L)}$. Factorization and weighted Cauchy–Schwarz reduce their maximum to diagonal entries. |
-| **The diagonal expression is a $\chi^2$ divergence.** *Mapping the design error to a Markov chain*: `lemma:design_error_chi_square`, `eqn:design_error_chi_square`; appendix *Brickwork circuit architecture*: `lemma:detailed_balance_half_layer`, `lemma:chi_square_distance`. | [`openBrickworkMoment_diagonal_eq_chiSquared`, `openBrickworkMoment_optimal_error_eq_diagonal`](../BrickworkDesign/Error/OpenChainError.lean); [`transitionMatrix_dual`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L321). | $`\Lambda^{(L)}_{aa}/\pi(a)-1=\chi^2(\widetilde\Lambda e_a\Vert\pi)`$, and $`\varepsilon_{\mathrm{opt}}=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi)`$. |
+| **The diagonal expression is a $\chi^2$ divergence.** *Mapping the design error to a Markov chain*: `lemma:design_error_chi_square`, `eqn:design_error_chi_square`; appendix *Brickwork circuit architecture*: `lemma:detailed_balance_half_layer`, `lemma:chi_square_distance`. | [`openBrickworkMoment_diagonal_eq_chiSquared`, `openBrickworkMoment_optimal_error_eq_diagonal`](../BrickworkDesign/Error/OpenChainError.lean); [`transitionMatrix_dual`](../BrickworkDesign/Circuit/TransitionMatrix.lean#L321). | $`\Lambda^{(L)}_{aa}/\pi(a)-1=\chi^2(\widetilde\Lambda e_a\Vert\pi)`$, and $`\varepsilon=\max_a\chi^2(\widetilde\Lambda e_a\Vert\pi)`$. |
 | **Change to cumulative parities.** *Change of variables to the cumulative parities*: `lemma:elementary_moment_in_y_basis`. | [`exists_bitstringOfCumulativeParities`, `transitionMatrix_gate_cumulativeParities`, `transitionMatrix_openLayer_cumulativeParities`, `transitionMatrix_openLayers_cumulativeParities`, `chiSquared_openLayers_eq_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean); [`neighborTransition`](../BrickworkDesign/Probability/NeighborTransition.lean#L33). | The coordinate map is a bijection on each parity sector. A gate changes one $y_j$, replacing it by a neighbor or a fresh random bit. Composing the updates gives $\widehat{\widetilde\Lambda}$ and preserves the divergence. |
 | **Decompose into $G$ and random fresh bits.** *Convergence of the Markov chain in the y basis*; appendix *Change of variable and decomposition into two independent stochastic process*: `lemma:decomposition_graph_random_sign`. | [`neighborTransition_eq_sum_copyChoice`](../BrickworkDesign/Probability/NeighborTransition.lean#L40); [`openCumulativeParityLayer_stationary`](../BrickworkDesign/Parity/OpenProcess.lean#L321); [`layers_eq_sum_graphKernel`, `chiSquared_layers_le_sum_ancestors`](../BrickworkDesign/Probability/GraphConvergence.lean). | $\widehat{\widetilde\Lambda}$ is the average of the matrices obtained by fixing $G$. Stationarity and joint convexity bound its divergence by the average divergence for a fixed graph. |
 | **Reduce to the ancestors $A_G$.** *Convergence of the Markov chain in the y basis*: the unlabeled graph marginal bound and `lemma:bound_marginal_ancestors`; appendix *Reduction to the number of ancestors of the graph*: `lemma:upper_bound_ancestors`, `lemma:lower_bound_pi_ag`. | [`graphKernel_congr`, `chiSquared_graphKernel_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`inv_boolean_marginal_le`](../BrickworkDesign/Probability/BooleanMarginal.lean#L133); [`openCumulativeParityWeight_flip_le`](../BrickworkDesign/Parity/OpenProcess.lean#L164). | For fixed $G$, the output depends on the input only through its values on $A_G$. Data processing gives $\chi^2\le1/\widehat\pi_{A_G}(y\vert_{A_G})-1\le(1+c)^{\lvert A_G\rvert}-1$. |
-| **Count ancestors and conclude.** *Convergence of the Markov chain in the y basis*: `lemma:bound_ancestors_count`; appendix *Putting everything together*. | [`graph_subset_ancestors_le`, `graph_choose_ancestors_le`, `graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L157); [`openCumulativeParityLayers_chiSquared_le`](../BrickworkDesign/Parity/OpenConvergence.lean#L246); [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L28). | The probability that $k$ prescribed inputs are ancestors is at most $r^{kL}$; at most $m$ inputs can be ancestors. Thus $\mathbb E_G[(1+c)^{\lvert A_G\rvert}]-1\le(1+cr^L)^m-1$, uniformly over the input and its parity. |
+| **Count ancestors and conclude.** *Convergence of the Markov chain in the y basis*: `lemma:bound_ancestors_count`; appendix *Putting everything together*. | [`graph_subset_ancestors_le`, `graph_choose_ancestors_le`, `graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L157); [`openCumulativeParityLayers_chiSquared_le`](../BrickworkDesign/Parity/OpenConvergence.lean#L246); [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L28). | The probability that $k$ prescribed inputs are ancestors is at most $r^{kL}$; at most $n/2$ inputs can be ancestors. Thus $\mathbb E_G[(1+c)^{\lvert A_G\rvert}-1]\le(1+cr^L)^{n/2}-1$, as in the paper's main-text bound (line 511). |
 
 ### The random update of a cumulative parity
 
@@ -77,6 +97,13 @@ boundary value and no ancestor among the input's free coordinates. In the generi
 graph representation, those values are encoded by conditional auxiliary bits;
 the actual fresh-bit branches remain fair.
 
+The paper denotes graph probabilities by $p(G)$ (line 421). In the reusable Lean
+graph lemmas, `A t` is the active coordinate set, `w` the choice probabilities,
+and `f` the conditional auxiliary-bit probabilities. These are theorem parameters,
+not extra paper notation or physical assumptions. Lean's graph record also includes
+choices at unchanged coordinates; those choices are ignored and their probabilities
+sum to one, giving the same mixture after they are summed out.
+
 For fixed $G$, Lean takes the marginal on the type of assignments to $A_G$ and
 pads that assignment to a full input only when needed. This proves the manuscript's
 $R_G$ argument without defining another public transition matrix.
@@ -91,8 +118,9 @@ undivided inequalities there. Within a fixed parity sector the weights are posit
 
 The revised appendix supplies the centered factorization and Cauchy–Schwarz argument.
 Its claim that $\mathrm{Tr}(P_b\Phi_{\mathrm{Haar}}(P_a))$ is constant within a
-parity sector needs normalization. For $a,b$ of parity $p$, set
-$Z_p=q^n(q^n+(-1)^p)/2$, the dimension of the global symmetric or antisymmetric space.
+parity sector needs normalization. For this check only, write
+$Z_p=q^n(q^n+(-1)^p)/2$ for the dimension of the global symmetric or antisymmetric
+space, with $a,b$ of parity $p$.
 Then
 
 ```math
@@ -126,13 +154,16 @@ which differs from the prose's claim of lexicographic order.
 
 Different inputs' events of being ancestors need not be independent. Lean proves
 their joint bound using the total probability that a coordinate is copied (at most
-$r$) and injective choices of children. Ancestors lie outside the class updated
-first. For the physical circuit these are the free even $y$ coordinates, although
+$r$) and injective choices of children. Eligible initial ancestors lie outside the
+class updated by the first chronological matching. For the physical circuit these are the free even $y$ coordinates, although
 the manuscript's counting prose says odd. Their number is at most $m$. The matrix
-$\widetilde\Lambda$ has $L+1$ matching layers, while the probability bound uses
-$r^L$. The current main-text estimate has exponent $n/2$; older appendix expressions
-with exponent $n$, and equalities where an inequality is needed, are not used to
-state the formalized bound.
+$\widetilde\Lambda$ has $L+1$ matching layers. Lean's induction follows ancestry
+backwards: its one-layer base uses the probability bound $1$, and each of the
+next `h` reverse steps contributes $r^k$ for $k$ prescribed ancestors. With `h = L`,
+this gives $r^{kL}$. The general moment bound has exponent `((A h)ᶜ).card`; the
+open-chain proof bounds it by $m=n/2$ and subtracts one, matching the main-text
+estimate (line 511). The appendix statement has exponent $n$ (line 1524), although
+its concluding calculation has $n/2$ (line 1553).
 
 **Finite probability support.** Fixing $G$ can give output laws with zeros. The
 data-processing and mixture proofs establish the required support conditions;

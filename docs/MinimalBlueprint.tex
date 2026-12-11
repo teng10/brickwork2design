@@ -118,8 +118,11 @@ A Haar gate on $(i,i+1)$ changes only $y_i$, by the rule
 \lean{neighborTransition\_eq\_sum\_copyChoice} proves the equivalent law with an independent fair bit. A hat denotes the
 same matrix or distribution in the $y$ coordinates, and
 \[
- \widehat\pi(y)\propto\prod_{i=1}^n(q+(-1)^{y_{i-1}\oplus y_i}).
+ \widehat\pi(y^{(a)})=\pi(a).
 \]
+This is the paper's definition. Lean's \lean{openCumulativeParityWeight} stores
+the derived numerator $q^{-n}\Tr(P_a)=\prod_i(q+(-1)^{(y_{i-1}\oplus y_i)})$;
+normalizing over the fixed parity sector gives the same law.
 The layer products and stationary distributions are identified in
 \texttt{Parity/OpenCoordinates}; therefore \lean{chiSquared\_openLayers\_eq\_cumulativeParities} proves
 \[
@@ -129,7 +132,8 @@ The layer products and stationary distributions are identified in
 
 \step{Random graphs and ancestors}
 First sample a graph $G$ recording the copying choices in the $L+1$ layers;
-then average over the fresh bits to obtain $\widehat\Lambda_G$.
+its probability is the paper's $p(G)$. Then average over the fresh bits to obtain
+$\widehat\Lambda_G$ for these layers.
 Its output depends on the input only through the initial coordinates in $A_G$,
 the ancestors. The reduction kernel $R_G$ keeps these coordinates and sets the
 others to zero, so $\widehat\Lambda_G=\widehat\Lambda_GR_G$.
@@ -149,15 +153,16 @@ probability changes by at most a factor $c$. Consequently
 \lean{chiSquared\_layers\_le\_sum\_ancestors} combines these steps.
 
 \step{Counting ancestors and finishing the proof}
-At most $n/2$ initial coordinates are eligible to be ancestors after the first
-chronological layer. For any $k$ of them, the probability that all remain
-ancestors after the next $L$ layers is at most $r^{kL}$. This is a joint estimate,
+At most $n/2$ initial coordinates are eligible to be ancestors. Reverse ancestry
+starts with a one-layer bound of $1$; the other $L$ backward steps give a joint
+bound $r^{kL}$ for any $k$ targets. This is a joint estimate,
 not an independence assumption on the ancestor events. Expanding
 $(1+c)^{|A_G|}$ over subsets gives
 \[
- \EE_G[(1+c)^{|A_G|}]\le(1+cr^L)^{n/2}.
+ \EE_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
 \]
-\lean{graph\_pow\_ancestors\_le} proves the general counting bound;
+This is the paper's main-text bound. \lean{graph\_pow\_ancestors\_le} uses extra
+proof parameters: $h=L$ and an eligible-coordinate count at most $m=n/2$;
 \lean{openCumulativeParityLayers\_chiSquared\_le} applies it to this chain.
 \lean{openBrickworkMoment\_dual\_chiSquared\_le} combines this bound with the
 change to cumulative parities to bound every column divergence. Finally,

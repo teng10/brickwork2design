@@ -32,6 +32,12 @@ $\tilde\Lambda=\Lambda_{B_{h+1}^\vee}$ with the cumulative parities
 $y$ coordinates from the original bitstrings $a$. Here $\hat\pi$ is the stationary
 distribution from Definition~\ref{def:openCumulativeParityWeight}.
 
+The symbols $I$, $\Omega$ (or $\Omega_i$), $U_t$, $w_i$, $f_i$, $c'$ and $h$ below
+describe parameters of general Lean lemmas, not additional structures or notation
+from \texttt{main.tex}. They separate the finite probability argument from the
+open-chain geometry. The application supplies these parameters and proves their
+hypotheses; it adds no assumptions to the paper's result. There $c'=c$ and $h=L$.
+
 \section{Copying coordinates or using fresh bits}
 
 A map that copies coordinates or uses fresh bits updates the active coordinates of a Boolean register: each active
@@ -122,6 +128,8 @@ $y_{i-1}$, and $\mathrm{right}$ for copying $y_{i+1}$. These are the three value
 no separate sampled-layer function is defined.
 For $0\le\rho\le1$ the weights are probabilities. The algebraic identities also hold
 for arbitrary real $\rho$, when the weighted sums need not describe distributions.
+The symbol $w_\rho$ below is blueprint notation for \texttt{copyChoiceWeight}; the
+paper states the three probabilities directly rather than naming this function.
 
 \begin{definition}[Copy choice weights]\label{def:copyChoiceWeight}
   \lean{SchurWeyl.BrickworkDesign.copyChoiceWeight}\leanok
@@ -186,8 +194,13 @@ $h + 1$ layers on registers $\{0,1\}^I$, $I$ finite. It has one choice set $\Ome
 active sets $U_t \subseteq I$ for $t \ge 0$, a test for copying a free coordinate
 $\mathrm{ret} : I \times \Omega \to \{0,1\}$ and a parent map
 $\mathrm{par} : I \times \Omega \to I$. A graph $G = (G_0, \dots, G_h)$ fixes a choice
-$G_t(i) \in \Omega$ for every layer $t$ and every coordinate $i$. Choices at coordinates
-that layer $t$ does not update are ignored. Layer $0$ is the last to act on an input
+$G_t(i) \in \Omega$ for every layer $t$ and every coordinate $i$. This full choice
+record is Lean's finite encoding of the paper's graph. Choices at inactive coordinates
+are ignored padding; summing them contributes $1$ when their weights are normalized.
+The record retains fixed-boundary copying choices: they have no free ancestor but
+give a deterministic endpoint value, whereas a fresh choice gives a fair bit.
+Thus $G$ records more than just the arrows between free coordinates.
+Layer $0$ is the last to act on an input
 column $e_x$. In this chapter first and last in time refer to this order, in which the
 layers act on a column; Definition~\ref{def:momentOp} orders moment channels the other way, with
 the first gate in time as the leftmost factor.
@@ -233,37 +246,42 @@ patterns $\{0,1\}^{A_G}$, formed in the proof of Lemma~\ref{lem:chiSquared_graph
   \lean{SchurWeyl.BrickworkDesign.layers_eq_sum_graphKernel}\leanok
   \uses{def:partialCopyStep, def:graphKernel}
   Let $w_i(\gamma)$ be choice weights and $f_i(\gamma,b)$ auxiliary bit weights.
-  Suppose each layer matrix $K_t$ is the average of its copying steps:
+  Suppose each layer matrix $K_t$ is the weighted sum of its copying steps:
   \[
     K_t(y,x)=\sum_g\Bigl(\prod_i w_i(g_i)\Bigr)
       \sum_\xi\Bigl(\prod_i f_i(g_i,\xi_i)\Bigr)
         [\sigma_{U_t,g,\xi}(x)=y].
   \]
-  For a graph $G$, put
+  Using the paper's symbol $p(G)$ for the coefficient of a full choice record, put
   \[
-    \mathbb P(G)=\prod_{t=0}^h\prod_i w_i(G_t(i)),\qquad
+    p(G)=\prod_{t=0}^h\prod_i w_i(G_t(i)),\qquad
     v_G(\xi)=\prod_{t=0}^h\prod_i f_i(G_t(i),\xi_t(i)).
   \]
   With $\hat\Lambda_G$ formed using $v_G$, for every $x,y$,
   \[
-    (K_0\cdots K_h)_{yx}=\sum_G\mathbb P(G)\hat\Lambda_G(y,x).
+    (K_0\cdots K_h)_{yx}=\sum_G p(G)\hat\Lambda_G(y,x).
   \]
-  This is an algebraic identity; no positivity or normalization is required.
+  The product expressions are notation for the general theorem, not additional
+  formulas defined in the paper. This is an algebraic identity; $p$ and the conditional
+  bit weights describe probability laws only when the corresponding weights are
+  nonnegative and normalized.
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:finite_random_maps_kernel}
   Expand the product using Lemma~\ref{lem:finite_random_maps_kernel} and regroup
   each layer's samples into all copying choices $G$ and all auxiliary bits $\xi$.
-  The weights factor as $\mathbb P(G)v_G(\xi)$ and the composed map is exactly the one in $\hat\Lambda_G$.
+  The weights factor as $p(G)v_G(\xi)$ and the composed map is exactly the one in $\hat\Lambda_G$.
 \end{proof}
 
 For the open chain take $U_t=\{i: i-1\equiv\phi+t\pmod2\}$, $w_i=w_r$,
 free-neighbor parents, and the bit laws described above. The layer identity follows
 by factoring the sum over coordinates and using
 Lemma~\ref{lem:neighborTransition_eq_sum_copyChoice}. Thus $K_t=\hat\Lambda^r_{\phi\oplus t}$,
-$\mathbb P(G)$ is the manuscript's $p(G)$, and the product is $\widehat{\tilde\Lambda}$.
-These substitutions are local to the open-chain convergence proof.
+the product is $\widehat{\tilde\Lambda}$, and this finite sum implements the
+manuscript's $p(G)$-mixture. Grouping records that differ only at inactive coordinates
+removes the padding without changing the mixture. These substitutions are local
+to the open-chain convergence proof.
 
 \section{Three facts about \texorpdfstring{$\chi^2$}{chi-squared}}
 
@@ -395,18 +413,18 @@ distribution the flip bound with $c' = c$ is Lemma~\ref{lem:openCumulativeParity
   $\pi(x^{(i)})\le c'\pi(x)$ for every one-coordinate flip. Then
   \[
     \chisq{K_0\cdots K_h e_x}{\pi}
-      \le \sum_G\mathbb P(G)(1+c')^{|A_G|}-1.
+      \le \sum_G p(G)(1+c')^{|A_G|}-1.
   \]
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:layers_eq_sum_graphKernel, lem:chiSquared_mixture, lem:chiSquared_graphKernel_le, lem:inv_boolean_marginal_le}
-  Decomposition and stationarity give $K_0\cdots K_h e_x=\sum_G\mathbb P(G)\hat\Lambda_G e_x$
-  and $\pi=\sum_G\mathbb P(G)\hat\Lambda_G\pi$. Joint convexity applies: if
+  Decomposition and stationarity give $K_0\cdots K_h e_x=\sum_G p(G)\hat\Lambda_G e_x$
+  and $\pi=\sum_G p(G)\hat\Lambda_G\pi$. Joint convexity applies: if
   $(\hat\Lambda_G\pi)(y)=0$, positivity of $\pi(x)$ implies $\hat\Lambda_G(y,x)=0$.
   For each graph, data processing bounds the divergence by
   $1/\pi_{A_G}(x|_{A_G})-1$. The flip estimate bounds this by
-  $(1+c')^{|A_G|}-1$. Average and use $\sum_G\mathbb P(G)=1$.
+  $(1+c')^{|A_G|}-1$. Average and use $\sum_G p(G)=1$.
   Only the averaged layers must preserve $\pi$; individual graphs need not.
 \end{proof}
 
@@ -421,9 +439,20 @@ as the main-text sketch proposes; see the graph-mixture discussion in
 
 \section{Bounding the number of ancestors}
 
+The main text of the paper states the bound
+\[
+  \EE_G\bigl[(1+c)^{|A_G|}-1\bigr]
+    \le (1+cr^L)^{n/2}-1.
+\]
+Lean proves the stronger general bound with exponent $|I\setminus U_h|$ below.
+For the application, $h=L$, $c'=c$ and $|I\setminus U_h|\le n/2$ give exactly this
+main-text bound. There are $h+1$ layers: the first step of reverse ancestry is
+layer $0$, the last layer chronologically, whose survival probability is bounded
+by $1$; the remaining $h$ backward steps supply the factors $r$.
+
 The bound on the expectation of $(1+c\prime)^{|A_G|}$ is proved for the abstract process with independent choices: $G_t(i)$ has distribution
 $w_i$ on a finite set $\Omega$, independently over $t$ and $i$, so a graph has weight
-$\mathbb{P}(G) = \prod_{t=0}^{h} \prod_{i \in I} w_i(G_t(i))$, and $\EE_G$ is the average
+$p(G) = \prod_{t=0}^{h} \prod_{i \in I} w_i(G_t(i))$, and $\EE_G$ is the average
 with these weights. The parameter $r$ below is any real number with (H4); for the open chain
 it is $2q/(q^2+1)$. The hypotheses are:
 \begin{itemize}
@@ -459,13 +488,13 @@ it is $2q/(q^2+1)$. The hypotheses are:
   \uses{def:graphKernel}
   Assume (H1) to (H4). For every $h \ge 0$ and every $T \subseteq I$,
   \[
-    \sum_G \mathbb{P}(G)\, [T \subseteq A_G] \le r^{|T| h}.
+    \sum_G p(G)\, [T \subseteq A_G] \le r^{|T| h}.
   \]
 \end{lemma}
 
 \begin{proof}\leanok
   \uses{lem:graphAncestors_subset_compl, lem:finite_random_maps_kernel}
-  Induction on $h$. For $h = 0$ the left side is at most $\sum_G \mathbb{P}(G) = 1$. For
+  Induction on $h$. For $h = 0$ the single-layer probability is at most $\sum_G p(G) = 1$. For
   the step, split off the first layer in time, $h + 1$, which is the last step of reverse
   ancestry.
   By Lemma~\ref{lem:graphAncestors_subset_compl} and (H1), the ancestor set $S$ of the
@@ -516,9 +545,11 @@ it is $2q/(q^2+1)$. The hypotheses are:
   theorem.
 \end{proof}
 
-The appendix's bound on $\EE_G[b^{|A_G|}]$ in \texttt{main.tex} (\texttt{lemma:expectation\_graph}) has
-exponent $n$. Here the exponent is the size of the class that holds the ancestors,
-at most $m = n/2$ for the open chain (Lemma~\ref{lem:graphAncestors_subset_compl}).
+The appendix's statement about $\EE_G[b^{|A_G|}]$ in \texttt{main.tex}
+(\texttt{lemma:expectation\_graph}) has exponent $n$, but its proof ends with the
+half-size coefficient $\binom{n/2}{k}$. The main-text bound above already has
+exponent $n/2$; these displays are not identical verbatim. Lean keeps the exact
+class size, at most $m=n/2$ for the open chain (Lemma~\ref{lem:graphAncestors_subset_compl}).
 That proof assigns one factor $r$ per ancestor and layer, but ancestral events at
 different coordinates are dependent; Lemma~\ref{lem:graph_subset_ancestors_le} proves
 the subset bound by summing the probabilities of copying each coordinate. The manuscript
