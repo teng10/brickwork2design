@@ -416,51 +416,66 @@ theorem graph_choose_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fi
     _ = _ := by
         rw [Finset.sum_const, Finset.card_powersetCard, nsmul_eq_mul]
 
-/-- The ancestor-count moment bound (`main.tex`, `lemma:expectation_graph`): expand
-`(1 + c)^|A_G|` in binomial coefficients and count `k`-element sets of ancestors. The
-exponent is the size of the class `(A h)ᶜ` that contains the ancestors. -/
+/-- The paper's ancestor-count bound (`main.tex`, `lemma:bound_ancestors_count`):
+`E_G[(1 + c)^|A_G| - 1] ≤ (1 + c r^L)^(n/2) - 1` for `L + 1` alternating layers.
+The geometry supplies `hcard`, the bound on eligible input coordinates. In the
+open-chain application `n = 2 * m`; choosing twice the exact eligible cardinality
+recovers the sharper bound for a general graph process. -/
 theorem graph_pow_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fintype Ω]
     (A : ℕ → Finset I) (retain : I → Ω → Bool) (par : I → Ω → I) (w : I → Ω → ℝ) (r : ℝ)
     (halt : ∀ t, A (t + 1) = (A t)ᶜ)
     (hpar : ∀ t i a, i ∈ A t → retain i a = true → par i a ∈ (A t)ᶜ)
     (hw : ∀ i a, 0 ≤ w i a) (hwsum : ∀ i, ∑ a, w i a = 1) (hr : 0 ≤ r)
     (hflow : ∀ τ, ∑ s, ∑ a, w s a * (if retain s a = true ∧ par s a = τ then 1 else 0) ≤ r)
-    (c : ℝ) (hc : 0 ≤ c) (h : ℕ) :
-    (∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
-      (1 + c) ^ (graphAncestors A retain par G).card) ≤
-      (1 + c * r ^ h) ^ (A h)ᶜ.card := by
+    (c : ℝ) (hc : 0 ≤ c) (n L : ℕ) (hcard : (A L)ᶜ.card ≤ n / 2) :
+    (∑ G : Fin (L + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+      ((1 + c) ^ (graphAncestors A retain par G).card - 1)) ≤
+      (1 + c * r ^ L) ^ (n / 2) - 1 := by
   classical
-  have hexp (G : Fin (h + 1) → I → Ω) : (1 + c) ^ (graphAncestors A retain par G).card =
-      ∑ k ∈ Finset.range ((A h)ᶜ.card + 1),
-        ((graphAncestors A retain par G).card.choose k : ℝ) * c ^ k := by
-    have hle : (graphAncestors A retain par G).card ≤ (A h)ᶜ.card :=
-      Finset.card_le_card (graphAncestors_subset_compl A retain par hpar G)
-    have hsub : Finset.range ((graphAncestors A retain par G).card + 1) ⊆
-        Finset.range ((A h)ᶜ.card + 1) := fun k hk => by
-      simp only [Finset.mem_range] at hk ⊢
-      omega
-    rw [add_comm 1 c, add_pow, Finset.sum_subset hsub]
-    · refine Finset.sum_congr rfl fun k _ => ?_
-      rw [one_pow, mul_one, mul_comm]
-    · intro k _ hk
-      simp only [Finset.mem_range, not_lt] at hk
-      rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-  calc _ = ∑ k ∈ Finset.range ((A h)ᶜ.card + 1), c ^ k *
-          ∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
-            ((graphAncestors A retain par G).card.choose k : ℝ) := by
-        simp_rw [hexp, Finset.mul_sum]
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun G _ => ?_
-        ring
-    _ ≤ ∑ k ∈ Finset.range ((A h)ᶜ.card + 1), c ^ k *
-          (((A h)ᶜ.card.choose k : ℝ) * r ^ (k * h)) :=
-        Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
-          (graph_choose_ancestors_le A retain par w r halt hpar hw hwsum hr hflow h k)
-          (pow_nonneg hc k)
-    _ = (1 + c * r ^ h) ^ (A h)ᶜ.card := by
-        rw [add_comm 1 (c * r ^ h), add_pow]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        rw [one_pow, mul_one, mul_pow, ← pow_mul, mul_comm h k]
-        ring
+  have hpow :
+      (∑ G : Fin (L + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+        (1 + c) ^ (graphAncestors A retain par G).card) ≤
+        (1 + c * r ^ L) ^ (A L)ᶜ.card := by
+    have hexp (G : Fin (L + 1) → I → Ω) : (1 + c) ^ (graphAncestors A retain par G).card =
+        ∑ k ∈ Finset.range ((A L)ᶜ.card + 1),
+          ((graphAncestors A retain par G).card.choose k : ℝ) * c ^ k := by
+      have hle : (graphAncestors A retain par G).card ≤ (A L)ᶜ.card :=
+        Finset.card_le_card (graphAncestors_subset_compl A retain par hpar G)
+      have hsub : Finset.range ((graphAncestors A retain par G).card + 1) ⊆
+          Finset.range ((A L)ᶜ.card + 1) := fun k hk => by
+        simp only [Finset.mem_range] at hk ⊢
+        omega
+      rw [add_comm 1 c, add_pow, Finset.sum_subset hsub]
+      · refine Finset.sum_congr rfl fun k _ => ?_
+        rw [one_pow, mul_one, mul_comm]
+      · intro k _ hk
+        simp only [Finset.mem_range, not_lt] at hk
+        rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
+    calc _ = ∑ k ∈ Finset.range ((A L)ᶜ.card + 1), c ^ k *
+            ∑ G : Fin (L + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+              ((graphAncestors A retain par G).card.choose k : ℝ) := by
+          simp_rw [hexp, Finset.mul_sum]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun G _ => ?_
+          ring
+      _ ≤ ∑ k ∈ Finset.range ((A L)ᶜ.card + 1), c ^ k *
+            (((A L)ᶜ.card.choose k : ℝ) * r ^ (k * L)) :=
+          Finset.sum_le_sum fun k _ => mul_le_mul_of_nonneg_left
+            (graph_choose_ancestors_le A retain par w r halt hpar hw hwsum hr hflow L k)
+            (pow_nonneg hc k)
+      _ = (1 + c * r ^ L) ^ (A L)ᶜ.card := by
+          rw [add_comm 1 (c * r ^ L), add_pow]
+          refine Finset.sum_congr rfl fun k _ => ?_
+          rw [one_pow, mul_one, mul_pow, ← pow_mul, mul_comm L k]
+          ring
+  calc
+    _ = (∑ G : Fin (L + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+          (1 + c) ^ (graphAncestors A retain par G).card) - 1 := by
+        simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
+        rw [ancestor_sample_weights_sum (Ω := fun _ => Ω) w hwsum (L + 1)]
+    _ ≤ (1 + c * r ^ L) ^ (A L)ᶜ.card - 1 := sub_le_sub_right hpow 1
+    _ ≤ _ := sub_le_sub_right
+        (pow_le_pow_right₀
+          (le_add_of_nonneg_right (mul_nonneg hc (pow_nonneg hr L))) hcard) 1
 
 end SchurWeyl.BrickworkDesign

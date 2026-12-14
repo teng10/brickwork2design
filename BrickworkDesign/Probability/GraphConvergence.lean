@@ -92,8 +92,8 @@ theorem chiSquared_layers_le_sum_ancestors
     (hflip : ∀ x i, π (Function.update x i (!(x i))) ≤ c * π x)
     (h : ℕ) (x : I → Bool) :
     chiSquared (fun y => (List.ofFn fun t : Fin (h + 1) => K t).prod y x) π ≤
-      (∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
-        (1 + c) ^ (graphAncestors A retain par G).card) - 1 := by
+      ∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+        ((1 + c) ^ (graphAncestors A retain par G).card - 1) := by
   classical
   let W : (Fin (h + 1) → I → Ω) → ℝ := fun G => ∏ t, ∏ i, w i (G t i)
   let v : (Fin (h + 1) → I → Ω) → (Fin (h + 1) → I → Bool) → ℝ :=
@@ -147,9 +147,6 @@ theorem chiSquared_layers_le_sum_ancestors
           (hvsum G) (fun z => (hπ z).le) (boolean_marginal_pos π hπ _ _)).trans ?_
         exact sub_le_sub_right (inv_boolean_marginal_le π (fun z => (hπ z).le) hπsum _ c
           hc (fun z i _ => hflip z i) _) 1
-    _ = _ := by
-        simp only [mul_sub, mul_one, Finset.sum_sub_distrib, hWsum]
-        rfl
 
 /-- Alternation, a bound on total incoming copying probabilities, and at most `m`
 eligible input coordinates give the convergence rate `(1 + c * r^h)^m - 1`.
@@ -174,9 +171,8 @@ theorem chiSquared_layers_le_of_graphs
     chiSquared (fun y => (List.ofFn fun t : Fin (h + 1) => K t).prod y x) π ≤
       (1 + c * r ^ h) ^ m - 1 := by
   refine (chiSquared_layers_le_sum_ancestors K A retain par w f hK hw hwsum hf hfsum
-    π hπ hπsum hstat c hc hflip h x).trans (sub_le_sub_right ?_ 1)
-  refine (graph_pow_ancestors_le A retain par w r halt hpar hw hwsum hr hflow c hc h).trans ?_
-  exact pow_le_pow_right₀
-    (le_add_of_nonneg_right (mul_nonneg hc (pow_nonneg hr h))) (hcard h)
+    π hπ hπsum hstat c hc hflip h x).trans ?_
+  simpa using graph_pow_ancestors_le A retain par w r halt hpar hw hwsum hr hflow
+    c hc (2 * m) h (by simpa using hcard h)
 
 end SchurWeyl.BrickworkDesign

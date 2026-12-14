@@ -199,23 +199,23 @@ This bookkeeping leaves the paper's mixture unchanged and adds no physical
 assumption.
 [Lean statements](BrickworkDesign/Probability/GraphConvergence.lean)
 
-The paper's `lemma:bound_ancestors_count` states (line 511)
+The paper's `lemma:bound_ancestors_count` states
 
 ```math
 \mathbb E_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
 ```
 
-**`graph_pow_ancestors_le`** proves the equivalent bound before subtracting one.
-Its general statement uses `h+1` layers and active sets `A t`, and assumes that the
-sum of probabilities of copying any given coordinate is at most $r$. It proves
+**`graph_pow_ancestors_le`** proves this centered bound with parameters `n` and `L`.
+Its process has `L+1` layers and active sets `A t`; `hcard` bounds the eligible
+class `(A L)ᶜ` by `n / 2`. The sum of probabilities of copying any given coordinate
+is at most $r$. The proof establishes
 a joint bound for a set of ancestors; it does not assume that distinct ancestor
 events are independent. Reverse ancestry has a one-layer base bound of $1$;
-the next `h` induction steps give $r^{kh}$ for $k$ prescribed ancestors. Eligible
+the next `L` induction steps give $r^{kL}$ for $k$ prescribed ancestors. Eligible
 initial ancestors lie outside the first chronological matching's updated class.
-Taking `h = L`, bounding that class by `m = n/2`, and subtracting one gives the
-paper's display. These geometric and probability hypotheses are proved for the
-open chain.
-[Lean statement](BrickworkDesign/Probability/RandomGraph.lean#L422)
+The theorem handles the cardinality bound and subtraction of one internally.
+Its geometric and probability hypotheses are proved for the open chain.
+[Lean statement](BrickworkDesign/Probability/RandomGraph.lean#L424)
 
 **`openCumulativeParityLayers_chiSquared_le`** applies that estimate to the
 Markov chain in the $y$ basis, giving the uniform bound

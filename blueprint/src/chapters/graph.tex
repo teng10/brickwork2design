@@ -413,7 +413,7 @@ distribution the flip bound with $c' = c$ is Lemma~\ref{lem:openCumulativeParity
   $\pi(x^{(i)})\le c'\pi(x)$ for every one-coordinate flip. Then
   \[
     \chisq{K_0\cdots K_h e_x}{\pi}
-      \le \sum_G p(G)(1+c')^{|A_G|}-1.
+      \le \sum_G p(G)\bigl((1+c')^{|A_G|}-1\bigr).
   \]
 \end{lemma}
 
@@ -424,7 +424,7 @@ distribution the flip bound with $c' = c$ is Lemma~\ref{lem:openCumulativeParity
   $(\hat\Lambda_G\pi)(y)=0$, positivity of $\pi(x)$ implies $\hat\Lambda_G(y,x)=0$.
   For each graph, data processing bounds the divergence by
   $1/\pi_{A_G}(x|_{A_G})-1$. The flip estimate bounds this by
-  $(1+c')^{|A_G|}-1$. Average and use $\sum_G p(G)=1$.
+  $(1+c')^{|A_G|}-1$. Average these bounds with weights $p(G)$.
   Only the averaged layers must preserve $\pi$; individual graphs need not.
 \end{proof}
 
@@ -444,11 +444,12 @@ The main text of the paper states the bound
   \EE_G\bigl[(1+c)^{|A_G|}-1\bigr]
     \le (1+cr^L)^{n/2}-1.
 \]
-Lean proves the stronger general bound with exponent $|I\setminus U_h|$ below.
-For the application, $h=L$, $c'=c$ and $|I\setminus U_h|\le n/2$ give exactly this
-main-text bound. There are $h+1$ layers: the first step of reverse ancestry is
+The Lean theorem below states this centered bound with parameters $n,L$ and
+the hypothesis $|I\setminus U_L|\le n/2$, proved for the open chain. Its process
+parameters remain general, with $c'=c$ in the application. There are $L+1$ layers:
+the first step of reverse ancestry is
 layer $0$, the last layer chronologically, whose survival probability is bounded
-by $1$; the remaining $h$ backward steps supply the factors $r$.
+by $1$; the remaining $L$ backward steps supply the factors $r$.
 
 The bound on the expectation of $(1+c\prime)^{|A_G|}$ is proved for the abstract process with independent choices: $G_t(i)$ has distribution
 $w_i$ on a finite set $\Omega$, independently over $t$ and $i$, so a graph has weight
@@ -528,37 +529,33 @@ it is $2q/(q^2+1)$. The hypotheses are:
   Lemma~\ref{lem:graph_subset_ancestors_le} to each $T$.
 \end{proof}
 
-\begin{theorem}[Expectation of $(1+c\prime)^{|A_G|}$]\label{thm:graph_pow_ancestors_le}
+\begin{theorem}[Expectation of $(1+c\prime)^{|A_G|}-1$]\label{thm:graph_pow_ancestors_le}
   \lean{SchurWeyl.BrickworkDesign.graph_pow_ancestors_le}\leanok
   \uses{def:graphKernel}
-  Assume (H1) to (H4), and let $c' \ge 0$ and $h \ge 0$. Then
+  Assume (H1) to (H4), let $c'\ge0$ and $n,L\in\mathbb N$, and suppose
+  $|I\setminus U_L|\le n/2$. For graphs with $L+1$ layers,
   \[
-    \EE_G\bigl[(1 + c')^{|A_G|}\bigr] \le \bigl(1 + c'\, r^h\bigr)^{|I \setminus U_h|}.
+    \EE_G\bigl[(1 + c')^{|A_G|}-1\bigr] \le \bigl(1 + c'\, r^L\bigr)^{n/2}-1.
   \]
+  Lean's $n/2$ is natural-number division; the application has $n=2m$.
 \end{theorem}
 
 \begin{proof}\leanok
-  \uses{lem:graph_choose_ancestors_le, lem:graphAncestors_subset_compl}
-  Let $N = |I \setminus U_h|$, so $|A_G| \le N$. Expand
+  \uses{lem:graph_choose_ancestors_le, lem:graphAncestors_subset_compl, lem:finite_random_maps_kernel}
+  Let $N = |I \setminus U_L|$, so $|A_G| \le N$. Expand
   $(1 + c')^{|A_G|} = \sum_{k=0}^{N} \binom{|A_G|}{k} c'^{\,k}$, average over $G$, bound
   each term by Lemma~\ref{lem:graph_choose_ancestors_le}, and sum with the binomial
-  theorem.
+  theorem. This gives an internal bound with exponent $N$. Since $1+c'r^L\ge1$,
+  use $N\le n/2$ to enlarge the exponent. Finally, $\sum_Gp(G)=1$ puts the
+  subtraction of one inside the expectation.
 \end{proof}
 
-The appendix's statement about $\EE_G[b^{|A_G|}]$ in \texttt{main.tex}
-(\texttt{lemma:expectation\_graph}) has exponent $n$, but its proof ends with the
-half-size coefficient $\binom{n/2}{k}$. The main-text bound above already has
-exponent $n/2$; these displays are not identical verbatim. Lean keeps the exact
-class size, at most $m=n/2$ for the open chain (Lemma~\ref{lem:graphAncestors_subset_compl}).
-That proof assigns one factor $r$ per ancestor and layer, but ancestral events at
-different coordinates are dependent; Lemma~\ref{lem:graph_subset_ancestors_le} proves
-the subset bound by summing the probabilities of copying each coordinate. The manuscript
-explicitly restricts ancestors to one parity class and obtains $\binom{n/2}{k}$,
-although its intermediate subset sums still display $[n]$. Lean restricts those sums
-to the class containing the ancestors.
-The possible parents belong to the coordinates outside the updated class. For the first $h+1$ physical layers
-with $\phi = h \bmod 2$, the ancestors lie on the even free coordinates, $n/2 - 1$ of them, where the manuscript
-says odd. See the discussion of the number of ancestors in \texttt{docs/Guide.md}.
+This is \texttt{lemma:bound\_ancestors\_count} of the paper with $c'=c$.
+Ancestral events at different coordinates are dependent;
+Lemma~\ref{lem:graph_subset_ancestors_le} supplies their joint bound by summing
+over injective choices of children. For the physical circuit, the eligible inputs
+are the free even coordinates $y_2,y_4,\ldots,y_{n-2}$, as in the current manuscript's counting
+argument. Their number is at most $n/2$.
 
 \begin{theorem}[Convergence from the graph representation]\label{thm:chiSquared_layers_le_of_graphs}
   \lean{SchurWeyl.BrickworkDesign.chiSquared_layers_le_of_graphs}\leanok
@@ -572,8 +569,8 @@ says odd. See the discussion of the number of ancestors in \texttt{docs/Guide.md
 
 \begin{proof}\leanok
   \uses{lem:chiSquared_layers_le_sum_ancestors, thm:graph_pow_ancestors_le}
-  Combine the ancestor reduction with its exponential-moment bound and enlarge
-  the exponent from $|I\setminus U_h|$ to $m$, since $1+c'r^h\ge1$.
+  Combine the two centered bounds directly, taking $n=2m$ and $L=h$ in
+  Theorem~\ref{thm:graph_pow_ancestors_le}.
 \end{proof}
 
 \section{Convergence of the Markov chain in the \texorpdfstring{$y$}{y} basis}
@@ -624,7 +621,7 @@ Theorem~\ref{thm:openBrickworkMoment_optimal_error_eq_diagonal} directly.
 
 With $h = L$ and $\phi = L \bmod 2$ the left side is the divergence after the first $L+1$ layers of
 Theorem~\ref{thm:chiSquared_openLayers_eq_cumulativeParities}, and the bound gives the exponent $n/2$ of
-Theorem~\ref{thm:main}; the final display in ``Putting everything together'' in \texttt{main.tex} has exponent $n$.
+Theorem~\ref{thm:main}.
 
 \begin{lemma}[Convergence for every input bitstring]\label{lem:openBrickworkMoment_dual_chiSquared_le}
   \lean{SchurWeyl.BrickworkDesign.openBrickworkMoment_dual_chiSquared_le}\leanok

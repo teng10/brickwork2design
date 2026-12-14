@@ -596,7 +596,7 @@ write the product formula previously displayed here.
 
 ```math
 \chi^2(\widehat{\widetilde\Lambda}e_{y^{(a)}}\Vert\widehat\pi)
-\le \mathbb E_G[(1+c)^{|A_G|}]-1.
+\le \mathbb E_G[(1+c)^{|A_G|}-1].
 ```
 
 **Lean statement:** [`chiSquared_layers_le_sum_ancestors`](../BrickworkDesign/Probability/GraphConvergence.lean#L80).
@@ -624,8 +624,8 @@ theorem chiSquared_layers_le_sum_ancestors
     (hflip : ∀ x i, π (Function.update x i (!(x i))) ≤ c * π x)
     (h : ℕ) (x : I → Bool) :
     chiSquared (fun y => (List.ofFn fun t : Fin (h + 1) => K t).prod y x) π ≤
-      (∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
-        (1 + c) ^ (graphAncestors A retain par G).card) - 1
+      ∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+        ((1 + c) ^ (graphAncestors A retain par G).card - 1)
 ```
 
 </details>
@@ -701,25 +701,20 @@ that all auxiliary bits are independent of the graph.
 ## 9. Bound the ancestor-count expectation
 
 **Mathematics (paper statement).** In *Convergence of the Markov chain in the
-y basis*, `main.tex:509–511` (`lemma:bound_ancestors_count`) states
+y basis*, `main.tex` (`lemma:bound_ancestors_count`) states
 
 ```math
 \mathbb E_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
 ```
 
-**More general Lean statement.** The next display is a reusable counting theorem,
-not the manuscript's literal notation. Its additional parameters are a finite
-coordinate set $I$, the updated set $A(t)$ and a length parameter `h`, for `h+1`
-layers. These allow the counting argument to be independent of the open-chain
-geometry. For independent choices, alternating updated sets $A(t+1)=A(t)^c$,
-parents outside $A(t)$, total incoming copying weight at most $r$, and $c,r\ge0$, it proves
+**Lean representation.** The theorem has this same centered expectation and
+exponent `n / 2`. Its additional process parameters describe a finite coordinate
+set `I`, updated sets `A t`, and independent copying choices. Alternation,
+parents outside the active set, and total incoming copying weight at most `r`
+give the joint ancestry estimate. The hypothesis `hcard` states that at most
+`n / 2` input coordinates are eligible; the open-chain proof establishes it.
 
-```math
-\mathbb E_G[(1+c)^{|A_G|}]
-\le (1+cr^h)^{|A(h)^c|}.
-```
-
-**Lean statement:** [`graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean#L422).
+**Lean statement:** [`graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean#L424).
 
 ```lean
 theorem graph_pow_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Fintype Ω]
@@ -728,10 +723,10 @@ theorem graph_pow_ancestors_le {I Ω : Type*} [Fintype I] [DecidableEq I] [Finty
     (hpar : ∀ t i a, i ∈ A t → retain i a = true → par i a ∈ (A t)ᶜ)
     (hw : ∀ i a, 0 ≤ w i a) (hwsum : ∀ i, ∑ a, w i a = 1) (hr : 0 ≤ r)
     (hflow : ∀ τ, ∑ s, ∑ a, w s a * (if retain s a = true ∧ par s a = τ then 1 else 0) ≤ r)
-    (c : ℝ) (hc : 0 ≤ c) (h : ℕ) :
-    (∑ G : Fin (h + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
-      (1 + c) ^ (graphAncestors A retain par G).card) ≤
-      (1 + c * r ^ h) ^ (A h)ᶜ.card
+    (c : ℝ) (hc : 0 ≤ c) (n L : ℕ) (hcard : (A L)ᶜ.card ≤ n / 2) :
+    (∑ G : Fin (L + 1) → I → Ω, (∏ t, ∏ i, w i (G t i)) *
+      ((1 + c) ^ (graphAncestors A retain par G).card - 1)) ≤
+      (1 + c * r ^ L) ^ (n / 2) - 1
 ```
 
 **Definitions used.**
@@ -754,44 +749,34 @@ The graph weight `∏ t, ∏ i, w i (G t i)` is written directly in the theorem.
 | `w i a`, `hw`, `hwsum` | Nonnegative, normalized choice probabilities at each coordinate. Their product defines the graph law. |
 | `hflow` | For each target `τ`, sum **all incoming copying probabilities**; the sum is at most `r`. |
 | `c`, `hc`, `r`, `hr` | Nonnegative real parameters. This general statement does not require `r ≤ 1`. |
-| `(A h)ᶜ.card` | Number of coordinates eligible to be ancestors after the first chronological layer. |
+| `n`, `L` | The paper's size and length parameters in the application; the graph has `L+1` layers. |
+| `hcard : (A L)ᶜ.card ≤ n / 2` | At most `n / 2` coordinates are eligible to be ancestors after the first chronological layer. |
 
-Layer indices in these products run backward in time: $K_0\cdots K_h$ acts
-on columns with $K_h$ first. Thus the first chronological layer updates
-$A(h)$, and initial ancestors must lie in $A(h)^c$. Separately, the
+The general theorem uses natural-number division and does not require `I` to
+have `n` elements. For the circuit, `n = 2*m` and `I = Fin (n-1)`.
+Layer indices in these products run backward in time: $K_0\cdots K_L$ acts
+on columns with $K_L$ first. Thus the first chronological layer updates
+$A(L)$, and initial ancestors must lie in $A(L)^c$. Separately, the
 backward counting proof starts with layer `0` (the last chronological layer),
-bounding its event probability by one. Each of the remaining `h` backward steps
-contributes a factor $r$ per target ancestor, giving $r^{kh}$ for $k$ targets.
+bounding its event probability by one. Each of the remaining `L` backward steps
+contributes a factor $r$ per target ancestor, giving $r^{kL}$ for $k$ targets.
 
 **Why the estimate holds.** [`graph_subset_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean#L309) bounds the
 probability that any prescribed $k$ eligible inputs are all ancestors by
-$r^{kh}$. Summing these joint bounds gives
+$r^{kL}$. Summing these joint bounds gives
 [`graph_choose_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean#L383), and the binomial expansion of
-$(1+c)^{|A_G|}$ gives the displayed result. Ancestor events are not assumed
-independent.
+$(1+c)^{|A_G|}$ first gives the bound with the exact eligible-class size.
+The proof uses `hcard` to enlarge the exponent to `n / 2`; normalization of
+the graph probabilities moves the subtraction of one inside the expectation.
+Ancestor events are not assumed independent.
 
-**Recovering the paper's bound.** In the application, `h = L`, $m=n/2$,
-and $|A(h)^c|\le m$. Since $1+cr^L\ge1$, the generic theorem gives
-
-```math
-\mathbb E_G[(1+c)^{|A_G|}-1]
-\le (1+cr^L)^{|A(L)^c|}-1
-\le (1+cr^L)^{n/2}-1.
-```
-
-Thus the specialization is the paper's main-text bound; the generic exponent is
-a sharper intermediate count. The proof supplies `hflow` because at most $r/2$
-arrives from each neighbor, and proves the cardinality bound internally.
-[`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L157)
-combines it with Step 8. No extra circuit assumption is imposed.
-
-**Manuscript differences.** The appendix's `lemma:expectation_graph` states the
-weaker exponent $n$ (`main.tex:1524`), while its proof ends at $n/2$
-(`main.tex:1553`); the main text uses $n/2$. Also, for the first odd matching,
-the eligible free input coordinates are $y_2,y_4,\ldots,y_{n-2}$, despite the
-paper's counting prose saying odd indices. There are $m-1\le m$ of them, so the
-stated bound is unaffected. The guide follows the main-text theorem and records
-these indexing differences explicitly.
+**Use for the open chain.** The application supplies `hflow` because at most $r/2$
+arrives from each neighbor, and proves `hcard`. For the first odd matching,
+eligible free input coordinates are $y_2,y_4,\ldots,y_{n-2}$, so their number is
+at most $n/2$, as used in the paper.
+[`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L154)
+combines the displayed centered bound directly with Step 8. No extra circuit
+assumption is imposed.
 
 ## 10. Convergence in cumulative parities
 

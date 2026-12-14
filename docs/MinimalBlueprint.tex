@@ -161,8 +161,9 @@ $(1+c)^{|A_G|}$ over subsets gives
 \[
  \EE_G[(1+c)^{|A_G|}-1]\le(1+cr^L)^{n/2}-1.
 \]
-This is the paper's main-text bound. \lean{graph\_pow\_ancestors\_le} uses extra
-proof parameters: $h=L$ and an eligible-coordinate count at most $m=n/2$;
+\lean{graph\_pow\_ancestors\_le} states this centered bound directly, with
+parameters $n,L$ and the proved hypothesis that at most $n/2$ input coordinates
+are eligible ancestors;
 \lean{openCumulativeParityLayers\_chiSquared\_le} applies it to this chain.
 \lean{openBrickworkMoment\_dual\_chiSquared\_le} combines this bound with the
 change to cumulative parities to bound every column divergence. Finally,

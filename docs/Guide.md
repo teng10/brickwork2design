@@ -76,7 +76,7 @@ means the normalized law in the input's parity sector.
 | **Change to cumulative parities.** *Change of variables to the cumulative parities*: `lemma:elementary_moment_in_y_basis`. | [`exists_bitstringOfCumulativeParities`, `transitionMatrix_gate_cumulativeParities`, `transitionMatrix_openLayer_cumulativeParities`, `transitionMatrix_openLayers_cumulativeParities`, `chiSquared_openLayers_eq_cumulativeParities`](../BrickworkDesign/Parity/OpenCoordinates.lean); [`neighborTransition`](../BrickworkDesign/Probability/NeighborTransition.lean#L33). | The coordinate map is a bijection on each parity sector. A gate changes one $y_j$, replacing it by a neighbor or a fresh random bit. Composing the updates gives $\widehat{\widetilde\Lambda}$ and preserves the divergence. |
 | **Decompose into $G$ and random fresh bits.** *Convergence of the Markov chain in the y basis*; appendix *Change of variable and decomposition into two independent stochastic process*: `lemma:decomposition_graph_random_sign`. | [`neighborTransition_eq_sum_copyChoice`](../BrickworkDesign/Probability/NeighborTransition.lean#L40); [`openCumulativeParityLayer_stationary`](../BrickworkDesign/Parity/OpenProcess.lean#L321); [`layers_eq_sum_graphKernel`, `chiSquared_layers_le_sum_ancestors`](../BrickworkDesign/Probability/GraphConvergence.lean). | $\widehat{\widetilde\Lambda}$ is the average of the matrices obtained by fixing $G$. Stationarity and joint convexity bound its divergence by the average divergence for a fixed graph. |
 | **Reduce to the ancestors $A_G$.** *Convergence of the Markov chain in the y basis*: the unlabeled graph marginal bound and `lemma:bound_marginal_ancestors`; appendix *Reduction to the number of ancestors of the graph*: `lemma:upper_bound_ancestors`, `lemma:lower_bound_pi_ag`. | [`graphKernel_congr`, `chiSquared_graphKernel_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`inv_boolean_marginal_le`](../BrickworkDesign/Probability/BooleanMarginal.lean#L133); [`openCumulativeParityWeight_flip_le`](../BrickworkDesign/Parity/OpenProcess.lean#L164). | For fixed $G$, the output depends on the input only through its values on $A_G$. Data processing gives $\chi^2\le1/\widehat\pi_{A_G}(y\vert_{A_G})-1\le(1+c)^{\lvert A_G\rvert}-1$. |
-| **Count ancestors and conclude.** *Convergence of the Markov chain in the y basis*: `lemma:bound_ancestors_count`; appendix *Putting everything together*. | [`graph_subset_ancestors_le`, `graph_choose_ancestors_le`, `graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L157); [`openCumulativeParityLayers_chiSquared_le`](../BrickworkDesign/Parity/OpenConvergence.lean#L246); [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L28). | The probability that $k$ prescribed inputs are ancestors is at most $r^{kL}$; at most $n/2$ inputs can be ancestors. Thus $\mathbb E_G[(1+c)^{\lvert A_G\rvert}-1]\le(1+cr^L)^{n/2}-1$, as in the paper's main-text bound (line 511). |
+| **Count ancestors and conclude.** *Convergence of the Markov chain in the y basis*: `lemma:bound_ancestors_count`; appendix proof of that lemma. | [`graph_subset_ancestors_le`, `graph_choose_ancestors_le`, `graph_pow_ancestors_le`](../BrickworkDesign/Probability/RandomGraph.lean); [`chiSquared_layers_le_of_graphs`](../BrickworkDesign/Probability/GraphConvergence.lean#L154); [`openCumulativeParityLayers_chiSquared_le`](../BrickworkDesign/Parity/OpenConvergence.lean#L246); [`openBrickworkMoment_optimal_error_le`](../BrickworkDesign/Paper/OpenChain.lean#L28). | The probability that $k$ prescribed inputs are ancestors is at most $r^{kL}$; at most $n/2$ inputs can be ancestors. `graph_pow_ancestors_le` states the paper's centered bound $\mathbb E_G[(1+c)^{\lvert A_G\rvert}-1]\le(1+cr^L)^{n/2}-1$ directly. |
 
 ### The random update of a cumulative parity
 
@@ -155,15 +155,16 @@ which differs from the prose's claim of lexicographic order.
 Different inputs' events of being ancestors need not be independent. Lean proves
 their joint bound using the total probability that a coordinate is copied (at most
 $r$) and injective choices of children. Eligible initial ancestors lie outside the
-class updated by the first chronological matching. For the physical circuit these are the free even $y$ coordinates, although
-the manuscript's counting prose says odd. Their number is at most $m$. The matrix
+class updated by the first chronological matching. For the physical circuit these
+are the free even $y$ coordinates, as in the current manuscript. Their number is at most $n/2$. The matrix
 $\widetilde\Lambda$ has $L+1$ matching layers. Lean's induction follows ancestry
 backwards: its one-layer base uses the probability bound $1$, and each of the
-next `h` reverse steps contributes $r^k$ for $k$ prescribed ancestors. With `h = L`,
-this gives $r^{kL}$. The general moment bound has exponent `((A h)ᶜ).card`; the
-open-chain proof bounds it by $m=n/2$ and subtracts one, matching the main-text
-estimate (line 511). The appendix statement has exponent $n$ (line 1524), although
-its concluding calculation has $n/2$ (line 1553).
+next `L` reverse steps contributes $r^k$ for $k$ prescribed ancestors, giving
+$r^{kL}$. `graph_pow_ancestors_le` takes `n`, `L` and the proved size bound
+`(A L)ᶜ.card ≤ n / 2`, and concludes the paper's centered expectation bound
+with exponent `n / 2`. The sharper count is used internally, and the preceding
+χ² reduction has the same centered expectation, so the two inequalities compose
+directly.
 
 **Finite probability support.** Fixing $G$ can give output laws with zeros. The
 data-processing and mixture proofs establish the required support conditions;
